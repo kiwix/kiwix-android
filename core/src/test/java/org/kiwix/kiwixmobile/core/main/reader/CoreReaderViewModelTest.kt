@@ -3192,6 +3192,101 @@ internal class CoreReaderViewModelTest {
     // Also sets documentParser, zimReaderSource, hideBackToTopJob to null
   }
 
+  @Nested
+  inner class WebImageChooser {
+    @Test
+    fun onShowImageChooser_whenCaptureDisabled_emitsPickImageAndDeliversUriWithToast() = runTest {
+      every { context.getString(string.image_selected) } returns "Image selected"
+      val selectedUri: Uri = mockk()
+      var receivedUri: Uri? = null
+
+      viewModel.effects.test {
+        viewModel.onShowImageChooser(isCaptureEnabled = false) { receivedUri = it }
+
+        assertThat(awaitItem()).isEqualTo(ReaderEffect.PickImage)
+
+        viewModel.onImageSelected(selectedUri)
+
+        assertThat(receivedUri).isEqualTo(selectedUri)
+        assertThat(awaitItem()).isEqualTo(ReaderEffect.ShowToast("Image selected"))
+        cancelAndIgnoreRemainingEvents()
+      }
+    }
+
+    @Test
+    fun onShowImageChooser_whenCaptureEnabled_emitsTakePhotoAndDeliversUriWithToast() = runTest {
+      val cacheDir = File.createTempFile("kiwix_test_cache", "").apply {
+        delete()
+        mkdirs()
+      }
+      try {
+        every { context.cacheDir } returns cacheDir
+        every { context.getString(string.photo_captured) } returns "Photo captured"
+        val capturedUri: Uri = mockk()
+        var receivedUri: Uri? = null
+
+        viewModel.effects.test {
+          viewModel.onShowImageChooser(isCaptureEnabled = true) { receivedUri = it }
+          advanceUntilIdle()
+
+          val effect = awaitItem() as ReaderEffect.TakePhoto
+          assertThat(effect.photoFile.parentFile).isEqualTo(cacheDir)
+          assertThat(effect.photoFile.name).startsWith("kiwix_photo_").endsWith(".jpg")
+          assertThat(effect.photoFile.exists()).isTrue()
+
+          viewModel.onImageSelected(capturedUri)
+
+          assertThat(receivedUri).isEqualTo(capturedUri)
+          assertThat(awaitItem()).isEqualTo(ReaderEffect.ShowToast("Photo captured"))
+          cancelAndIgnoreRemainingEvents()
+        }
+      } finally {
+        cacheDir.deleteRecursively()
+      }
+    }
+
+    @Test
+    fun onShowImageChooser_whenTempFileCreationFails_deliversNullWithoutToast() = runTest {
+      val invalidCacheDir = File.createTempFile("kiwix_invalid_cache", "")
+      try {
+        every { context.cacheDir } returns invalidCacheDir
+        var receivedUri: Uri? = mockk()
+
+        viewModel.effects.test {
+          viewModel.onShowImageChooser(isCaptureEnabled = true) { receivedUri = it }
+          advanceUntilIdle()
+
+          assertThat(receivedUri).isNull()
+          expectNoEvents()
+        }
+      } finally {
+        invalidCacheDir.delete()
+      }
+    }
+
+    @Test
+    fun onImageSelected_whenNull_deliversNullWithoutToastAndClearsPendingCallback() = runTest {
+      var callbackCalls = 0
+      var receivedUri: Uri? = mockk()
+
+      viewModel.effects.test {
+        viewModel.onShowImageChooser(isCaptureEnabled = false) {
+          callbackCalls++
+          receivedUri = it
+        }
+        assertThat(awaitItem()).isEqualTo(ReaderEffect.PickImage)
+
+        viewModel.onImageSelected(null)
+        assertThat(callbackCalls).isEqualTo(1)
+        assertThat(receivedUri).isNull()
+
+        viewModel.onImageSelected(mockk())
+        assertThat(callbackCalls).isEqualTo(1)
+        expectNoEvents()
+      }
+    }
+  }
+
   private class TestCoreReaderViewModel(
     context: Application,
     kiwixDataStore: KiwixDataStore,
