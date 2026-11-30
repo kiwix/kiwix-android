@@ -1,6 +1,8 @@
 package org.kiwix.kiwixmobile.core.extensions
 
+import androidx.appcompat.app.AppCompatDelegate
 import java.text.Normalizer
+import java.util.Locale
 
 private val COMBINING_MARKS_REGEX = "\\p{Mn}+".toRegex()
 
@@ -22,3 +24,6 @@ fun String.removeDiacritics(): String =
  */
 fun String.containsIgnoreCaseAndDiacritics(other: String): Boolean =
   removeDiacritics().contains(other.removeDiacritics(), ignoreCase = true)
+
+fun String.uppercaseWithAppLocale(): String =
+  uppercase(AppCompatDelegate.getApplicationLocales()[0] ?: Locale.getDefault())
