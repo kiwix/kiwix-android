@@ -297,7 +297,7 @@ class ReaderWebViewManagerTest {
   @Nested
   inner class TabsTest {
     @Test
-    fun `restoreTabs restores all tabs`() = runTest {
+    fun `restoreTabs restores all tabs and selects the saved current tab`() = runTest {
       val history = listOf(
         mockk<WebViewHistoryItem>(),
         mockk<WebViewHistoryItem>()
@@ -328,6 +328,7 @@ class ReaderWebViewManagerTest {
 
       verify {
         tabsManager.clearTabsState()
+        tabsManager.setCurrentWebViewIndex(1)
       }
 
       coVerify {
@@ -546,12 +547,23 @@ class ReaderWebViewManagerTest {
     }
 
     @Test
-    fun `setCurrentWebViewIndex delegates to tabsManager`() {
-      readerWebViewManager.setCurrentWebViewIndex(3)
+    fun `setCurrentWebViewIndex delegates to tabsManager and saves when requested`() = runTest {
+      readerWebViewManager.setCurrentWebViewIndex(3, true)
 
       verify {
         tabsManager.setCurrentWebViewIndex(3)
       }
+      coVerify { readerSessionManager.saveCurrentTab(3) }
+    }
+
+    @Test
+    fun `setCurrentWebViewIndex does not save when not requested`() = runTest {
+      readerWebViewManager.setCurrentWebViewIndex(3, false)
+
+      verify {
+        tabsManager.setCurrentWebViewIndex(3)
+      }
+      coVerify(exactly = 0) { readerSessionManager.saveCurrentTab(any()) }
     }
   }
 

@@ -38,8 +38,10 @@ import org.kiwix.kiwixmobile.core.utils.ZERO
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.core.utils.files.Log
 import javax.inject.Inject
+import javax.inject.Singleton
 import kotlin.math.max
 
+@Singleton
 @Suppress("LongParameterList")
 class ReaderSessionManager @Inject constructor(
   private val tabsManager: TabsManager,
@@ -81,6 +83,10 @@ class ReaderSessionManager @Inject constructor(
       )
       onComplete.invoke()
     }
+  }
+
+  suspend fun saveCurrentTab(index: Int) {
+    kiwixDataStore.setCurrentTab(index)
   }
 
   private suspend fun clearAndSaveLatestReaderSession(webViewHistoryEntityList: List<WebViewHistoryEntity>) {
