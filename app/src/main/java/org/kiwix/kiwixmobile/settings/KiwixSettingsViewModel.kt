@@ -23,12 +23,14 @@ import android.os.Build
 import android.os.Environment
 import dagger.hilt.android.lifecycle.HiltViewModel
 import eu.mhutti1.utils.storage.StorageDevice
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.ThemeConfig
 import org.kiwix.kiwixmobile.core.dao.LibkiwixBookmarks
 import org.kiwix.kiwixmobile.core.data.DataSource
+import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.settings.StorageCalculator
 import org.kiwix.kiwixmobile.core.settings.viewmodel.CoreSettingsViewModel
 import org.kiwix.kiwixmobile.core.utils.KiwixPermissionChecker
@@ -46,7 +48,8 @@ class KiwixSettingsViewModel @Inject constructor(
   themeConfig: ThemeConfig,
   libkiwixBookmarks: LibkiwixBookmarks,
   kiwixPermissionChecker: KiwixPermissionChecker,
-  storageDeviceProvider: StorageDeviceProvider
+  storageDeviceProvider: StorageDeviceProvider,
+  @IoDispatcher ioDispatcher: CoroutineDispatcher
 ) : CoreSettingsViewModel(
     context,
     kiwixDataStore,
@@ -56,6 +59,7 @@ class KiwixSettingsViewModel @Inject constructor(
     libkiwixBookmarks,
     kiwixPermissionChecker,
     storageDeviceProvider,
+    ioDispatcher
   ) {
   private var storageDeviceList: List<StorageDevice> = listOf()
   override suspend fun setStorage() {

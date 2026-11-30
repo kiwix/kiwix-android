@@ -30,6 +30,8 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.result.ActivityResult
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import app.cash.turbine.test
 import eu.mhutti1.utils.storage.StorageDevice
 import io.mockk.Runs
@@ -39,16 +41,20 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkConstructor
 import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.spyk
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -83,6 +89,8 @@ import org.kiwix.kiwixmobile.core.settings.viewmodel.Action.ShowToast
 import org.kiwix.kiwixmobile.core.utils.EXTERNAL_SELECT_POSITION
 import org.kiwix.kiwixmobile.core.utils.INTERNAL_SELECT_POSITION
 import org.kiwix.kiwixmobile.core.utils.KiwixPermissionChecker
+import org.kiwix.kiwixmobile.core.utils.LanguageUtils
+import org.kiwix.kiwixmobile.core.utils.LocaleHelper
 import org.kiwix.kiwixmobile.core.utils.StorageDeviceProvider
 import org.kiwix.kiwixmobile.core.utils.StorageUtils
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
@@ -90,6 +98,7 @@ import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore.Companion.DEFAU
 import org.kiwix.kiwixmobile.core.utils.dialog.AlertDialogShower
 import org.kiwix.sharedFunctions.MainDispatcherRule
 import java.io.File
+import java.util.Locale
 
 /**
  * Concrete testable subclass of [CoreSettingsViewModel].
@@ -105,7 +114,8 @@ private class TestCoreSettingsViewModel(
   themeConfig: ThemeConfig,
   libkiwixBookmarks: LibkiwixBookmarks,
   kiwixPermissionChecker: KiwixPermissionChecker,
-  storageDeviceProvider: StorageDeviceProvider
+  storageDeviceProvider: StorageDeviceProvider,
+  ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : CoreSettingsViewModel(
     context,
     kiwixDataStore,
@@ -114,7 +124,8 @@ private class TestCoreSettingsViewModel(
     themeConfig,
     libkiwixBookmarks,
     kiwixPermissionChecker,
-    storageDeviceProvider
+    storageDeviceProvider,
+    ioDispatcher
   ) {
   override suspend fun setStorage() {
     // Do nothing
@@ -257,6 +268,7 @@ internal class CoreSettingsViewModelTest {
       coEvery { spyViewModel.showPrefWifiOnlyPreference() } just Runs
       coEvery { spyViewModel.showPermissionItem() } just Runs
       coEvery { spyViewModel.showLanguageCategory() } just Runs
+      coEvery { spyViewModel.loadLanguages() } just Runs
       coEvery { spyViewModel.showRatingCategory() } just Runs
       coEvery { spyViewModel.showNewTabInBackgroundPreference() } just Runs
 
@@ -267,6 +279,7 @@ internal class CoreSettingsViewModelTest {
       coVerify(exactly = 1) { spyViewModel.showPrefWifiOnlyPreference() }
       coVerify(exactly = 1) { spyViewModel.showPermissionItem() }
       coVerify(exactly = 1) { spyViewModel.showLanguageCategory() }
+      coVerify(exactly = 1) { spyViewModel.loadLanguages() }
       coVerify(exactly = 1) { spyViewModel.showRatingCategory() }
       coVerify(exactly = 1) { spyViewModel.showNewTabInBackgroundPreference() }
       val versionInfo = spyViewModel.uiState.value.versionInformation
@@ -1266,6 +1279,61 @@ internal class CoreSettingsViewModelTest {
       viewModel.openCredits()
 
       verify { alertDialogShower.show(any()) }
+    }
+  }
+
+  @Nested
+  inner class LoadLanguages {
+    @Test
+    fun `loadLanguages does nothing when shouldShowLanguageCategory is false`() = runTest {
+      viewModel.loadLanguages()
+      assertThat(viewModel.uiState.value.languageList).isEmpty()
+    }
+
+    @Test
+    fun `loadLanguages populates languageList on IO dispatcher when enabled`() = runTest {
+      mockkConstructor(LanguageUtils::class)
+      mockkObject(LocaleHelper)
+      mockkStatic(AppCompatDelegate::class)
+
+      every { anyConstructed<LanguageUtils>().keys } returns listOf("fr", "de")
+      every { LocaleHelper.getSystemLocale(context) } returns Locale.ENGLISH
+      every { context.resources.configuration.locales.get(0) } returns Locale.ENGLISH
+      every { AppCompatDelegate.getApplicationLocales() } returns LocaleListCompat.getEmptyLocaleList()
+      every {
+        context.getString(R.string.system_language_with_name, any())
+      } answers { "System (${secondArg<Array<Any>>()[0]})" }
+
+      val testViewModel = object : CoreSettingsViewModel(
+        context,
+        kiwixDataStore,
+        dataSource,
+        storageCalculator,
+        themeConfig,
+        libkiwixBookmarks,
+        kiwixPermissionChecker,
+        storageDeviceProvider,
+        Dispatchers.Unconfined
+      ) {
+        override suspend fun setStorage() = Unit
+        override suspend fun showExternalLinksPreference() = Unit
+        override suspend fun showPrefWifiOnlyPreference() = Unit
+        override suspend fun showNewTabInBackgroundPreference() = Unit
+        override suspend fun showPermissionItem() = Unit
+        override suspend fun showLanguageCategory() {
+          settingsUiState.update { it.copy(shouldShowLanguageCategory = true) }
+        }
+        override suspend fun showRatingCategory() = Unit
+      }
+
+      testViewModel.showLanguageCategory()
+      testViewModel.loadLanguages()
+
+      val languages = testViewModel.uiState.value.languageList
+      assertThat(languages).hasSize(3)
+      assertThat(languages[0].code).isEqualTo(Locale.ROOT.language)
+      assertThat(languages[1].code).isEqualTo("fr")
+      assertThat(languages[2].code).isEqualTo("de")
     }
   }
 }

@@ -29,10 +29,13 @@ import android.webkit.WebView
 import android.widget.Toast
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.result.ActivityResult
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.mhutti1.utils.storage.StorageDevice
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -43,8 +46,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.ThemeConfig
+import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.convertToLocal
 import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.getPackageInformation
 import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.getVersionCode
 import org.kiwix.kiwixmobile.core.dao.LibkiwixBookmarks
@@ -58,6 +63,8 @@ import org.kiwix.kiwixmobile.core.settings.viewmodel.Action.ShowToast
 import org.kiwix.kiwixmobile.core.utils.EXTERNAL_SELECT_POSITION
 import org.kiwix.kiwixmobile.core.utils.INTERNAL_SELECT_POSITION
 import org.kiwix.kiwixmobile.core.utils.KiwixPermissionChecker
+import org.kiwix.kiwixmobile.core.utils.LanguageUtils
+import org.kiwix.kiwixmobile.core.utils.LocaleHelper
 import org.kiwix.kiwixmobile.core.utils.StorageDeviceProvider
 import org.kiwix.kiwixmobile.core.utils.StorageUtils.isExternalStorageWritable
 import org.kiwix.kiwixmobile.core.utils.ZERO
@@ -68,6 +75,7 @@ import org.kiwix.kiwixmobile.core.utils.dialog.KiwixDialog.OpenCredits
 import org.kiwix.kiwixmobile.core.utils.files.Log
 import java.io.File
 import java.io.InputStream
+import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 
 const val ZOOM_OFFSET = 2
@@ -83,8 +91,14 @@ abstract class CoreSettingsViewModel(
   val themeConfig: ThemeConfig,
   val libkiwixBookmarks: LibkiwixBookmarks,
   val kiwixPermissionChecker: KiwixPermissionChecker,
-  val storageDeviceProvider: StorageDeviceProvider
+  val storageDeviceProvider: StorageDeviceProvider,
+  protected val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
 ) : ViewModel() {
+  data class LanguageOption(
+    val code: String,
+    val displayName: String
+  )
+
   data class SettingsUiState(
     val storageDeviceList: List<StorageDevice> = emptyList(),
     val isLoadingStorageDetails: Boolean = true,
@@ -95,7 +109,8 @@ abstract class CoreSettingsViewModel(
     val shouldShowNewTabInBackgroundPreference: Boolean = false,
     val versionInformation: String = "",
     val permissionItem: Pair<Boolean, String> = false to "",
-    val shouldShowRatingCategory: Boolean = false
+    val shouldShowRatingCategory: Boolean = false,
+    val languageList: List<LanguageOption> = emptyList()
   ) {
     val shouldShowExtrasCategory: Boolean
       get() = shouldShowExternalLinkPreference ||
@@ -124,8 +139,36 @@ abstract class CoreSettingsViewModel(
     showNewTabInBackgroundPreference()
     showPermissionItem()
     showLanguageCategory()
+    loadLanguages()
     showRatingCategory()
     setVersionCodeInformation()
+  }
+
+  suspend fun loadLanguages() {
+    if (!settingsUiState.value.shouldShowLanguageCategory) return
+    val languages = withContext(ioDispatcher) {
+      val languageCodes = listOf(Locale.ROOT.language) + LanguageUtils(context).keys
+      val systemLocale = LocaleHelper.getSystemLocale(context)
+      val uiLocale =
+        AppCompatDelegate.getApplicationLocales()[0]
+          ?: context.resources?.configuration?.locales?.takeIf { !it.isEmpty }?.get(0)
+          ?: Locale.getDefault()
+      val systemLanguageName = systemLocale.getDisplayLanguage(uiLocale).replaceFirstChar {
+        if (it.isLowerCase()) it.titlecase(uiLocale) else "$it"
+      }
+      val systemLanguageLabel =
+        context.getString(R.string.system_language_with_name, systemLanguageName)
+      languageCodes.mapIndexed { index, code ->
+        val displayName = if (index == 0) {
+          systemLanguageLabel
+        } else {
+          val locale = code.convertToLocal()
+          "${locale.displayLanguage} (${locale.getDisplayLanguage(locale)})"
+        }
+        LanguageOption(code = code, displayName = displayName)
+      }
+    }
+    settingsUiState.update { it.copy(languageList = languages) }
   }
 
   fun setAlertDialog(alertDialogShower: AlertDialogShower) {

@@ -62,6 +62,7 @@ import org.kiwix.kiwixmobile.core.settings.viewmodel.Action
 import org.kiwix.kiwixmobile.core.settings.viewmodel.Action.AllowPermission
 import org.kiwix.kiwixmobile.core.settings.viewmodel.Action.ClearAllHistory
 import org.kiwix.kiwixmobile.core.settings.viewmodel.CoreSettingsViewModel
+import org.kiwix.kiwixmobile.core.settings.viewmodel.CoreSettingsViewModel.LanguageOption
 import org.kiwix.kiwixmobile.core.settings.viewmodel.CoreSettingsViewModel.SettingsUiState
 import org.kiwix.kiwixmobile.core.ui.components.NAVIGATION_ICON_TESTING_TAG
 import org.kiwix.kiwixmobile.core.ui.components.NavigationIcon
@@ -737,7 +738,10 @@ class SettingsScreenTest {
 
     renderSettingsScreen(
       createMockViewModel(
-        uiState = SettingsUiState(shouldShowLanguageCategory = true)
+        uiState = SettingsUiState(
+          shouldShowLanguageCategory = true,
+          languageList = listOf(LanguageOption(Locale.ROOT.language, systemLanguageLabel))
+        )
       )
     )
     scrollToText(context.getString(R.string.user_interface))
@@ -758,7 +762,10 @@ class SettingsScreenTest {
     val systemLanguageLabel =
       context.getString(R.string.system_language_with_name, systemLanguageName)
     val mockViewModel = createMockViewModel(
-      uiState = SettingsUiState(shouldShowLanguageCategory = true)
+      uiState = SettingsUiState(
+        shouldShowLanguageCategory = true,
+        languageList = listOf(LanguageOption(Locale.ROOT.language, systemLanguageLabel))
+      )
     )
 
     renderSettingsScreen(mockViewModel)
@@ -854,7 +861,10 @@ class SettingsScreenTest {
 
     renderSettingsScreen(
       createMockViewModel(
-        uiState = SettingsUiState(shouldShowLanguageCategory = true)
+        uiState = SettingsUiState(
+          shouldShowLanguageCategory = true,
+          languageList = listOf(LanguageOption(Locale.ROOT.language, systemLanguageLabel))
+        )
       )
     )
     scrollToText(context.getString(R.string.user_interface))
@@ -871,7 +881,10 @@ class SettingsScreenTest {
     }
     val systemLanguageLabel = context.getString(R.string.system_language_with_name, systemLanguageName)
     val mockViewModel = createMockViewModel(
-      uiState = SettingsUiState(shouldShowLanguageCategory = true)
+      uiState = SettingsUiState(
+        shouldShowLanguageCategory = true,
+        languageList = listOf(LanguageOption(Locale.ROOT.language, systemLanguageLabel))
+      )
     )
     every { mockViewModel.kiwixDataStore.prefLanguage } returns flowOf("en")
 
