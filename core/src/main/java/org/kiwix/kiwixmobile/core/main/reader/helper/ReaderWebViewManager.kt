@@ -176,14 +176,14 @@ class ReaderWebViewManager @Inject constructor(
     readerSessionManager.withTabsMutationLock {
       runCatching {
         withContext(mainDispatcher) {
-          setCurrentWebViewIndex(ZERO)
+          setCurrentWebViewIndex(ZERO, false)
           tabsManager.clearTabsState()
           webViewHistoryItemList.forEach { webViewHistoryItem ->
             val webView = createNewTab(newTabConfig)
             readerSessionManager.restoreTabState(webView, webViewHistoryItem)
             addNewTabInTabsManager(webView, newTabConfig)
           }
-          setCurrentWebViewIndex(currentTab)
+          setCurrentWebViewIndex(currentTab, false)
           RestoreTabsResult.TabsRestored
         }
       }.getOrElse { RestoreTabsResult.ErrorInRestoringTabs(it) }
@@ -212,8 +212,11 @@ class ReaderWebViewManager @Inject constructor(
     }
   }
 
-  fun setCurrentWebViewIndex(index: Int) {
+  suspend fun setCurrentWebViewIndex(index: Int, saveCurrentTab: Boolean) {
     tabsManager.setCurrentWebViewIndex(index)
+    if (saveCurrentTab) {
+      readerSessionManager.saveCurrentTab(index)
+    }
   }
 
   suspend fun destroyAllTabs() {

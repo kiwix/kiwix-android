@@ -2840,6 +2840,36 @@ internal class CoreReaderViewModelTest {
   }
 
   @Nested
+  inner class SelectTab {
+    @Test
+    fun selectTab_savesSelectedTabWhenNotRestoring() = runTest {
+      viewModel.isWebViewHistoryRestoring = false
+
+      viewModel.selectTab(2)
+
+      coVerify { readerWebViewManager.setCurrentWebViewIndex(2, true) }
+    }
+
+    @Test
+    fun selectTab_doesNotSaveSelectedTabWhileRestoring() = runTest {
+      viewModel.isWebViewHistoryRestoring = true
+
+      viewModel.selectTab(2)
+
+      coVerify { readerWebViewManager.setCurrentWebViewIndex(2, false) }
+    }
+
+    @Test
+    fun selectTab_doesNotSaveSelectedTabWhenSaveCurrentTabIsFalse() = runTest {
+      viewModel.isWebViewHistoryRestoring = false
+
+      viewModel.selectTab(2, saveCurrentTab = false)
+
+      coVerify { readerWebViewManager.setCurrentWebViewIndex(2, false) }
+    }
+  }
+
+  @Nested
   inner class RestoreTabs {
     @Test
     fun stateTabsRestored_selectsTabAndShowWebViewOptions() = runTest {
@@ -3275,8 +3305,8 @@ internal class CoreReaderViewModelTest {
       super.hideTabSwitcher(shouldCloseZimBook)
     }
 
-    public override suspend fun selectTab(position: Int) {
-      super.selectTab(position)
+    public override suspend fun selectTab(position: Int, saveCurrentTab: Boolean) {
+      super.selectTab(position, saveCurrentTab)
     }
 
     public override suspend fun restoreViewStateOnValidWebViewHistory(

@@ -358,6 +358,28 @@ class ReaderSessionManagerTest {
   }
 
   @Nested
+  inner class SaveCurrentTabTest {
+    @Test
+    fun `saveCurrentTab persists the given index`() = runTest {
+      coEvery { kiwixDataStore.setCurrentTab(any()) } just Runs
+
+      readerSessionManager.saveCurrentTab(2)
+
+      coVerify { kiwixDataStore.setCurrentTab(2) }
+    }
+
+    @Test
+    fun `saveCurrentTab does not wait for the tabs lock`() = runTest {
+      coEvery { kiwixDataStore.setCurrentTab(any()) } just Runs
+
+      // saveCurrentTab does not take the lock, so calling it while the lock is held works.
+      readerSessionManager.withTabsMutationLock { readerSessionManager.saveCurrentTab(1) }
+
+      coVerify { kiwixDataStore.setCurrentTab(1) }
+    }
+  }
+
+  @Nested
   inner class RestoreTabStateTest {
     @Test
     fun `restoreTabState restores webview state and scroll position`() {

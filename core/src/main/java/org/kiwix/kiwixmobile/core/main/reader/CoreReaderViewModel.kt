@@ -1214,7 +1214,13 @@ abstract class CoreReaderViewModel(
       readAloudManager = readAloudManager,
       documentParser = documentParser
     ) {
-      selectTab(it)
+      // This callback fires as soon as the new tab is created and selected, before its
+      // URL has loaded. getWebViewHistoryList() skips tabs with no page when saving
+      // history, so persisting this tab's index as the current tab now would point at
+      // an entry that won't exist in the saved history until the page loads. Once it
+      // does, webViewUrlFinishedLoading() calls saveReaderSession(), which saves the
+      // correct index then.
+      selectTab(it, saveCurrentTab = false)
     }
   }
 
@@ -1237,8 +1243,9 @@ abstract class CoreReaderViewModel(
       )
     }
 
-  protected open suspend fun selectTab(position: Int) {
-    readerWebViewManager.setCurrentWebViewIndex(position)
+  protected open suspend fun selectTab(position: Int, saveCurrentTab: Boolean = true) {
+    val saveTab = saveCurrentTab && !isWebViewHistoryRestoring
+    readerWebViewManager.setCurrentWebViewIndex(position, saveTab)
     updateBottomToolbarVisibility()
     updateUrlFlow()
     updateTableOfContents()
