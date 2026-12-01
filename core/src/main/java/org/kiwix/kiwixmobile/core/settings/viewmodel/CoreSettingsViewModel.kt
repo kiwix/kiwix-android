@@ -35,7 +35,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import eu.mhutti1.utils.storage.StorageDevice
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -92,7 +91,7 @@ abstract class CoreSettingsViewModel(
   val libkiwixBookmarks: LibkiwixBookmarks,
   val kiwixPermissionChecker: KiwixPermissionChecker,
   val storageDeviceProvider: StorageDeviceProvider,
-  protected val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+  protected val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
   data class LanguageOption(
     val code: String,
@@ -139,7 +138,6 @@ abstract class CoreSettingsViewModel(
     showNewTabInBackgroundPreference()
     showPermissionItem()
     showLanguageCategory()
-    loadLanguages()
     showRatingCategory()
     setVersionCodeInformation()
   }

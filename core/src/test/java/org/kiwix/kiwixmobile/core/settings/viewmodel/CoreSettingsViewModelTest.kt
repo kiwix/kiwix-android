@@ -144,7 +144,7 @@ private class TestCoreSettingsViewModel(
   }
 
   override suspend fun showLanguageCategory() {
-    // Do nothing
+    settingsUiState.update { it.copy(shouldShowLanguageCategory = true) }
   }
 
   override suspend fun showRatingCategory() {
@@ -268,7 +268,6 @@ internal class CoreSettingsViewModelTest {
       coEvery { spyViewModel.showPrefWifiOnlyPreference() } just Runs
       coEvery { spyViewModel.showPermissionItem() } just Runs
       coEvery { spyViewModel.showLanguageCategory() } just Runs
-      coEvery { spyViewModel.loadLanguages() } just Runs
       coEvery { spyViewModel.showRatingCategory() } just Runs
       coEvery { spyViewModel.showNewTabInBackgroundPreference() } just Runs
 
@@ -279,7 +278,7 @@ internal class CoreSettingsViewModelTest {
       coVerify(exactly = 1) { spyViewModel.showPrefWifiOnlyPreference() }
       coVerify(exactly = 1) { spyViewModel.showPermissionItem() }
       coVerify(exactly = 1) { spyViewModel.showLanguageCategory() }
-      coVerify(exactly = 1) { spyViewModel.loadLanguages() }
+      coVerify(exactly = 0) { spyViewModel.loadLanguages() }
       coVerify(exactly = 1) { spyViewModel.showRatingCategory() }
       coVerify(exactly = 1) { spyViewModel.showNewTabInBackgroundPreference() }
       val versionInfo = spyViewModel.uiState.value.versionInformation
@@ -1284,14 +1283,8 @@ internal class CoreSettingsViewModelTest {
 
   @Nested
   inner class LoadLanguages {
-    @Test
-    fun `loadLanguages does nothing when shouldShowLanguageCategory is false`() = runTest {
-      viewModel.loadLanguages()
-      assertThat(viewModel.uiState.value.languageList).isEmpty()
-    }
-
-    @Test
-    fun `loadLanguages populates languageList on IO dispatcher when enabled`() = runTest {
+    @BeforeEach
+    fun stubLanguageSources() {
       mockkConstructor(LanguageUtils::class)
       mockkObject(LocaleHelper)
       mockkStatic(AppCompatDelegate::class)
@@ -1299,41 +1292,61 @@ internal class CoreSettingsViewModelTest {
       every { anyConstructed<LanguageUtils>().keys } returns listOf("fr", "de")
       every { LocaleHelper.getSystemLocale(context) } returns Locale.ENGLISH
       every { context.resources.configuration.locales.get(0) } returns Locale.ENGLISH
-      every { AppCompatDelegate.getApplicationLocales() } returns LocaleListCompat.getEmptyLocaleList()
+      every {
+        AppCompatDelegate.getApplicationLocales()
+      } returns LocaleListCompat.getEmptyLocaleList()
       every {
         context.getString(R.string.system_language_with_name, any())
       } answers { "System (${secondArg<Array<Any>>()[0]})" }
+    }
 
-      val testViewModel = object : CoreSettingsViewModel(
-        context,
-        kiwixDataStore,
-        dataSource,
-        storageCalculator,
-        themeConfig,
-        libkiwixBookmarks,
-        kiwixPermissionChecker,
-        storageDeviceProvider,
-        Dispatchers.Unconfined
-      ) {
-        override suspend fun setStorage() = Unit
-        override suspend fun showExternalLinksPreference() = Unit
-        override suspend fun showPrefWifiOnlyPreference() = Unit
-        override suspend fun showNewTabInBackgroundPreference() = Unit
-        override suspend fun showPermissionItem() = Unit
-        override suspend fun showLanguageCategory() {
-          settingsUiState.update { it.copy(shouldShowLanguageCategory = true) }
-        }
-        override suspend fun showRatingCategory() = Unit
-      }
+    @Test
+    fun `loadLanguages does nothing while the language category is hidden`() = runTest {
+      viewModel.loadLanguages()
 
-      testViewModel.showLanguageCategory()
-      testViewModel.loadLanguages()
+      assertThat(viewModel.uiState.value.languageList).isEmpty()
+    }
 
-      val languages = testViewModel.uiState.value.languageList
+    @Test
+    fun `loadLanguages populates languageList with the system language first`() = runTest {
+      viewModel.showLanguageCategory()
+
+      viewModel.loadLanguages()
+
+      val languages = viewModel.uiState.value.languageList
       assertThat(languages).hasSize(3)
       assertThat(languages[0].code).isEqualTo(Locale.ROOT.language)
+      assertThat(languages[0].displayName).isEqualTo("System (English)")
       assertThat(languages[1].code).isEqualTo("fr")
       assertThat(languages[2].code).isEqualTo("de")
+    }
+
+    @Test
+    fun `loadLanguages names the bundled languages in their own language`() = runTest {
+      viewModel.showLanguageCategory()
+
+      viewModel.loadLanguages()
+
+      assertThat(viewModel.uiState.value.languageList.map { it.displayName })
+        .containsExactlyElementsOf(
+          listOf("System (English)") +
+            listOf("fr", "de").map { code ->
+              Locale.forLanguageTag(code)
+                .let { "${it.displayLanguage} (${it.getDisplayLanguage(it)})" }
+            }
+        )
+    }
+
+    @Test
+    fun `loadLanguages reloads the names when called again`() = runTest {
+      viewModel.showLanguageCategory()
+      viewModel.loadLanguages()
+
+      every { LocaleHelper.getSystemLocale(context) } returns Locale.FRENCH
+      viewModel.loadLanguages()
+
+      assertThat(viewModel.uiState.value.languageList[0].displayName)
+        .isEqualTo("System (French)")
     }
   }
 }
