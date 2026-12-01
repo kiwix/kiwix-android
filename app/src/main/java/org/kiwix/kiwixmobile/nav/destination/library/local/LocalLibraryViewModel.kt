@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -77,6 +78,7 @@ import org.kiwix.kiwixmobile.core.utils.effects.ManageExternalFilesPermissionDia
 import org.kiwix.kiwixmobile.core.utils.effects.ReadPermissionRequiredDialog
 import org.kiwix.kiwixmobile.core.utils.files.Log
 import org.kiwix.kiwixmobile.core.utils.files.ScanningProgressListener
+import org.kiwix.kiwixmobile.core.utils.files.saf.LibraryFolder
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem.BookOnDisk
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.SelectionMode.MULTI
@@ -89,6 +91,7 @@ import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.ReadPermissionDialog
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestDeleteMultiSelection
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestDrawerToggle
+import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestLibraryFolderAccess
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestMultiSelection
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestNavigateTo
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestReadWritePermission
@@ -127,7 +130,7 @@ private const val SHOW_SCAN_DIALOG_DELAY = 2000L
  * - File selection and multi-selection
  * - Side effects for file operations (delete, share, validate, navigate)
  */
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "LargeClass")
 @HiltViewModel
 class LocalLibraryViewModel @Inject constructor(
   private val libkiwixBookOnDisk: LibkiwixBookOnDisk,
@@ -141,6 +144,7 @@ class LocalLibraryViewModel @Inject constructor(
   val kiwixDataStore: KiwixDataStore,
   private val zimReaderFactory: ZimFileReader.Factory,
   private val deleteFilesUseCase: DeleteFilesUseCase,
+  private val libraryFolder: LibraryFolder,
   @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel(), SelectedZimFileCallback {
   /**
@@ -167,6 +171,7 @@ class LocalLibraryViewModel @Inject constructor(
       LocalLibraryUiActions()
 
     data object ReadPermissionDialog : LocalLibraryUiActions()
+    data object RequestLibraryFolderAccess : LocalLibraryUiActions()
     data object RequestDrawerToggle : LocalLibraryUiActions()
   }
 
@@ -191,6 +196,7 @@ class LocalLibraryViewModel @Inject constructor(
   data class NoFileView(val title: String, val buttonText: String, val isVisible: Boolean)
 
   private var shouldScanFileSystem = false
+  private var needsLibraryFolderGrant = false
   private lateinit var validateZimViewModel: ValidateZimViewModel
   private lateinit var alertDialogShower: AlertDialogShower
   private val _uiState = MutableStateFlow(LocalLibraryUiState())
@@ -243,18 +249,67 @@ class LocalLibraryViewModel @Inject constructor(
           checkPermissions()
         }
 
-        else -> {
-          updateState {
-            it.copy(
-              noFileView = NoFileView(
-                context.getString(string.no_files_here),
-                context.getString(string.download_books),
-                false
-              )
-            )
-          }
-        }
+        else -> refreshLibraryFolderState(syncLibrary = true)
       }
+    }
+  }
+
+  private suspend fun refreshLibraryFolderState(syncLibrary: Boolean) {
+    needsLibraryFolderGrant = playStoreNeedsLibraryFolderGrant()
+    if (!needsLibraryFolderGrant && syncLibrary && kiwixDataStore.isPlayStoreBuildWithAndroid11OrAbove()) {
+      runCatching { storageObserver.syncLibraryTree() }.onFailure { it.printStackTrace() }
+    }
+    updateState {
+      it.copy(
+        noFileView = NoFileView(
+          noFilesTitle(it.permissionDeniedLayoutShowing),
+          noFilesButtonText(it.permissionDeniedLayoutShowing),
+          false
+        )
+      )
+    }
+  }
+
+  private fun noFilesTitle(permissionDenied: Boolean) = when {
+    permissionDenied -> context.getString(string.grant_read_storage_permission)
+    needsLibraryFolderGrant -> context.getString(
+      string.library_folder_grant_title,
+      "Documents/${LibraryFolder.KIWIX_DIRECTORY}"
+    )
+
+    else -> context.getString(string.no_files_here)
+  }
+
+  private fun noFilesButtonText(permissionDenied: Boolean) = when {
+    permissionDenied -> context.getString(string.go_to_settings_label)
+    needsLibraryFolderGrant -> context.getString(string.library_folder_grant_button)
+    else -> context.getString(string.download_books)
+  }
+
+  private fun observeLibraryFolderGrant() =
+    kiwixDataStore.libraryTreeUri
+      .distinctUntilChanged()
+      .onEach { refreshLibraryFolderState(syncLibrary = false) }
+      .catch { it.printStackTrace() }
+      .launchIn(viewModelScope)
+
+  /** Without a folder grant, scoped storage hides books that this install did not create. */
+  private suspend fun playStoreNeedsLibraryFolderGrant() =
+    kiwixDataStore.isPlayStoreBuildWithAndroid11OrAbove() &&
+      !kiwixDataStore.prefIsTest.first() &&
+      libraryFolder.activeTreeUri() == null
+
+  suspend fun libraryFolderPickerStart(): Uri = libraryFolder.pickerInitialUri()
+
+  fun onLibraryFolderPicked(treeUri: Uri) {
+    viewModelScope.launch {
+      if (!libraryFolder.onTreePicked(treeUri)) {
+        context.toast(string.library_folder_access_denied)
+        return@launch
+      }
+      kiwixDataStore.setLibraryFolderPromptDeclined(false)
+      val added = runCatching { storageObserver.syncLibraryTree() }.getOrDefault(0)
+      context.toast(context.getString(string.library_folder_books_added, added))
     }
   }
 
@@ -277,6 +332,7 @@ class LocalLibraryViewModel @Inject constructor(
     coroutineJobs.apply {
       add(scanBooksFromStorage())
       add(updateBookItems())
+      add(observeLibraryFolderGrant())
       add(processFileSelectActions())
     }
   }
@@ -337,6 +393,7 @@ class LocalLibraryViewModel @Inject constructor(
       MultiModeFinished -> noSideEffectAndClearSelectionState()
       UserClickedDownloadBooksButton -> NavigateToExplore
       is RequestReadWritePermission -> None // We handle this on UI.
+      RequestLibraryFolderAccess -> None // The folder picker is launched on UI.
       ReadPermissionDialog -> ReadPermissionRequiredDialog(alertDialogShower)
       RequestValidateZimFiles ->
         ValidateZIMFiles(
@@ -482,6 +539,8 @@ class LocalLibraryViewModel @Inject constructor(
     localBooksFromLibkiwix: Flow<List<Book>>,
     scanningProgressListener: ScanningProgressListener
   ): Flow<List<Book>> = flow {
+    // Books in the SAF library folder are added directly; they have no path to return.
+    runCatching { storageObserver.syncLibraryTree() }.onFailure { it.printStackTrace() }
     val scannedBooks = storageObserver.getBooksOnFileSystem(scanningProgressListener).first()
     val daoBookIds = localBooksFromLibkiwix.first().map { it.id }
     emit(removeBooksAlreadyInDao(scannedBooks, daoBookIds))
@@ -509,16 +568,8 @@ class LocalLibraryViewModel @Inject constructor(
             fileSelectListState = updatedListState,
             noFileView = current.noFileView.copy(
               isVisible = updatedListState.bookOnDiskListItems.isEmpty() || current.permissionDeniedLayoutShowing,
-              title = if (current.permissionDeniedLayoutShowing) {
-                context.getString(string.grant_read_storage_permission)
-              } else {
-                context.getString(string.no_files_here)
-              },
-              buttonText = if (current.permissionDeniedLayoutShowing) {
-                context.getString(string.go_to_settings_label)
-              } else {
-                context.getString(string.download_books)
-              }
+              title = noFilesTitle(current.permissionDeniedLayoutShowing),
+              buttonText = noFilesButtonText(current.permissionDeniedLayoutShowing)
             )
           )
         }
@@ -609,6 +660,9 @@ class LocalLibraryViewModel @Inject constructor(
       if (uiState.value.permissionDeniedLayoutShowing) {
         // When permission denied layout is showing hide the "Swipe refresh".
         updateState { it.copy(isSwipeRefreshing = false) }
+      } else if (playStoreNeedsLibraryFolderGrant()) {
+        sendAction(RequestLibraryFolderAccess)
+        updateState { it.copy(isSwipeRefreshing = false) }
       } else if (!kiwixPermissionChecker.isManageExternalStoragePermissionGranted()) {
         sendAction(ManageFilesPermissionDialog)
         // Set loading to false since the dialog is currently being displayed.
@@ -628,11 +682,15 @@ class LocalLibraryViewModel @Inject constructor(
   }
 
   fun onDownloadButtonClick() {
-    if (uiState.value.permissionDeniedLayoutShowing) {
-      updateState { it.copy(permissionDeniedLayoutShowing = false) }
-      context.navigateToAppSettings()
-    } else {
-      sendAction(UserClickedDownloadBooksButton)
+    viewModelScope.launch {
+      if (playStoreNeedsLibraryFolderGrant()) {
+        sendAction(RequestLibraryFolderAccess)
+      } else if (uiState.value.permissionDeniedLayoutShowing) {
+        updateState { it.copy(permissionDeniedLayoutShowing = false) }
+        context.navigateToAppSettings()
+      } else {
+        sendAction(UserClickedDownloadBooksButton)
+      }
     }
   }
 
@@ -771,6 +829,8 @@ class LocalLibraryViewModel @Inject constructor(
   }
 
   private fun takePersistableUriPermission(uri: Uri) {
+    // Per-file grants are capped; files in a granted library folder are covered by its grant.
+    if (LibraryFolder.documentInGrantedTree(context.contentResolver, uri) != null) return
     runCatching {
       context.applicationContext?.contentResolver?.takePersistableUriPermission(
         uri,
@@ -824,6 +884,16 @@ class LocalLibraryViewModel @Inject constructor(
           }
       }.onFailure {
         Log.e("LocalLibraryViewModel", "Failed to save book. Original Exception = ", it)
+      }
+    }
+  }
+
+  override fun openLibraryDocument(documentUri: Uri, openInReader: Boolean) {
+    viewModelScope.launch {
+      if (libkiwixBookOnDisk.insertUriBook(documentUri) == null) {
+        context.toast(string.unable_to_read_zim_file)
+      } else if (openInReader) {
+        sendAction(RequestNavigateTo(ZimReaderSource(documentUri)))
       }
     }
   }

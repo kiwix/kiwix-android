@@ -53,6 +53,7 @@ import org.kiwix.kiwixmobile.core.main.note.SHARE_MENU_BUTTON_TESTING_TAG
 import org.kiwix.kiwixmobile.core.page.DELETE_MENU_ICON_TESTING_TAG
 import org.kiwix.kiwixmobile.core.reader.integrity.ValidateZimViewModel
 import org.kiwix.kiwixmobile.core.ui.components.NavigationIcon
+import org.kiwix.kiwixmobile.core.ui.components.rememberLibraryFolderPicker
 import org.kiwix.kiwixmobile.core.ui.models.ActionMenuItem
 import org.kiwix.kiwixmobile.core.ui.models.IconItem
 import org.kiwix.kiwixmobile.core.ui.theme.KiwixTheme
@@ -61,6 +62,7 @@ import org.kiwix.kiwixmobile.core.utils.dialog.AlertDialogShower
 import org.kiwix.kiwixmobile.core.utils.dialog.DialogHost
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.SelectionMode
 import org.kiwix.kiwixmobile.main.KiwixMainActivity
+import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestLibraryFolderAccess
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestReadWritePermission
 import org.kiwix.kiwixmobile.ui.KiwixDestination
 
@@ -160,6 +162,12 @@ private fun ObserveLocalLibraryUiActions(
   readWritePermission: MultiplePermissionsState,
   activity: KiwixMainActivity
 ) {
+  val pickLibraryFolder = rememberLibraryFolderPicker(onPicked = viewModel::onLibraryFolderPicked)
+  LaunchedEffect(Unit) {
+    viewModel.localLibraryUiActions
+      .filterIsInstance<RequestLibraryFolderAccess>()
+      .collect { pickLibraryFolder(viewModel.libraryFolderPickerStart()) }
+  }
   LaunchedEffect(Unit) {
     // All other actions are handled in viewModel with sideEffect.
     // Asking permission is a UI responsibility so we are asking it on UI.

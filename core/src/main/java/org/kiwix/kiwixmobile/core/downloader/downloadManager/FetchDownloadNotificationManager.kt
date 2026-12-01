@@ -71,6 +71,7 @@ import org.kiwix.kiwixmobile.core.main.CoreMainActivity
 import org.kiwix.kiwixmobile.core.utils.ACTIVE_DOWNLOAD_GROUP_KEY
 import org.kiwix.kiwixmobile.core.utils.DOWNLOAD_NOTIFICATION_CHANNEL_ID
 import org.kiwix.kiwixmobile.core.utils.HUNDERED
+import org.kiwix.kiwixmobile.core.utils.StorageUtils
 import org.kiwix.kiwixmobile.core.utils.ZERO
 import org.kiwix.kiwixmobile.core.zim_manager.Byte
 import javax.inject.Inject
@@ -94,6 +95,14 @@ class FetchDownloadNotificationManager @Inject constructor(
     DOWNLOAD_NOTIFICATION_CHANNEL_ID
 
   override fun getFetchInstanceForNamespace(namespace: String): Fetch = Fetch.getDefaultInstance()
+
+  // A content:// target (SAF document or MediaStore row) does not end in the file name.
+  override fun getDownloadNotificationTitle(download: Download): String =
+    if (ContentUriStorageResolver.isContentUri(download.file)) {
+      StorageUtils.getFileNameFromUrl(download.url)
+    } else {
+      super.getDownloadNotificationTitle(download)
+    }
 
   override fun registerBroadcastReceiver() {
     ContextCompat.registerReceiver(
