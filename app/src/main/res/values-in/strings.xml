@@ -2,6 +2,7 @@
 <!-- Authors:
 * Akmaie Ajam
 * Esiahaan
+* Exploraz
 * Veracious
 -->
 <resources>
@@ -12,4 +13,13 @@
   <string name="receive_files_title">Terima Berkas</string>
   <string name="no_app_found_to_open">Tidak ada aplikasi yang ditemukan untuk memilih berkas ZIM!</string>
   <string name="select_zim_file">Pilih berkas ZIM yang akan dibaca</string>
+  <string name="select_category">Pilih kategori</string>
+  <string name="no_category_available">Tidak ada kategori yang tersedia</string>
+  <string name="your_selected_category">Kategori yang dipilih:</string>
+  <string name="other_categories">Kategori lainnya:</string>
+  <string name="select_category_content_description">Memilih kategori ini akan mendahulukan menampilkan buku yang dapat diunduh dalam bahasa tersebut di bagian atas.</string>
+  <string name="save_categories">Simpan kategori</string>
+  <string name="your_selected_categories">Kategori yang dipilih:</string>
+  <string name="your_categories">Kategori yang dipilih:</string>
+  <string name="your_category">Kategori yang dipilih: %s</string>
 </resources>

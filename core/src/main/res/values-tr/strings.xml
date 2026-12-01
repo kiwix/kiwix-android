@@ -256,6 +256,7 @@
   <string name="get_content_shortcut_label">İçerik alın</string>
   <string name="fav_icon">Favicon</string>
   <string name="pagesCount">%s makale</string>
+  <string name="mediaCount">%s dosya</string>
   <string name="get_started">Başla</string>
   <string name="download_books">Kitapları indir</string>
   <string name="humankind_knowledge">İnsan türünün bilgisi, telefonunuzda.</string>
@@ -289,6 +290,10 @@
   <string name="paused_state">Durduruldu</string>
   <string name="paused_offline_state">Duraklatıldı (cihaz çevrimdışı)</string>
   <string name="failed_state">Başarısız: %s</string>
+  <string name="downloading_files_count_singular">%d dosya indiriliyor</string>
+  <string name="downloading_files_count_plural">%d dosya indiriliyor</string>
+  <string name="downloaded_files_count_singular">%d dosyası indirildi</string>
+  <string name="downloaded_files_count_plural">%d dosyaları indirildi</string>
   <string name="custom_download_error_message_for_authentication_failed">Zim dosyası indirilemedi. Lütfen uygulamayı Play Store’dan yeniden yüklemeyi deneyin.</string>
   <string name="save">Kaydet</string>
   <string name="note">Not</string>
@@ -321,6 +326,7 @@
   <string name="permission_rationale_location">Uygulamanın eş aygıtları algılamasına izin vermek için Android tarafından konum izni gerekir</string>
   <string name="permission_rationale_nearby">Uygulamanın eş cihazları algılayabilmesi için Android tarafından yakındaki cihazlar izni gereklidir.</string>
   <string name="permission_refused_location">Konum izinleri olmadan eş aygıtlar bulunamıyor</string>
+  <string name="permission_refused_nearby">Konum izinleri olmadan eş cihazlar bulunamaz</string>
   <string name="permission_refused_storage">Depolama izni olmadan zim dosyalarına erişilemiyor</string>
   <string name="request_enable_location">Eşlerin algılanmasına izin vermek için konumu etkinleştir</string>
   <string name="discovery_needs_location">Konum servisleri olmadan eşleri bulamıyor</string>

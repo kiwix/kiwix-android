@@ -6,6 +6,7 @@
 * Bayahiu
 * Bennylin
 * Esiahaan
+* Exploraz
 * Iwan Novirion
 * Kenrick95
 * McDutchie
@@ -28,9 +29,13 @@
   <string name="menu_support_kiwix">Dukung Kiwix</string>
   <string name="menu_support_kiwix_for_custom_apps">Dukung %s</string>
   <string name="menu_about_app">Tentang aplikasi %s</string>
-  <string name="menu_wifi_hotspot" fuzzy="true">Hotspot WiFi</string>
+  <string name="external_redirect_message">Anda akan dialihkan ke %s kami.</string>
+  <string name="support_donation_platform">platform sumbangan</string>
+  <string name="about_app_page">halaman tentang aplikasi</string>
+  <string name="menu_wifi_hotspot">Hotspot</string>
   <string name="save_media">Simpan Media</string>
   <string name="save_media_error">Terjadi galat saat mencoba menyimpan media!</string>
+  <string name="invalid_media_source">Media yang dipilih tidak ditemukan.</string>
   <string name="save_media_saved">Media tersimpan ke %s</string>
   <string name="search_label">Cari</string>
   <string name="searched_list">Daftar yang telah dicari</string>
@@ -39,23 +44,24 @@
   <string name="open_in_new_tab">Buka pranala di tab baru?</string>
   <string name="hotspot_service_channel_name">Saluran Jasa Hotspot</string>
   <string name="hotspot_failed_title">Hotspot gagal dihidupkan</string>
-  <string name="hotspot_failed_message" fuzzy="true">Tampaknya hotspot Anda telah hidup. Harap matikan hotspot wifi Anda untuk lanjut.</string>
+  <string name="hotspot_failed_message">Tampaknya hotspot Anda telah hidup. Harap matikan hotspot WiFi Anda untuk lanjut.</string>
   <string name="go_to_wifi_settings_label">Pergi ke pengaturan WIFI</string>
   <string name="connection_refused">Sambungan ditolak.</string>
   <string name="hotspot_running">Hotspot Berjalan</string>
-  <string name="no_books_selected_toast_message" fuzzy="true">Harap pilih buku terlebih dahulu</string>
+  <string name="no_books_selected_toast_message">Pilih buku terlebih dahulu</string>
   <string name="server_failed_message">Peladen tidak dapat dihidupkan. Harap nyalakan hotspot Anda.</string>
   <string name="server_failed_toast_message">Peladen tidak dapat dihidupkan.</string>
   <string name="server_started_successfully_toast_message">Peladen berhasil dihidupkan.</string>
   <string name="server_stopped_successfully_toast_message">Peladen berhasil dihentikan.</string>
+  <string name="server_stopped_all_books_deleted_toast_message">Peladen dihentikan: semua buku yang di-host dihapus.</string>
   <string name="hotspot_turned_on">Hotspot dinyalakan</string>
   <string name="hotspot_details_message">Berikut adalah rincian hotspot setempat Anda.\nSSID : %1$s\nSandi : %2$s</string>
-  <string name="server_textview_default_message" fuzzy="true">Pilih berkas yang ingin Anda hos di peladen</string>
+  <string name="server_textview_default_message">Pilih buku yang ingin Anda sediakan</string>
   <string name="progress_dialog_starting_server">Menghidupkan peladen</string>
   <string name="hotspot_dialog_title">Petunjuk untuk hosting buku</string>
   <string name="wifi_dialog_title">Sambungan Wifi telah terdeteksi</string>
   <string name="wifi_dialog_body">Untuk dapat melihat buku dengan perangkat lain, pastikan semua alat elektronik Anda tersambung ke jaringan Wifi yang sama.</string>
-  <string name="hotspot_dialog_message" fuzzy="true">Agar fitur ini berfungsi, Anda perlu terlebih dahulu menyalakan hotspot Wi-Fi Anda secara manual atau memastikan perangkat hos dan perangkat penerima berada di jaringan Wi-Fi yang sama</string>
+  <string name="hotspot_dialog_message">Agar fitur ini berfungsi, Anda perlu terlebih dahulu menyalakan hotspot Wi-Fi Anda secara manual atau memastikan perangkat hos dan perangkat penerima berada di jaringan Wi-Fi yang sama</string>
   <string name="hotspot_dialog_neutral_button">LANJUT</string>
   <string name="hotspot_channel_description">Pemutakhiran tentang keadaan hotspot/peladen Anda.</string>
   <string name="hotspot_notification_content_title">Hotspot Kiwix</string>
@@ -83,6 +89,8 @@
   <string name="pref_back_to_top">Kembali ke Atas</string>
   <string name="pref_back_to_top_summary">Tampilkan tombol di akhir halaman untuk menggulir ke atas</string>
   <string name="pref_language_title">Bahasa</string>
+  <string name="user_interface">Antarmuka Pengguna</string>
+  <string name="system_language_with_name">Bahasa sistem (%s)</string>
   <string name="pref_language_chooser">Pilih bahasa</string>
   <string name="pref_credits">Kontributor dan Lisensi</string>
   <string name="pref_credits_title">Kredit</string>
@@ -108,6 +116,9 @@
   <string name="pref_clear_all_bookmarks_title">Hapus markah</string>
   <string name="clear_all_history_dialog_title">Hapus Semua Riwayat?</string>
   <string name="share">Bagikan</string>
+  <string name="share_article">Bagikan artikel</string>
+  <string name="unable_to_share_article">Tidak dapat membagikan artikel</string>
+  <string name="please_wait_for_page_to_load">Harap tunggu hingga halaman dimuat sepenuhnya</string>
   <string name="selected_file_cab_app_chooser_title">Bagikan berkas ZIM dengan:</string>
   <string name="delete">Hapus</string>
   <string name="cancel">Batalkan</string>
@@ -124,6 +135,9 @@
   <string name="rate_dialog_positive">Nilai!</string>
   <string name="no_thanks">Tidak, terima kasih</string>
   <string name="rate_dialog_neutral">Nanti</string>
+  <string name="pref_rate_app_title">Beri penilaian %s</string>
+  <string name="pref_rate_app_summary">Beri nilai %s di Play Store</string>
+  <string name="pref_rating_category_title">Penilaian Aplikasi</string>
   <string name="open">Buka</string>
   <string name="bookmark_removed">Markah dihapus</string>
   <string name="pref_newtab_background_title">Buka tab baru di latar belakang</string>
@@ -141,6 +155,7 @@
   <string name="no_files_here">Tiada berkas di sini</string>
   <string name="download_no_space">Ruang penyimpan tak cukup untuk mengunduh.</string>
   <string name="download">Unduh</string>
+  <string name="explore">Jelajahi</string>
   <string name="download_notification_channel_name">Unduh Nama Saluran Pemberitahuan</string>
   <string name="download_notification_channel_description">Mengunduh berkas ZIM…</string>
   <string name="space_available">Ruang yang Tersedia:</string>
@@ -149,6 +164,10 @@
   <string name="zim_no_pic">Tiada Gambar</string>
   <string name="zim_no_vid">Tiada Video</string>
   <string name="no_network_connection">Tiada sambungan jaringan</string>
+  <string name="action_load_online_library">muat perpustakaan daring</string>
+  <string name="action_download_book">unduh buku ini</string>
+  <string name="action_load_languages">muat daftar bahasa</string>
+  <string name="action_load_categories">muat daftar kategori</string>
   <string name="help_2">Apa yang Kiwix lakukan?</string>
   <string name="help_3">Kiwix adalah pembaca konten luring. Ini sangat mirip peramban tapi bukannya mengakses halaman web daring, Kiwix membaca konten dari sebuah berkas dalam format ZIM.</string>
   <string name="help_4">Meskipun Kiwix awalnya dirancang untuk menyediakan Wikipedia secara luring, Kiwix juga dapat membaca konten lainnya.</string>
@@ -166,9 +185,16 @@
   <string name="pref_free_storage">%s tersedia</string>
   <string name="choose_storage_to_download_book">Pilih penyimpanan untuk mengunduh buku</string>
   <string name="delete_zim_failed">Maaf kami tidak dapat menghapus beberapa berkas. Anda sebaiknya coba gunakan sebuah pengelola berkas.</string>
-  <string name="tts_pause" fuzzy="true">jeda</string>
-  <string name="tts_resume" fuzzy="true">lanjut</string>
-  <string name="stop" fuzzy="true">berhenti</string>
+  <string name="tts_pause">Jeda</string>
+  <string name="tts_resume">Lanjutkan</string>
+  <string name="tts_increase_speed">Tingkatkan Kecepatan</string>
+  <string name="tts_decrease_speed">Turunkan Kecepatan</string>
+  <string name="tts_normal_speed">Normal</string>
+  <string name="tts_speech_speed">Kecepatan bicara</string>
+  <string name="tts_rewind_10_seconds">Mundur 10 detik</string>
+  <string name="tts_forward_10_seconds">Maju 10 detik</string>
+  <string name="tts_select_voice">Pilih suara</string>
+  <string name="stop">Berhenti</string>
   <string name="notification_pause_button_text">Jeda</string>
   <string name="notification_resume_button_text">Lanjutkan</string>
   <string name="internal_storage">Internal</string>
@@ -193,17 +219,21 @@
   <string name="time_left">tersisa</string>
   <string name="time_today">Hari ini</string>
   <string name="time_yesterday">Kemarin</string>
-  <string name="pref_external_link_popup_title" fuzzy="true">Peringatkan saat mengunjungi pranala luar</string>
+  <string name="pref_external_link_popup_title">Peringatkan saat membuka pranala luar</string>
   <string name="pref_external_link_popup_summary">Tampilkan popup untuk memperingatkan tentang biaya tambahan atau tidak bekerja dalam pranala luring.</string>
-  <string name="external_link_popup_dialog_title" fuzzy="true">Mengunjungi Pranala Luar!</string>
-  <string name="external_link_popup_dialog_message" fuzzy="true">Anda sedang mengunjungi pranala luar. Hal ini dapat menyebabkan biaya tambahan untuk transfer data atau tidak akan berjalan saat Anda luring.\nApakah Anda ingin melanjutkan?</string>
+  <string name="external_link_popup_dialog_title">Membuka Pranala Luar!</string>
+  <string name="external_link_popup_dialog_message">Anda sedang membuka pranala luar. Hal ini dapat menyebabkan biaya tambahan untuk transfer data atau tidak akan berjalan saat Anda luring.\nApakah Anda ingin melanjutkan?</string>
   <string name="do_not_ask_anymore">Jangan tanya lagi</string>
-  <string name="your_languages" fuzzy="true">Bahasa terpilih:</string>
-  <string name="other_languages" fuzzy="true">Bahasa lain:</string>
+  <string name="your_languages">Bahasa terpilih</string>
+  <string name="your_language">Bahasa terpilih: %s</string>
+  <string name="other_languages">Bahasa lain</string>
+  <string name="move_up">Pindahkan ke atas</string>
+  <string name="move_down">Pindahkan ke bawah</string>
+  <string name="reorder_language">Urutkan ulang bahasa</string>
   <string name="downloading">Mengunduh</string>
-  <string name="no_items_msg" fuzzy="true">Tidak ada item yang tersedia</string>
+  <string name="no_items_msg">Tidak ada buku yang tersedia</string>
   <string name="crash_title">Yah… Ini memalukan</string>
-  <string name="crash_description" fuzzy="true">Sepertinya kami mengalami kerusakan.\n\nBisakah Anda membantu kami memperbaiki masalah ini dengan mengirimkan informasi berikut?</string>
+  <string name="crash_description">Sepertinya kami mengalami kerusakan.\n\nBisakah Anda membantu kami memperbaiki masalah ini dengan mengirimkan laporan kerusakan?</string>
   <string name="crash_checkbox_language">Pengaturan Bahasa Anda</string>
   <string name="crash_checkbox_zimfiles">Daftar file ZIM Anda</string>
   <string name="crash_checkbox_exception">Rincian Kerusakan</string>
@@ -214,7 +244,8 @@
   <string name="new_tab_shortcut_label">Tab baru</string>
   <string name="get_content_shortcut_label">Ambil konten</string>
   <string name="fav_icon">Favicon</string>
-  <string name="pagesCount" fuzzy="true">%s artikel</string>
+  <string name="pagesCount">%s halaman</string>
+  <string name="mediaCount">%s media</string>
   <string name="get_started">Memulai</string>
   <string name="download_books">Unduh buku-buku</string>
   <string name="humankind_knowledge">Humankind’s knowledge, on your phone.</string>
@@ -227,7 +258,10 @@
   <string name="go_to_previous_page">Ke halaman sebelumnya</string>
   <string name="go_to_next_page">Ke halaman berikutnya</string>
   <string name="table_of_contents">Daftar isi</string>
+  <string name="select_language">Pilih bahasa</string>
   <string name="save_languages">Simpan bahasa</string>
+  <string name="all_languages">Semua bahasa</string>
+  <string name="no_language_available">Tidak ada bahasa yang tersedia</string>
   <string name="expand">Kembangkan</string>
   <string name="history">Riwayat</string>
   <string name="history_from_current_book">Lihat riwayat semua buku</string>
@@ -243,7 +277,12 @@
   <string name="running_state">Dalam proses</string>
   <string name="complete">Selesai</string>
   <string name="paused_state">Dijeda</string>
+  <string name="paused_offline_state">Dijeda (perangkat sedang di luar jaringan)</string>
   <string name="failed_state">Gagal: %s</string>
+  <string name="downloading_files_count_singular">%d berkas sedang diunduh</string>
+  <string name="downloading_files_count_plural">%d berkas sedang diunduh</string>
+  <string name="downloaded_files_count_singular">%d berkas telah diunduh</string>
+  <string name="downloaded_files_count_plural">%d berkas telah diunduh</string>
   <string name="custom_download_error_message_for_authentication_failed">Berkas ZIM tidak dapat diunduh. Coba instal ulang aplikasi dari Play Store.</string>
   <string name="save">Simpan</string>
   <string name="note">Catatan</string>
@@ -266,6 +305,8 @@
   <string name="ext_storage_permission_not_granted">Gagal: Akses ke tempat penyimpanan data tidak ada</string>
   <string name="notes_deletion_successful">Seluruh direktori Catatan telah dihapus</string>
   <string name="notes_deletion_unsuccessful">Beberapa file tidak terhapus</string>
+  <string name="book_count_singular">%d buku</string>
+  <string name="book_count_plural">%d buku</string>
   <string name="books_count">%d buku</string>
   <string name="discovery_initiated">Penemuan dimulai</string>
   <string name="discovery_failed">Penemuan gagal</string>
@@ -316,7 +357,7 @@
   <string name="delete_selected_bookmarks">Hapus Markah Buku Terpilih?</string>
   <string name="import_bookmarks_dialog_title">Impor Markah?</string>
   <string name="export_all_bookmarks_dialog_title">Ekspor Sema Markah?</string>
-  <string name="export_all_bookmarks_dialog_message" fuzzy="true">Mengekspor akan menghasilkan berkas bookmark.xml dalam folder \n%s.</string>
+  <string name="export_all_bookmarks_dialog_message">Mengekspor akan menghasilkan berkas bookmark.xml dalam folder \n%s.</string>
   <string name="bookmark_imported_message">Semua markah telah diimpor.</string>
   <string name="error_invalid_bookmark_file">Kesalahan: Berkas yang dipilih bukan berkas markah yang sah.</string>
   <string name="send_report">Kirim laporan diagnostik</string>
@@ -336,9 +377,10 @@
   <string name="preparing_file_for_copy">Bersiap untuk menyalin/memindahkan</string>
   <string name="action_copy">Salin</string>
   <string name="move">Pindahkan</string>
-  <string name="copying_zim_file" fuzzy="true">Menyalin berkas ZIM %s…</string>
-  <string name="moving_zim_file" fuzzy="true">Memindahkan berkas ZIM %s…</string>
+  <string name="copying_zim_file">Menyalin berkas ZIM %s…</string>
+  <string name="moving_zim_file">Memindahkan berkas ZIM %s…</string>
   <string name="copy_move_files_dialog_description">Kiwix mewajibkan file ZIM berada di direktori datanya sendiri.\nApakah Anda ingin menyalin atau memindahkannya ke sana?</string>
+  <string name="copy_move_multiple_files_dialog_description">Kiwix mewajibkan berkas ZIM berada di direktori datanya sendiri.\nApakah Anda ingin menyalin atau memindahkannya ke sana?</string>
   <string name="copy_file_error_message">Kesalahan saat menyalin berkas ZIM: %s.</string>
   <string name="verify_zim_chunk_dialog_title">Hati-hati: Pastikan semua potongan ZIM telah dipindah/disalin dengan benar!</string>
   <string name="verify_zim_chunks_dialog_message">Anda dapat memverifikasinya di dalam folder “Android/media/org.kiwix…/”.\nSetelah selesai, muat ulang halaman pustaka dengan menggeser ke bawah. File ZIM terpisah akan muncul di perpustakaan Anda.</string>
@@ -346,6 +388,8 @@
   <string name="copy_move_files_to_app_directory_description">Karena kebijakan Google Play pada Android 11 dan atas, aplikasi kami tidak dapat lagi mengakses berkas yang tersimpan di tempat lain di perangkat Anda secara langsung. Agar Anda dapat melihat berkas yang Anda pilih, kami perlu memindahkan atau menyalinnya ke folder khusus dalam direktori aplikasi kami. Ini memungkinkan kami untuk mengakses dan membuka berkas tersebut.</string>
   <string name="choose_storage_to_copy_move_zim_file">Pilih tempat penyimpanan untuk menyalin/memindahkan berkas ZIM</string>
   <string name="move_file_error_message">Kesalahan saat menyalin berkas ZIM: %s.</string>
+  <string name="file_copy_move_error_dialog_message">%s\nApakah Anda ingin melanjutkan dengan berkas ZIM lainnya?</string>
+  <string name="your_selected_files_added_to_library">Berkas ZIM yang Anda pilih ditambahkan ke perpustakaan.</string>
   <string name="how_to_update_content">Bagaimana cara memperbarui konten?</string>
   <string name="update_content_description">Untuk memperbarui konten (berkas ZIM), Anda perlu mengunduh versi terbaru lengkap dari konten ini. Anda dapat melakukannya melalui bagian unduhan.</string>
   <string name="all_files_permission_needed">Izin Semua File Diperlukan</string>
@@ -358,7 +402,7 @@
   <string name="swipe_down_for_library">Geser ke Bawah untuk Perpustakaan</string>
   <string name="reaching_remote_library">Menjangkau perpustakaan jarak jauh</string>
   <string name="parsing_remote_library">Menguraikan perpustakaan jarak jauh</string>
-  <string name="starting_downloading_remote_library" fuzzy="true">Memulai pengunduhan perpustakaan online</string>
+  <string name="starting_downloading_remote_library">Memuat perpustakaan daring</string>
   <string name="no_notes">Tidak Ada Catatan</string>
   <string name="notes_from_all_books">Lihat Markah Dari Semua Buku</string>
   <string name="search_notes">Cari Markah</string>
@@ -379,6 +423,7 @@
   <string name="navigation_history_cleared">Riwayat Navigasi Dihapus</string>
   <string name="go_to_settings_label">Pergi ke Pengaturan</string>
   <string name="request_notification_permission_message">Untuk melakukan tindakan ini, mohon berikan akses notifikasi</string>
+  <string name="notification_permission_denied_download_info">Izin notifikasi ditolak, sehingga unduhan akan terus berlanjut di latar belakang tanpa pemberitahuan kemajuan proses unduhan. Anda dapat memberikan izin tersebut kapan saja dari Pengaturan untuk melihat kemajuan proses unduhan.</string>
   <string name="click_nearby_devices_message">Klik di sini untuk mencari perangkat terdekat.</string>
   <string name="your_device_name_message">Nama perangkat Anda akan muncul di sini.</string>
   <string name="nearby_devices_list_message">Di sini, Anda melihat daftar perangkat terdekat. Ketuk nama perangkat untuk memulai transfer berkas.</string>
@@ -396,8 +441,14 @@
   <string name="downloading_state">Mengunduh</string>
   <string name="download_failed_state">Gagal</string>
   <string name="searchview_description_clear">Hapus kueri</string>
+  <string name="do_you_mean">Apakah maksud Anda:</string>
   <string name="validate_zim_files">Sahkan berkas ZIM</string>
   <string name="confirmation_validate_zim_files">Apakah Anda yakin ingin mengesahkan berkas ZIM berikut?\n\n %s</string>
   <string name="validating_zim_file">Mengesahkan berkas ZIM…</string>
   <string name="validating_zim_files">Mengesahkan berkas-berkas ZIM…</string>
+  <string name="menu_add_to_homescreen">Tambahkan ke Layar Beranda</string>
+  <string name="added_to_homescreen">Pintasan ditambahkan ke Layar Beranda</string>
+  <string name="add_shortcut_title">Tambahkan pintasan</string>
+  <string name="shortcut_name_label">Nama pintasan</string>
+  <string name="open_xiaomi_settings">Buka Pengaturan</string>
 </resources>

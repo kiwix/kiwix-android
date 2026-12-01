@@ -323,6 +323,7 @@
   <string name="permission_rationale_location">مطلوب إذن للموقع بواسطة أندرويد للسماح للتطبيق باكتشاف الأجهزة المقترنة</string>
   <string name="permission_rationale_nearby">يتطلب نظام أندرويد الحصول علي إذن الأجهزة القريبة {الأجهزة المجاورة} للسماح للتطبيق باكتشاف الأجهزة المقترنة</string>
   <string name="permission_refused_location">لا يمكن تحديد موقع الأجهزة المقترنة دون أذونات الموقع</string>
+  <string name="permission_refused_nearby">لا يمكن تحديد موقع الأجهزة ذات الصلة دون إذن قريبة</string>
   <string name="permission_refused_storage">لا يمكن الوصول إلى ملفات ZIM دون إذن التخزين</string>
   <string name="request_enable_location">تمكين الموقع للسماح باكتشاف الأجهزة المقترنة</string>
   <string name="discovery_needs_location">لا يمكن اكتشاف الأجهزة المقترنة دون خدمات الموقع</string>
