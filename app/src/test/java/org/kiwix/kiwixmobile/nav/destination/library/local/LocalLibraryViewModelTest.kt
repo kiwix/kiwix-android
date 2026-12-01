@@ -42,6 +42,7 @@ import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.core.utils.dialog.AlertDialogShower
 import org.kiwix.kiwixmobile.core.utils.effects.ManageExternalFilesPermissionDialog
 import org.kiwix.kiwixmobile.core.utils.effects.ReadPermissionRequiredDialog
+import org.kiwix.kiwixmobile.core.utils.files.saf.LibraryFolder
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem.BookOnDisk
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.SelectionMode
 import org.kiwix.kiwixmobile.nav.destination.library.StorageSelectDialogConfig
@@ -77,6 +78,7 @@ class LocalLibraryViewModelTest {
   private val validateZimViewModel: ValidateZimViewModel = mockk(relaxed = true)
   private val deleteFilesUseCase = mockk<DeleteFilesUseCase>(relaxed = true)
   private val snackBarHostState: SnackbarHostState = mockk(relaxed = true)
+  private val libraryFolder: LibraryFolder = mockk(relaxed = true)
 
   @RegisterExtension
   @JvmField
@@ -103,6 +105,7 @@ class LocalLibraryViewModelTest {
     every { libkiwixBookOnDisk.books() } returns flowOf(emptyList())
     coEvery { storageObserver.getBooksOnFileSystem(any()) } returns flowOf(emptyList())
     every { kiwixDataStore.prefIsTest } returns flowOf(true)
+    every { kiwixDataStore.libraryTreeUri } returns flowOf(null)
     coEvery { kiwixDataStore.isScanFileSystemTest } returns flowOf(false)
     coEvery {
       kiwixDataStore.isPlayStoreBuildWithAndroid11OrAbove()
@@ -138,6 +141,7 @@ class LocalLibraryViewModelTest {
       kiwixDataStore,
       zimReaderFactory,
       deleteFilesUseCase,
+      libraryFolder,
       mainDispatcherRule.dispatcher
     )
     vm.initialize(
@@ -610,6 +614,7 @@ class LocalLibraryViewModelTest {
   fun `onDownloadButtonClick navigates to settings when permission denied layout visible`() {
     viewModel.onReadWriteRationalPermission()
     viewModel.onDownloadButtonClick()
+    testDispatcher.scheduler.advanceUntilIdle()
     verify { application.startActivity(any()) }
   }
 

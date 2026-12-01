@@ -31,6 +31,7 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -52,7 +53,7 @@ import androidx.navigation.compose.rememberNavController
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -87,6 +88,7 @@ import org.kiwix.kiwixmobile.core.main.PAGE_URL_KEY
 import org.kiwix.kiwixmobile.core.main.ZIM_FILE_URI_KEY
 import org.kiwix.kiwixmobile.core.main.ZIM_HOST_DEEP_LINK_SCHEME
 import org.kiwix.kiwixmobile.core.reader.ZimFileReader.Companion.CONTENT_PREFIX
+import org.kiwix.kiwixmobile.core.ui.components.rememberLibraryFolderPicker
 import org.kiwix.kiwixmobile.core.ui.theme.AppleRed
 import org.kiwix.kiwixmobile.core.utils.HUNDERED
 import org.kiwix.kiwixmobile.core.utils.LocaleHelper
@@ -99,6 +101,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 const val ACTION_GET_CONTENT = "GET_CONTENT"
 const val GET_CONTENT_SHORTCUT_ID = "get_content_shortcut"
+private const val LIBRARY_PROMPT_DELAY = 1500L
 
 @AndroidEntryPoint
 class KiwixMainActivity : CoreMainActivity() {
@@ -112,6 +115,8 @@ class KiwixMainActivity : CoreMainActivity() {
   @Inject lateinit var storageDeviceProvider: StorageDeviceProvider
 
   @Inject lateinit var objectBoxDataMigrationHandler: ObjectBoxDataMigrationHandler
+
+  @Inject lateinit var libraryRecoveryPrompts: LibraryRecoveryPrompts
 
   @Inject
   @MainDispatcher
@@ -143,11 +148,14 @@ class KiwixMainActivity : CoreMainActivity() {
       actionMode?.finish()
     }
   private val pendingIntentFlow = MutableStateFlow<Intent?>(null)
+  private var startupMigrationJob: Job? = null
+  private var objectBoxMigrationJob: Job? = null
 
   @Suppress("LongMethod")
   @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
+    runMigrations()
     setContent {
       val pendingIntent by pendingIntentFlow.collectAsState()
       snackBarHostState = remember { SnackbarHostState() }
@@ -210,21 +218,46 @@ class KiwixMainActivity : CoreMainActivity() {
           }
       }
       DialogHost(alertDialogShower)
+      LibraryRecoveryPromptEffect()
     }
-    runMigrations()
     intent?.let {
       pendingIntentFlow.value = it
     }
   }
 
+  @Composable
+  private fun LibraryRecoveryPromptEffect() {
+    val pickFolder = rememberLibraryFolderPicker(
+      onPicked = { treeUri ->
+        lifecycleScope.launch { libraryRecoveryPrompts.onFolderPicked(treeUri) }
+      },
+      onCancelled = libraryRecoveryPrompts::onFolderPickerCancelled
+    )
+    LaunchedEffect(Unit) {
+      startupMigrationJob?.join()
+      objectBoxMigrationJob?.join()
+      delay(LIBRARY_PROMPT_DELAY.milliseconds)
+      // Do not lose the one-shot recovery prompt when the intro is still visible at startup.
+      kiwixDataStore.showIntro.first { showIntro -> !showIntro }
+      libraryRecoveryPrompts.show(
+        alertDialogShower,
+        lifecycleScope,
+        pickFolder,
+        isPlayStoreBuild = BuildConfig.IS_PLAYSTORE
+      )
+    }
+  }
+
   private fun runMigrations() {
-    lifecycleScope.launch {
+    startupMigrationJob = lifecycleScope.launch {
+      if (!kiwixDataStore.prefIsTest.first()) {
+        kiwixDataStore.setIsPlayStoreBuild(BuildConfig.IS_PLAYSTORE)
+      }
       migrateInternalToPublicAppDirectory()
       migratedToPerAppLanguage()
       LocaleHelper.syncPrefLanguageWithAppLocales(kiwixDataStore)
     }
-    // run the migration on background thread to avoid any UI related issues.
-    CoroutineScope(ioDispatcher).launch {
+    objectBoxMigrationJob = lifecycleScope.launch(ioDispatcher) {
       objectBoxDataMigrationHandler.migrate()
     }
   }
@@ -261,7 +294,10 @@ class KiwixMainActivity : CoreMainActivity() {
   }
 
   private suspend fun migrateInternalToPublicAppDirectory() {
-    if (!kiwixDataStore.isAppDirectoryMigrated.first()) {
+    if (!kiwixDataStore.isAppDirectoryMigrated.first() && !kiwixDataStore.hasExplicitStorage()) {
+      // Fresh install: keep the Documents/Kiwix default instead of an app-specific directory.
+      kiwixDataStore.setAppDirectoryMigrated(true)
+    } else if (!kiwixDataStore.isAppDirectoryMigrated.first()) {
       val storagePath =
         storageDeviceProvider
           .getWritableStorage()

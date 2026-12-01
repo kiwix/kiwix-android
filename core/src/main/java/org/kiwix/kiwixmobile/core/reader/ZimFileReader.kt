@@ -526,6 +526,11 @@ internal fun assetFileInputStream(
 ): InputStream =
   AssetFileDescriptor(parcelFileDescriptor, offset, length).createInputStream()
 
+// Encode question mark with %3F after getting url from checkUrl() method
+// for issue https://github.com/kiwix/kiwix-android/issues/2671
+val String.replaceWithEncodedString: String
+  get() = replace("?", "%3F")
+
 // Default illustration size for ZIM file favicons
 const val ILLUSTRATION_SIZE = 48
 
