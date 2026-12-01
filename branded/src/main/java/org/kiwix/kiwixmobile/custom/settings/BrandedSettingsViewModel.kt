@@ -20,10 +20,12 @@ package org.kiwix.kiwixmobile.custom.settings
 
 import android.app.Application
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.update
 import org.kiwix.kiwixmobile.core.ThemeConfig
 import org.kiwix.kiwixmobile.core.dao.LibkiwixBookmarks
 import org.kiwix.kiwixmobile.core.data.DataSource
+import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.settings.StorageCalculator
 import org.kiwix.kiwixmobile.core.settings.viewmodel.CoreSettingsViewModel
 import org.kiwix.kiwixmobile.core.utils.KiwixPermissionChecker
@@ -42,7 +44,8 @@ class BrandedSettingsViewModel @Inject constructor(
   themeConfig: ThemeConfig,
   libkiwixBookmarks: LibkiwixBookmarks,
   kiwixPermissionChecker: KiwixPermissionChecker,
-  storageDeviceProvider: StorageDeviceProvider
+  storageDeviceProvider: StorageDeviceProvider,
+  @IoDispatcher ioDispatcher: CoroutineDispatcher
 ) : CoreSettingsViewModel(
     context,
     kiwixDataStore,
@@ -51,7 +54,8 @@ class BrandedSettingsViewModel @Inject constructor(
     themeConfig,
     libkiwixBookmarks,
     kiwixPermissionChecker,
-    storageDeviceProvider
+    storageDeviceProvider,
+    ioDispatcher
   ) {
   override suspend fun setStorage() {
     settingsUiState.update {

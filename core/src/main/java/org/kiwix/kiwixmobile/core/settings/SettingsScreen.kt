@@ -67,6 +67,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -83,7 +84,6 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionState
 import com.google.accompanist.permissions.rememberPermissionState
 import org.kiwix.kiwixmobile.core.R
-import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.convertToLocal
 import org.kiwix.kiwixmobile.core.extensions.navigateToAppSettings
 import org.kiwix.kiwixmobile.core.extensions.navigateToSettings
 import org.kiwix.kiwixmobile.core.extensions.toast
@@ -116,7 +116,6 @@ import org.kiwix.kiwixmobile.core.utils.ComposeDimens.SIX_DP
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.STORAGE_LOADING_PROGRESS_BAR_SIZE
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.TWELVE_DP
 import org.kiwix.kiwixmobile.core.utils.LanguageUtils
-import org.kiwix.kiwixmobile.core.utils.LocaleHelper
 import org.kiwix.kiwixmobile.core.utils.SIX
 import org.kiwix.kiwixmobile.core.utils.ZERO
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
@@ -396,40 +395,26 @@ private fun LanguageCategory(
   coreSettingsViewModel: CoreSettingsViewModel
 ) {
   if (settingsUiState.shouldShowLanguageCategory) {
-    val context = LocalActivity.current ?: return
-    val languageCodes = remember {
-      listOf(Locale.ROOT.language) + LanguageUtils(context).keys
-    }
+    val uiLocale = LocalConfiguration.current.locales.get(ZERO) ?: Locale.getDefault()
+    LaunchedEffect(uiLocale) { coreSettingsViewModel.loadLanguages() }
+
+    val languageList = settingsUiState.languageList
+    val languageCodes = remember(languageList) { languageList.map { it.code } }
+    val languageDisplayNames = remember(languageList) { languageList.map { it.displayName } }
 
     val selectedCode =
       AppCompatDelegate.getApplicationLocales()[0]?.language
         ?.takeIf(languageCodes::contains)
         ?: Locale.ROOT.language
 
-    val systemLocale = remember { LocaleHelper.getSystemLocale(context) }
-    val uiLocale = context.resources.configuration.locales.get(0) ?: Locale.getDefault()
-    val systemLanguageName = systemLocale.getDisplayLanguage(uiLocale).replaceFirstChar {
-      if (it.isLowerCase()) it.titlecase(uiLocale) else "$it"
-    }
-    val systemLanguageLabel =
-      stringResource(R.string.system_language_with_name, systemLanguageName)
-
-    val languageDisplayNames = languageCodes.mapIndexed { index, code ->
-      if (index == 0) {
-        systemLanguageLabel
-      } else {
-        val locale = code.convertToLocal()
-        "${locale.displayLanguage} (${locale.getDisplayLanguage(locale)})"
-      }
-    }
-
     val selectedIndex = languageCodes.indexOf(selectedCode)
+    val selectedDisplayName = languageDisplayNames.getOrNull(selectedIndex).orEmpty()
     SettingsCategory(stringResource(R.string.user_interface)) {
       ListPreference(
         titleId = R.string.pref_language_title,
         summary = languageDisplayNames.getOrNull(selectedIndex) ?: selectedCode,
         options = languageDisplayNames,
-        selectedOption = languageDisplayNames.getOrElse(selectedIndex) { systemLanguageLabel }
+        selectedOption = selectedDisplayName
       ) { selectedDisplay ->
         val index = languageDisplayNames.indexOf(selectedDisplay)
         val selectedLangCode = languageCodes.getOrNull(index) ?: return@ListPreference

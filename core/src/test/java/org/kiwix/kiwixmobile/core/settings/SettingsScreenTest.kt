@@ -19,7 +19,6 @@
 package org.kiwix.kiwixmobile.core.settings
 
 import android.os.Build
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -48,6 +47,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.unit.dp
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -62,6 +62,7 @@ import org.kiwix.kiwixmobile.core.settings.viewmodel.Action
 import org.kiwix.kiwixmobile.core.settings.viewmodel.Action.AllowPermission
 import org.kiwix.kiwixmobile.core.settings.viewmodel.Action.ClearAllHistory
 import org.kiwix.kiwixmobile.core.settings.viewmodel.CoreSettingsViewModel
+import org.kiwix.kiwixmobile.core.settings.viewmodel.CoreSettingsViewModel.LanguageOption
 import org.kiwix.kiwixmobile.core.settings.viewmodel.CoreSettingsViewModel.SettingsUiState
 import org.kiwix.kiwixmobile.core.ui.components.NAVIGATION_ICON_TESTING_TAG
 import org.kiwix.kiwixmobile.core.ui.components.NavigationIcon
@@ -84,7 +85,6 @@ private val MINIMUM_TOUCH_TARGET = 48.dp
  * composable implementation details.
  */
 @Suppress("LargeClass")
-@OptIn(ExperimentalMaterial3Api::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.R])
 class SettingsScreenTest {
@@ -727,6 +727,29 @@ class SettingsScreenTest {
   }
 
   @Test
+  fun settingsScreen_languageCategory_loadsTheLanguagesWhenDisplayed() {
+    val mockViewModel = createMockViewModel(
+      uiState = SettingsUiState(shouldShowLanguageCategory = true)
+    )
+
+    renderSettingsScreen(mockViewModel)
+    scrollToText(context.getString(R.string.user_interface))
+
+    coVerify { mockViewModel.loadLanguages() }
+  }
+
+  @Test
+  fun settingsScreen_languageCategory_doesNotLoadTheLanguagesWhenDisabled() {
+    val mockViewModel = createMockViewModel(
+      uiState = SettingsUiState(shouldShowLanguageCategory = false)
+    )
+
+    renderSettingsScreen(mockViewModel)
+
+    coVerify(exactly = 0) { mockViewModel.loadLanguages() }
+  }
+
+  @Test
   fun settingsScreen_languageCategory_displaysSystemLanguageOption() {
     val systemLocale = LocaleHelper.getSystemLocale(context)
     val systemLanguageName = systemLocale.getDisplayLanguage(systemLocale).replaceFirstChar {
@@ -737,7 +760,10 @@ class SettingsScreenTest {
 
     renderSettingsScreen(
       createMockViewModel(
-        uiState = SettingsUiState(shouldShowLanguageCategory = true)
+        uiState = SettingsUiState(
+          shouldShowLanguageCategory = true,
+          languageList = listOf(LanguageOption(Locale.ROOT.language, systemLanguageLabel))
+        )
       )
     )
     scrollToText(context.getString(R.string.user_interface))
@@ -758,7 +784,10 @@ class SettingsScreenTest {
     val systemLanguageLabel =
       context.getString(R.string.system_language_with_name, systemLanguageName)
     val mockViewModel = createMockViewModel(
-      uiState = SettingsUiState(shouldShowLanguageCategory = true)
+      uiState = SettingsUiState(
+        shouldShowLanguageCategory = true,
+        languageList = listOf(LanguageOption(Locale.ROOT.language, systemLanguageLabel))
+      )
     )
 
     renderSettingsScreen(mockViewModel)
@@ -850,11 +879,15 @@ class SettingsScreenTest {
     val systemLanguageName = systemLocale.getDisplayLanguage(systemLocale).replaceFirstChar {
       if (it.isLowerCase()) it.titlecase(systemLocale) else "$it"
     }
-    val systemLanguageLabel = context.getString(R.string.system_language_with_name, systemLanguageName)
+    val systemLanguageLabel =
+      context.getString(R.string.system_language_with_name, systemLanguageName)
 
     renderSettingsScreen(
       createMockViewModel(
-        uiState = SettingsUiState(shouldShowLanguageCategory = true)
+        uiState = SettingsUiState(
+          shouldShowLanguageCategory = true,
+          languageList = listOf(LanguageOption(Locale.ROOT.language, systemLanguageLabel))
+        )
       )
     )
     scrollToText(context.getString(R.string.user_interface))
@@ -869,9 +902,13 @@ class SettingsScreenTest {
     val systemLanguageName = systemLocale.getDisplayLanguage(systemLocale).replaceFirstChar {
       if (it.isLowerCase()) it.titlecase(systemLocale) else "$it"
     }
-    val systemLanguageLabel = context.getString(R.string.system_language_with_name, systemLanguageName)
+    val systemLanguageLabel =
+      context.getString(R.string.system_language_with_name, systemLanguageName)
     val mockViewModel = createMockViewModel(
-      uiState = SettingsUiState(shouldShowLanguageCategory = true)
+      uiState = SettingsUiState(
+        shouldShowLanguageCategory = true,
+        languageList = listOf(LanguageOption(Locale.ROOT.language, systemLanguageLabel))
+      )
     )
     every { mockViewModel.kiwixDataStore.prefLanguage } returns flowOf("en")
 
