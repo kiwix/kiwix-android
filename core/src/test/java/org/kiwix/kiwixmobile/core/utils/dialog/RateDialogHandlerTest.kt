@@ -107,6 +107,28 @@ class RateDialogHandlerTest {
   }
 
   @Test
+  fun `goToRateApp only opens the Play Store listing when it can be launched`() {
+    every { activity.packageName } returns "org.kiwix.kiwixmobile"
+    every { activity.startActivity(any()) } returns Unit
+
+    rateDialogHandler.goToRateApp()
+
+    verify(exactly = 1) { activity.startActivity(any()) }
+  }
+
+  @Test
+  fun `goToRateApp falls back to the web listing when the Play Store cannot be launched`() {
+    every { activity.packageName } returns "org.kiwix.kiwixmobile"
+    every {
+      activity.startActivity(any())
+    } throws SecurityException("Permission Denial") andThen Unit
+
+    rateDialogHandler.goToRateApp()
+
+    verify(exactly = 2) { activity.startActivity(any()) }
+  }
+
+  @Test
   fun `shouldShowRateDialog returns false for non-playStore variant`() = runTest {
     coEvery { kiwixDataStore.isPlayStoreBuild } returns flowOf(false)
     val result = rateDialogHandler.shouldShowRateDialog(20)

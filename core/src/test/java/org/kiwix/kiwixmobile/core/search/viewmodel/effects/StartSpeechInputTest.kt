@@ -47,6 +47,18 @@ internal class StartSpeechInputTest {
 
   @Suppress("DEPRECATION")
   @Test
+  fun `when the speech recogniser is not exported offer StartSpeechInputFailed action`() {
+    val activity = mockk<CoreMainActivity>(relaxed = true)
+    every { activity.startActivityForResult(any(), any()) } throws SecurityException(
+      "Permission Denial: starting Intent { act=android.speech.action.RECOGNIZE_SPEECH } " +
+        "not exported from uid 10126"
+    )
+    StartSpeechInput(actions).invokeWith(activity)
+    verify { actions.tryEmit(StartSpeechInputFailed) }
+  }
+
+  @Suppress("DEPRECATION")
+  @Test
   fun `invoke with starts an activity for speech recognition`() {
     val activity = mockk<CoreMainActivity>()
     every { activity.appName } returns "app"

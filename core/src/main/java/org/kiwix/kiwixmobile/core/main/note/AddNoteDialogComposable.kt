@@ -215,7 +215,7 @@ private fun shareNoteFile(noteFile: File, context: Context) {
     context.getString(R.string.note_share_app_chooser_title)
   )
   if (noteFileShareIntent.resolveActivity(context.packageManager) != null) {
-    context.startActivityWithContext(shareChooser)
+    context.startActivityWithContext(shareChooser, R.string.no_reader_application_installed)
   }
 }
 

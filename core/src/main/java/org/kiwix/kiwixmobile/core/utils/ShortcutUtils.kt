@@ -302,19 +302,14 @@ object ShortcutUtils {
       putExtra("extra_pkgname", context.packageName)
     }
 
-    runCatching {
-      context.startActivityWithContext(intent)
-    }.onFailure {
-      Log.e(TAG, "Failed to open MIUI permission editor, falling back to app settings", it)
-      runCatching {
-        val fallbackIntent =
-          Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-            data = Uri.fromParts("package", context.packageName, null)
-          }
-        context.startActivityWithContext(fallbackIntent)
-      }.onFailure { error ->
-        Log.e(TAG, "Failed to open fallback app settings", error)
-      }
+    if (!context.startActivityWithContext(intent)) {
+      // Some OEMs remove or rename the MIUI permission editor, so fall back to the standard
+      // app settings screen.
+      val fallbackIntent =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+          data = Uri.fromParts("package", context.packageName, null)
+        }
+      context.startActivityWithContext(fallbackIntent)
     }
   }
 
