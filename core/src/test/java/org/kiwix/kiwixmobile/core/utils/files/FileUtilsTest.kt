@@ -116,6 +116,16 @@ class FileUtilsTest {
   }
 
   @Test
+  fun getAllZimParts_whenSplitFileHasMixedCaseExtension_returnsAllChunks() = runTest {
+    every { mockFile.path } returns "/storage/emulated/0/wiki.zimAA"
+    givenExistingFiles("/storage/emulated/0/wiki.zimAA", "/storage/emulated/0/wiki.zimAB")
+    assertEquals(
+      listOf("/storage/emulated/0/wiki.zimAA", "/storage/emulated/0/wiki.zimAB"),
+      FileUtils.getAllZimParts(testBook, testDispatcher).map(File::invariantSeparatorsPath)
+    )
+  }
+
+  @Test
   fun getAllZimParts_whenNoFileExistsAtAnyLocation_returnsEmptyList() = runTest {
     every { mockFile.path } returns "${fileName}zimab"
     coEvery { mockFile.isFileExist(testDispatcher) } returns false
@@ -184,6 +194,12 @@ class FileUtilsTest {
   }
 
   @Test
+  fun hasPart_whenSplitFileWithMixedCaseExtensionHasPart_returnsTrue() = runTest {
+    givenExistingFiles("/storage/emulated/0/wiki.ZIMaa", "/storage/emulated/0/wiki.ZIMab.part")
+    assertTrue(FileUtils.hasPart(File("/storage/emulated/0/wiki.ZIMaa"), testDispatcher))
+  }
+
+  @Test
   fun hasPart_whenNoFilesExistForZimPath_returnsFalse() = runTest {
     val path = "/storage/emulated/0/wiki.zim"
     coEvery { any<File>().isFileExist(testDispatcher) } returns false
@@ -235,6 +251,14 @@ class FileUtilsTest {
     FileUtils.deleteZimFile("/storage/emulated/0/WIKI.ZIMAA", testDispatcher)
     coVerify { File("/storage/emulated/0/WIKI.ZIMAA").deleteFile(testDispatcher) }
     coVerify { File("/storage/emulated/0/WIKI.ZIMAB").deleteFile(testDispatcher) }
+  }
+
+  @Test
+  fun deleteZimFile_whenSplitFileHasMixedCaseExtension_deletesAllChunks() = runTest {
+    givenExistingFiles("/storage/emulated/0/wiki.ZIMaa", "/storage/emulated/0/wiki.ZIMab")
+    FileUtils.deleteZimFile("/storage/emulated/0/wiki.ZIMaa", testDispatcher)
+    coVerify { File("/storage/emulated/0/wiki.ZIMaa").deleteFile(testDispatcher) }
+    coVerify { File("/storage/emulated/0/wiki.ZIMab").deleteFile(testDispatcher) }
   }
 
   // ======== isValidZimFile ========

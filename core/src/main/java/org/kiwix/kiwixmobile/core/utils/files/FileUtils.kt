@@ -620,15 +620,16 @@ object FileUtils {
 
   /**
    * Returns the path of the split ZIM chunk with the given two-letter suffix, keeping the
-   * letter case of the existing extension, e.g. "wiki.zimaa" -> "wiki.zimab" and
-   * "WIKI.ZIMAA" -> "WIKI.ZIMAB".
+   * letter case of each letter of the existing suffix, e.g. "wiki.zimaa" -> "wiki.zimab",
+   * "WIKI.ZIMAA" -> "WIKI.ZIMAB" and "wiki.ZIMaa" -> "wiki.ZIMab".
    */
   private fun getChunkPath(path: String, firstCharacter: Char, secondCharacter: Char): String {
     val basePath = path.substring(0, path.length - 2)
-    val suffix = "$firstCharacter$secondCharacter"
-    val isUpperCaseExtension = basePath.lastOrNull()?.isUpperCase() == true
-    return basePath + if (isUpperCaseExtension) suffix.uppercase() else suffix
+    return basePath + firstCharacter.withCaseOf(path[path.length - 2]) +
+      secondCharacter.withCaseOf(path.last())
   }
+
+  private fun Char.withCaseOf(other: Char): Char = if (other.isUpperCase()) uppercaseChar() else this
 
   @JvmStatic
   suspend fun getFileName(fileName: String, ioDispatcher: CoroutineDispatcher): String =
