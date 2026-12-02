@@ -343,6 +343,26 @@ class FetchDownloadNotificationManagerTest {
   }
 
   @Test
+  fun `throttles unchanged queued notifications alongside downloading notifications in the same group`() {
+    val downloading = downloadNotification(Status.DOWNLOADING, "Downloading", notificationId = 1)
+    val queued = downloadNotification(Status.QUEUED, "Queued", notificationId = 2)
+
+    assertTrue(fetchDownloadNotificationManager.shouldUpdateNotification(downloading))
+    assertTrue(fetchDownloadNotificationManager.shouldUpdateNotification(queued))
+
+    advanceClockBy(MIN_NOTIFICATION_REPOST_INTERVAL_MS - 1)
+    assertFalse(fetchDownloadNotificationManager.shouldUpdateNotification(downloading))
+    assertFalse(fetchDownloadNotificationManager.shouldUpdateNotification(queued))
+
+    // Transitioning the queued download to downloading posts immediately.
+    val started = downloadNotification(Status.DOWNLOADING, "Queued", notificationId = 2)
+    assertTrue(fetchDownloadNotificationManager.shouldUpdateNotification(started))
+
+    advanceClockBy(1)
+    assertTrue(fetchDownloadNotificationManager.shouldUpdateNotification(downloading))
+  }
+
+  @Test
   fun `posts a status change immediately even within the repost interval`() {
     assertTrue(
       fetchDownloadNotificationManager.shouldUpdateNotification(

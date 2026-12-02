@@ -204,8 +204,7 @@ class FetchDownloadNotificationManager @Inject constructor(
   private fun isDueForRepost(downloadNotification: DownloadNotification): Boolean {
     val now = SystemClock.elapsedRealtime()
     val lastPosted = lastPostedDownloadNotifications[downloadNotification.notificationId]
-    val isRecentDuplicate = downloadNotification.isDownloading &&
-      lastPosted?.first == downloadNotification.status &&
+    val isRecentDuplicate = lastPosted?.first == downloadNotification.status &&
       now - lastPosted.second < MIN_NOTIFICATION_REPOST_INTERVAL_MS
     if (!isRecentDuplicate) {
       lastPostedDownloadNotifications[downloadNotification.notificationId] =
