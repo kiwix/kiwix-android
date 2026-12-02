@@ -60,7 +60,6 @@ import org.kiwix.kiwixmobile.core.dao.LibkiwixBookOnDisk
 import org.kiwix.kiwixmobile.core.data.DataSource
 import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.extensions.canReadFile
-import org.kiwix.kiwixmobile.core.extensions.navigateToAppSettings
 import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.main.MainRepositoryActions
 import org.kiwix.kiwixmobile.core.reader.ZimFileReader
@@ -74,6 +73,7 @@ import org.kiwix.kiwixmobile.core.utils.ZERO
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.core.utils.dialog.AlertDialogShower
 import org.kiwix.kiwixmobile.core.utils.effects.ManageExternalFilesPermissionDialog
+import org.kiwix.kiwixmobile.core.utils.effects.NavigateToAppSettings
 import org.kiwix.kiwixmobile.core.utils.effects.ReadPermissionRequiredDialog
 import org.kiwix.kiwixmobile.core.utils.files.Log
 import org.kiwix.kiwixmobile.core.utils.files.ScanningProgressListener
@@ -91,6 +91,7 @@ import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestDrawerToggle
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestMultiSelection
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestNavigateTo
+import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestNavigateToAppSettings
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestReadWritePermission
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestSelect
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestShareMultiSelection
@@ -168,6 +169,7 @@ class LocalLibraryViewModel @Inject constructor(
 
     data object ReadPermissionDialog : LocalLibraryUiActions()
     data object RequestDrawerToggle : LocalLibraryUiActions()
+    data object RequestNavigateToAppSettings : LocalLibraryUiActions()
   }
 
   sealed class ReadeWritePermissionResultAction {
@@ -338,6 +340,7 @@ class LocalLibraryViewModel @Inject constructor(
       UserClickedDownloadBooksButton -> NavigateToExplore
       is RequestReadWritePermission -> None // We handle this on UI.
       ReadPermissionDialog -> ReadPermissionRequiredDialog(alertDialogShower)
+      RequestNavigateToAppSettings -> NavigateToAppSettings
       RequestValidateZimFiles ->
         ValidateZIMFiles(
           selectionsFromState(),
@@ -630,7 +633,10 @@ class LocalLibraryViewModel @Inject constructor(
   fun onDownloadButtonClick() {
     if (uiState.value.permissionDeniedLayoutShowing) {
       updateState { it.copy(permissionDeniedLayoutShowing = false) }
-      context.navigateToAppSettings()
+      // Routed through a side effect so the settings screen is launched from the activity.
+      // `context` here is the Application, and startActivity() on it crashes without
+      // FLAG_ACTIVITY_NEW_TASK. See #5322.
+      sendAction(RequestNavigateToAppSettings)
     } else {
       sendAction(UserClickedDownloadBooksButton)
     }

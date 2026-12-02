@@ -46,6 +46,7 @@ import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.R.string
 import org.kiwix.kiwixmobile.core.extensions.handlePermissionRequest
 import org.kiwix.kiwixmobile.core.extensions.navigateToAppSettings
+import org.kiwix.kiwixmobile.core.extensions.startActivityWithContext
 import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.page.SEARCH_ICON_TESTING_TAG
 import org.kiwix.kiwixmobile.core.ui.components.NavigationIcon
@@ -166,7 +167,7 @@ private fun handleDialog(
     DialogEvent.ShowEnableWifiP2p -> {
       alertDialogShower.show(
         KiwixDialog.EnableWifiP2pServices,
-        { context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) },
+        { context.startActivityWithContext(Intent(Settings.ACTION_WIFI_SETTINGS)) },
         { context.toast(string.discovery_needs_wifi, Toast.LENGTH_SHORT) }
       )
     }

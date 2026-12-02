@@ -49,6 +49,7 @@ import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.extensions.handlePermissionRequest
 import org.kiwix.kiwixmobile.core.extensions.navigateToAppSettings
 import org.kiwix.kiwixmobile.core.extensions.navigateToSettings
+import org.kiwix.kiwixmobile.core.extensions.startActivityWithContext
 import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.main.CoreMainActivity
 import org.kiwix.kiwixmobile.core.ui.components.ContentLoadingProgressBar
@@ -265,7 +266,7 @@ private fun handleDialogEvents(
     is ShowWifiDialog -> {
       alertDialogShower.show(
         KiwixDialog.WiFiOnWhenHostingBooks,
-        { context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS)) },
+        { context.startActivityWithContext(Intent(Settings.ACTION_WIFI_SETTINGS)) },
         {},
         { viewModel.onWifiConfirmed() }
       )
@@ -278,7 +279,7 @@ private fun handleDialogEvents(
           runCatching {
             // Try to open the device's dedicated hotspot/tethering screen.
             // Most AOSP-based devices support this explicit Settings component.
-            context.startActivity(
+            context.startActivityWithContext(
               Intent(Intent.ACTION_MAIN).apply {
                 component = ComponentName(
                   "com.android.settings",
@@ -289,7 +290,7 @@ private fun handleDialogEvents(
           }.onFailure {
             // Some OEMs remove or rename the tethering activity, so the direct intent may fail.
             // As a fallback, open the Wireless settings screen—this reliably contains the Hotspot option.
-            context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+            context.startActivityWithContext(Intent(Settings.ACTION_WIRELESS_SETTINGS))
           }
         }
       )

@@ -55,7 +55,9 @@ import org.kiwix.kiwixmobile.core.R.string
 import org.kiwix.kiwixmobile.core.extensions.ActivityExtensions.safelyConsumeObservable
 import org.kiwix.kiwixmobile.core.extensions.enterFullscreen
 import org.kiwix.kiwixmobile.core.extensions.exitFullscreen
+import org.kiwix.kiwixmobile.core.extensions.navigateToAppSettings
 import org.kiwix.kiwixmobile.core.extensions.snack
+import org.kiwix.kiwixmobile.core.extensions.startActivityWithContext
 import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.main.CoreMainActivity
 import org.kiwix.kiwixmobile.core.main.KiwixWebView
@@ -293,6 +295,7 @@ private fun CollectEffect(
         ReaderEffect.HideActivityBottomAppBar -> showHideActivityBottomAppBar(activity, false)
         ReaderEffect.ShowActivityBottomAppBar -> showHideActivityBottomAppBar(activity, true)
         is ReaderEffect.NavigateTo -> handleNavigateTo(navHostController, effect)
+        ReaderEffect.NavigateToAppSettings -> activity.navigateToAppSettings()
         ReaderEffect.RequestNotificationPermission -> notificationPermission?.launchPermissionRequest()
         ReaderEffect.RequestReadStoragePermission -> readPermissionState.launchPermissionRequest()
         is ReaderEffect.SharePdfFile -> sharePdfFile(activity, effect.pdfFile)
@@ -355,7 +358,9 @@ private fun sharePdfFile(context: Context, pdfFile: File) {
       putExtra(Intent.EXTRA_STREAM, uri)
       flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
     }
-    context.startActivity(Intent.createChooser(shareIntent, context.getString(R.string.share)))
+    context.startActivityWithContext(
+      Intent.createChooser(shareIntent, context.getString(R.string.share))
+    )
   } catch (e: IOException) {
     e.printStackTrace()
     context.toast(string.unable_to_share_article, Toast.LENGTH_SHORT)

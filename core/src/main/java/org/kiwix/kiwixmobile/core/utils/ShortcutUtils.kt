@@ -39,6 +39,7 @@ import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.IconCompat
 import org.kiwix.kiwixmobile.core.R
+import org.kiwix.kiwixmobile.core.extensions.startActivityWithContext
 import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.main.PAGE_URL_KEY
 import org.kiwix.kiwixmobile.core.main.ZIM_FILE_URI_KEY
@@ -302,25 +303,19 @@ object ShortcutUtils {
       flags = Intent.FLAG_ACTIVITY_NEW_TASK
     }
 
-    try {
-      context.startActivity(intent)
-    } catch (
-      @Suppress("TooGenericExceptionCaught")
-      e: Exception
-    ) {
-      Log.e(TAG, "Failed to open MIUI permission editor, falling back to app settings", e)
-      try {
+    runCatching {
+      context.startActivityWithContext(intent)
+    }.onFailure {
+      Log.e(TAG, "Failed to open MIUI permission editor, falling back to app settings", it)
+      runCatching {
         val fallbackIntent =
           Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.fromParts("package", context.packageName, null)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
           }
-        context.startActivity(fallbackIntent)
-      } catch (
-        @Suppress("TooGenericExceptionCaught")
-        e2: Exception
-      ) {
-        Log.e(TAG, "Failed to open fallback app settings", e2)
+        context.startActivityWithContext(fallbackIntent)
+      }.onFailure { error ->
+        Log.e(TAG, "Failed to open fallback app settings", error)
       }
     }
   }
@@ -332,7 +327,7 @@ object ShortcutUtils {
   fun isShortcutPermissionGranted(context: Context): Boolean {
     if (!isXiaomiDevice()) return true
 
-    return try {
+    return runCatching {
       val appOpsManager = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
       val method = appOpsManager.javaClass.getMethod(
         "checkOp",
@@ -347,21 +342,18 @@ object ShortcutUtils {
         context.packageName
       ) as Int
       result == AppOpsManager.MODE_ALLOWED
-    } catch (
-      @Suppress("TooGenericExceptionCaught")
-      e: Exception
-    ) {
+    }.getOrElse {
       // On non-MIUI ROMs (e.g. Poco with HyperOS/stock Android), op code 10017
       // doesn't exist, causing IllegalArgumentException("Bad operation #10017").
       // In that case, the device has no shortcut restriction, so return true.
-      val rootCause = if (e is InvocationTargetException) e.cause else e
+      val rootCause = if (it is InvocationTargetException) it.cause else it
       val isBadOperation = rootCause is IllegalArgumentException &&
         rootCause.message?.contains("Bad operation") == true
 
       if (isBadOperation) {
         Log.d(TAG, "MIUI shortcut op code not supported on this device, assuming granted")
       } else {
-        Log.e(TAG, "Failed to check MIUI shortcut permission", e)
+        Log.e(TAG, "Failed to check MIUI shortcut permission", it)
       }
       isBadOperation
     }

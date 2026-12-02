@@ -41,6 +41,7 @@ import org.kiwix.kiwixmobile.core.utils.KiwixPermissionChecker
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.core.utils.dialog.AlertDialogShower
 import org.kiwix.kiwixmobile.core.utils.effects.ManageExternalFilesPermissionDialog
+import org.kiwix.kiwixmobile.core.utils.effects.NavigateToAppSettings
 import org.kiwix.kiwixmobile.core.utils.effects.ReadPermissionRequiredDialog
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem.BookOnDisk
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.SelectionMode
@@ -588,6 +589,24 @@ class LocalLibraryViewModelTest {
   }
 
   @Test
+  fun `onDownloadButtonClick emits NavigateToAppSettings when permission denied layout is showing`() =
+    runTest {
+      viewModel.onReadWriteRationalPermission()
+      advanceUntilIdle()
+      assertTrue(viewModel.uiState.value.permissionDeniedLayoutShowing)
+
+      viewModel.sideEffects.test {
+        viewModel.onDownloadButtonClick()
+        advanceUntilIdle()
+        // The settings screen must be opened from the activity, never from the injected
+        // Application, which would crash with a missing FLAG_ACTIVITY_NEW_TASK. See #5322.
+        assertTrue(awaitItem() === NavigateToAppSettings)
+        assertFalse(viewModel.uiState.value.permissionDeniedLayoutShowing)
+        cancelAndIgnoreRemainingEvents()
+      }
+    }
+
+  @Test
   fun `onReadWriteRationalPermission updates ui state correctly`() = runTest {
     viewModel.onReadWriteRationalPermission()
 
@@ -604,13 +623,6 @@ class LocalLibraryViewModelTest {
       assertTrue(awaitItem() is ReadPermissionRequiredDialog)
       cancelAndIgnoreRemainingEvents()
     }
-  }
-
-  @Test
-  fun `onDownloadButtonClick navigates to settings when permission denied layout visible`() {
-    viewModel.onReadWriteRationalPermission()
-    viewModel.onDownloadButtonClick()
-    verify { application.startActivity(any()) }
   }
 
   @Test
