@@ -1,3 +1,4 @@
+import org.gradle.api.tasks.bundling.AbstractArchiveTask
 import org.gradle.kotlin.dsl.register
 
 buildscript {
@@ -35,6 +36,12 @@ allprojects {
       forRepository { maven { setUrl("https://jitpack.io") } }
       filter { includeGroup("com.github.tonyofrancis.Fetch") }
     }
+  }
+
+  // Same source -> byte-identical jar/aar: no timestamps, stable entry order.
+  tasks.withType<AbstractArchiveTask>().configureEach {
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
   }
 }
 
