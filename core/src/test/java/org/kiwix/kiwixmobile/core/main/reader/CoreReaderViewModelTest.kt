@@ -20,6 +20,7 @@ package org.kiwix.kiwixmobile.core.main.reader
 
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.Application
+import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.view.ActionMode
@@ -3194,10 +3195,20 @@ internal class CoreReaderViewModelTest {
 
   @Nested
   inner class WebImageChooser {
+    @BeforeEach
+    fun setUpPackageName() {
+      every { context.packageName } returns "org.kiwix.kiwixmobile"
+    }
+
+    private fun mockContentUri(authority: String): Uri = mockk<Uri> {
+      every { scheme } returns ContentResolver.SCHEME_CONTENT
+      every { this@mockk.authority } returns authority
+    }
+
     @Test
     fun onShowImageChooser_whenCaptureDisabled_emitsPickImageAndDeliversUriWithToast() = runTest {
       every { context.getString(string.image_selected) } returns "Image selected"
-      val selectedUri: Uri = mockk()
+      val selectedUri = mockContentUri(authority = "com.android.providers.media.documents")
       var receivedUri: Uri? = null
 
       viewModel.effects.test {
@@ -3222,7 +3233,6 @@ internal class CoreReaderViewModelTest {
       try {
         every { context.cacheDir } returns cacheDir
         every { context.getString(string.photo_captured) } returns "Photo captured"
-        val capturedUri: Uri = mockk()
         var receivedUri: Uri? = null
 
         viewModel.effects.test {
@@ -3234,6 +3244,7 @@ internal class CoreReaderViewModelTest {
           assertThat(effect.photoFile.name).startsWith("kiwix_photo_").endsWith(".jpg")
           assertThat(effect.photoFile.exists()).isTrue()
 
+          val capturedUri = mockContentUri(authority = "org.kiwix.kiwixmobile.fileprovider")
           viewModel.onImageSelected(capturedUri)
 
           assertThat(receivedUri).isEqualTo(capturedUri)
@@ -3242,6 +3253,62 @@ internal class CoreReaderViewModelTest {
         }
       } finally {
         cacheDir.deleteRecursively()
+      }
+    }
+
+    @Test
+    fun onShowImageChooser_whenRequestAlreadyPending_rejectsOverlappingRequestWithNull() =
+      runTest {
+        every { context.getString(string.image_selected) } returns "Image selected"
+        val firstSelectedUri = mockContentUri(authority = "media")
+        var firstReceivedUri: Uri? = null
+        var secondReceivedUri: Uri? = mockk()
+
+        viewModel.effects.test {
+          viewModel.onShowImageChooser(isCaptureEnabled = false) { firstReceivedUri = it }
+          assertThat(awaitItem()).isEqualTo(ReaderEffect.PickImage)
+
+          viewModel.onShowImageChooser(isCaptureEnabled = true) { secondReceivedUri = it }
+          assertThat(secondReceivedUri).isNull()
+
+          viewModel.onImageSelected(firstSelectedUri)
+          assertThat(firstReceivedUri).isEqualTo(firstSelectedUri)
+          assertThat(awaitItem()).isEqualTo(ReaderEffect.ShowToast("Image selected"))
+          expectNoEvents()
+        }
+      }
+
+    @Test
+    fun onImageSelected_whenPickedUriIsFileScheme_deliversNullWithoutToast() = runTest {
+      val fileUri = mockk<Uri> {
+        every { scheme } returns ContentResolver.SCHEME_FILE
+      }
+      var receivedUri: Uri? = mockk()
+
+      viewModel.effects.test {
+        viewModel.onShowImageChooser(isCaptureEnabled = false) { receivedUri = it }
+        assertThat(awaitItem()).isEqualTo(ReaderEffect.PickImage)
+
+        viewModel.onImageSelected(fileUri)
+
+        assertThat(receivedUri).isNull()
+        expectNoEvents()
+      }
+    }
+
+    @Test
+    fun onImageSelected_whenPickedUriTargetsAppFileProvider_deliversNullWithoutToast() = runTest {
+      val appPrivateUri = mockContentUri(authority = "org.kiwix.kiwixmobile.fileprovider")
+      var receivedUri: Uri? = mockk()
+
+      viewModel.effects.test {
+        viewModel.onShowImageChooser(isCaptureEnabled = false) { receivedUri = it }
+        assertThat(awaitItem()).isEqualTo(ReaderEffect.PickImage)
+
+        viewModel.onImageSelected(appPrivateUri)
+
+        assertThat(receivedUri).isNull()
+        expectNoEvents()
       }
     }
 
@@ -3280,8 +3347,28 @@ internal class CoreReaderViewModelTest {
         assertThat(callbackCalls).isEqualTo(1)
         assertThat(receivedUri).isNull()
 
-        viewModel.onImageSelected(mockk())
+        viewModel.onImageSelected(mockContentUri(authority = "media"))
         assertThat(callbackCalls).isEqualTo(1)
+        expectNoEvents()
+      }
+    }
+
+    @Test
+    fun onCleared_whenImageSelectionPending_deliversNullWithoutToast() = runTest {
+      every { bookmarkManager.stopObserving() } just Runs
+      every { pendingSearchItemManager.consume() } returns mockk()
+      every { readAloudManager.stopReadAloudSafely() } just Runs
+      every { donationDialogHandler.setDonationDialogCallBack(null) } just Runs
+      every { findInPageManager.stop() } just Runs
+      var receivedUri: Uri? = mockk()
+
+      viewModel.effects.test {
+        viewModel.onShowImageChooser(isCaptureEnabled = false) { receivedUri = it }
+        assertThat(awaitItem()).isEqualTo(ReaderEffect.PickImage)
+
+        viewModel.onCleared()
+
+        assertThat(receivedUri).isNull()
         expectNoEvents()
       }
     }
