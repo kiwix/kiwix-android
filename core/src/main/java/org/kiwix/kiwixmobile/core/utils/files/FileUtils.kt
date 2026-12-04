@@ -48,11 +48,11 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.downloader.ChunkUtils
-import org.kiwix.kiwixmobile.core.entity.LibkiwixBook
 import org.kiwix.kiwixmobile.core.extensions.deleteFile
 import org.kiwix.kiwixmobile.core.extensions.isFileExist
 import org.kiwix.kiwixmobile.core.reader.ZimReaderContainer
 import org.kiwix.kiwixmobile.core.utils.TAG_KIWIX
+import org.kiwix.kiwixmobile.core.utils.files.FileUtils.getSDCardOrUSBMainPathForAndroid10AndAbove
 import java.io.BufferedReader
 import java.io.File
 import java.io.FileInputStream
@@ -132,13 +132,12 @@ object FileUtils {
           filePath = filePath.substring(0, filePath.length - ChunkUtils.PART.length)
         }
         val file = File(filePath)
-        if (file.path.substring(file.path.length - 3) != "zim") {
-          var alphabetFirst = 'a'
+        if (!file.path.endsWith("zim", ignoreCase = true)) {
+          var alphabetFirst = filePath[filePath.length - 2].lowercaseChar()
+          var alphabetSecond = filePath.last().lowercaseChar()
           fileloop@ while (alphabetFirst <= 'z') {
-            var alphabetSecond = 'a'
             while (alphabetSecond <= 'z') {
-              val chunkPath =
-                filePath.substring(0, filePath.length - 2) + alphabetFirst + alphabetSecond
+              val chunkPath = getChunkPath(filePath, alphabetFirst, alphabetSecond)
               val fileChunk = File(chunkPath)
               if (fileChunk.isFileExist(ioDispatcher)) {
                 fileChunk.deleteFile(ioDispatcher)
@@ -147,6 +146,7 @@ object FileUtils {
               }
               alphabetSecond++
             }
+            alphabetSecond = 'a'
             alphabetFirst++
           }
         } else {
@@ -561,73 +561,19 @@ object FileUtils {
     }
   }
 
-  @Suppress("NestedBlockDepth")
-  @JvmStatic
-  suspend fun getAllZimParts(
-    book: LibkiwixBook,
-    ioDispatcher: CoroutineDispatcher
-  ): List<File> = withContext(ioDispatcher) {
-    val files = ArrayList<File>()
-    book.file?.let {
-      if (it.path.endsWith(".zim") || it.path.endsWith(".zim.part")) {
-        if (it.isFileExist(ioDispatcher)) {
-          files.add(it)
-        } else {
-          files.add(File("$it.part"))
-        }
-      } else {
-        var path = it.path
-        for (firstCharacter in 'a'..'z') {
-          for (secondCharacter in 'a'..'z') {
-            path = path.substring(0, path.length - 2) + firstCharacter + secondCharacter
-            when {
-              File(path).isFileExist(ioDispatcher) -> files.add(File(path))
-              File("$path.part").isFileExist(ioDispatcher) -> files.add(File("$path.part"))
-              else -> return@withContext files
-            }
-          }
-        }
-      }
-    }
-    files
+  /**
+   * Returns the path of the split ZIM chunk with the given two-letter suffix, keeping the
+   * letter case of each letter of the existing suffix, e.g. "wiki.zimaa" -> "wiki.zimab",
+   * "WIKI.ZIMAA" -> "WIKI.ZIMAB" and "wiki.ZIMaa" -> "wiki.ZIMab".
+   */
+  private fun getChunkPath(path: String, firstCharacter: Char, secondCharacter: Char): String {
+    val basePath = path.substring(0, path.length - 2)
+    return basePath + firstCharacter.withCaseOf(path[path.length - 2]) +
+      secondCharacter.withCaseOf(path.last())
   }
 
-  @Suppress("ReturnCount")
-  @JvmStatic
-  suspend fun hasPart(file: File, ioDispatcher: CoroutineDispatcher): Boolean =
-    withContext(ioDispatcher) {
-      var tempFile = file
-      tempFile = File(getFileName(tempFile.path, ioDispatcher))
-      if (tempFile.path.endsWith(".zim")) {
-        return@withContext false
-      }
-      if (tempFile.path.endsWith(".part")) {
-        return@withContext true
-      }
-      val path = tempFile.path
-      for (firstCharacter in 'a'..'z') {
-        for (secondCharacter in 'a'..'z') {
-          val chunkPath = path.substring(0, path.length - 2) + firstCharacter + secondCharacter
-          val fileChunk = File("$chunkPath.part")
-          if (fileChunk.isFileExist(ioDispatcher)) {
-            return@withContext true
-          } else if (!File(chunkPath).isFileExist(ioDispatcher)) {
-            return@withContext false
-          }
-        }
-      }
-      return@withContext false
-    }
-
-  @JvmStatic
-  suspend fun getFileName(fileName: String, ioDispatcher: CoroutineDispatcher): String =
-    withContext(ioDispatcher) {
-      when {
-        File(fileName).isFileExist(ioDispatcher) -> fileName
-        File("$fileName.part").isFileExist(ioDispatcher) -> "$fileName.part"
-        else -> "${fileName}aa"
-      }
-    }
+  private fun Char.withCaseOf(other: Char): Char =
+    if (other.isUpperCase()) uppercaseChar() else this
 
   @JvmStatic
   fun Context.readFile(filePath: String): String =
@@ -641,20 +587,21 @@ object FileUtils {
 
   @JvmStatic
   fun isValidZimFile(filePath: String): Boolean =
-    filePath.endsWith(".zim") || filePath.endsWith(".zimaa")
+    filePath.endsWith(".zim", ignoreCase = true) || filePath.endsWith(".zimaa", ignoreCase = true)
 
   /**
    * Determines whether the given file path corresponds to a split ZIM file.
    *
-   * A split ZIM file has an extension that starts with ".zima" followed by a single character,
-   * such as ".zimaa", ".zimab", etc. This method checks if the file path ends with this specific pattern.
+   * A split ZIM file has an extension that is ".zim" followed by a two-letter chunk suffix,
+   * such as ".zimaa", ".zimab", ".zimba", etc. This method checks if the file path ends with
+   * this specific pattern.
    *
    * @param filePath The file path to evaluate.
    * @return `true` if the file path corresponds to a split ZIM file, `false` otherwise.
    */
   @JvmStatic
   fun isSplittedZimFile(filePath: String): Boolean =
-    filePath.matches(Regex(".*\\.zima.$"))
+    filePath.matches(Regex(".*\\.zim[a-z]{2}$", RegexOption.IGNORE_CASE))
 
   /**
    * Get the main storage path for a given storage name (SD card or USB stick).

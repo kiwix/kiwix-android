@@ -32,23 +32,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.kiwix.kiwixmobile.core.entity.LibkiwixBook
 import org.kiwix.kiwixmobile.core.utils.TestingUtils.FAIL_FAST_RULE_ORDER
 import org.kiwix.kiwixmobile.core.utils.TestingUtils.RETRY_RULE_ORDER
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.core.utils.files.DocumentResolverWrapper
 import org.kiwix.kiwixmobile.core.utils.files.FileUtils
 import org.kiwix.kiwixmobile.core.utils.files.FileUtils.documentProviderContentQuery
-import org.kiwix.kiwixmobile.core.utils.files.FileUtils.getAllZimParts
-import org.kiwix.kiwixmobile.core.utils.files.FileUtils.hasPart
 import org.kiwix.kiwixmobile.testutils.FailFastRule
 import org.kiwix.kiwixmobile.testutils.RetryRule
 import org.kiwix.kiwixmobile.testutils.TestUtils
 import java.io.File
 import java.io.FileOutputStream
-import java.io.IOException
 import java.io.OutputStream
-import java.util.Random
 
 class FileUtilsInstrumentationTest {
   private var context: Context? = null
@@ -79,156 +74,6 @@ class FileUtilsInstrumentationTest {
     // Create a temporary directory where all the test files will be saved
     testDir = context?.getDir("testDir", Context.MODE_PRIVATE)
   }
-
-  @Test
-  @Throws(IOException::class)
-  fun testGetAllZimParts() =
-    runBlocking {
-      // Filename ends with .zimXX and the files up till "FileName.zimer" exist
-      // i.e. 26 * 4 + 18 = 122 files exist
-      val testId = "2rs5475f-51h7-vbz6-331b-7rr25r58251s"
-      val fileName = testDir?.path + "/" + testId + "testfile.zim"
-      var fileNameWithExtension: String
-      val r = Random()
-      val bool = BooleanArray(122)
-
-      // Creating the files for the test
-      var index = 0
-      var char1 = 'a'
-      while (char1 <= 'z') {
-        var char2 = 'a'
-        while (char2 <= 'z') {
-          bool[index] = r.nextBoolean()
-          fileNameWithExtension = fileName + char1 + char2
-          fileNameWithExtension =
-            if (bool[index]) fileNameWithExtension else "$fileNameWithExtension.part"
-          val file = File(fileNameWithExtension)
-          file.createNewFile()
-          if (char1 == 'e' && char2 == 'r') {
-            break
-          }
-          index++
-          char2++
-        }
-        if (char1 == 'e') {
-          break
-        }
-        char1++
-      }
-      val book = LibkiwixBook()
-      book.file = File(fileName + "bg")
-      val files = getAllZimParts(book, Dispatchers.IO)
-
-      // Testing the data returned
-      Assert.assertEquals(
-        "26 * 4 + 18 = 122 files should be returned",
-        122,
-        files.size.toLong()
-      )
-      index = 0
-      while (index < 122) {
-        if (bool[index]) {
-          Assert.assertEquals(
-            "if the file fileName.zimXX exists, then no need to add the .part extension at the end",
-            false,
-            files[index].path.endsWith(
-              ".part"
-            )
-          )
-        } else {
-          Assert.assertEquals(
-            "if the file fileName.zimXX.part exists, then the file" +
-              " returned should also have the same ending .zimXX.part",
-            true,
-            files[index].path.endsWith(
-              ".part"
-            )
-          )
-        }
-        index++
-      }
-    }
-
-  @Test
-  @Throws(IOException::class)
-  fun testHasPart() =
-    runBlocking {
-      val testId = "3yd5474g-55d1-aqw0-108z-1xp69x25260d"
-      val baseName = testDir?.path + "/" + testId + "testFile"
-
-      // FileName ends with .zim
-      val file1 = File(baseName + "1" + ".zim")
-      file1.createNewFile()
-      Assert.assertEquals(
-        "if the fileName ends with .zim and exists in memory, return false",
-        false,
-        hasPart(file1, Dispatchers.IO)
-      )
-
-      // FileName ends with .part
-      val file2 = File(baseName + "2" + ".zim")
-      file2.createNewFile()
-      Assert.assertEquals(
-        "if the fileName ends with .part and exists in memory, return true",
-        false,
-        hasPart(file2, Dispatchers.IO)
-      )
-
-      // FileName ends with .zim, however, only the FileName.zim.part file exists in memory
-      val file3 = File(baseName + "3" + ".zim" + ".part")
-      file3.createNewFile()
-      val file4 = File(baseName + "3" + ".zim")
-      Assert.assertEquals(
-        "if the fileName ends with .zim, but instead the .zim.part file exists in memory",
-        true,
-        hasPart(file4, Dispatchers.IO)
-      )
-
-      // FileName ends with .zimXX
-      val testCall = File("$baseName.zimcj")
-      testCall.createNewFile()
-
-      // Case : FileName.zimXX.part does not exist for any value of "XX" from "aa"
-      // till "bl", but FileName.zimXX exists for all "XX" from "aa',
-      // till "bk", then it does not exist
-      var char1 = 'a'
-      while (char1 <= 'z') {
-        var char2 = 'a'
-        while (char2 <= 'z') {
-          val file = File("$baseName.zim$char1$char2")
-          file.createNewFile()
-          if (char1 == 'b' && char2 == 'k') {
-            break
-          }
-          char2++
-        }
-        if (char1 == 'b') {
-          break
-        }
-        char1++
-      }
-      Assert.assertEquals(false, hasPart(testCall, Dispatchers.IO))
-
-      // Case : FileName.zim is the calling file, but neither FileName.zim,
-      //        nor FileName.zim.part exist
-      // In this case the answer will be the same as that
-      //        in the previous (FileName.zimXX) case
-      val testCall2 = File("$baseName.zim")
-      Assert.assertEquals(false, hasPart(testCall2, Dispatchers.IO))
-
-      // Case : FileName.zimXX.part exists for some "XX" between "aa" till "bl"
-      // And FileName.zimXX exists for all "XX" from "aa', till "bk",
-      //        and then it does not exist
-      val t = File("$baseName.zimaj.part")
-      t.createNewFile()
-      Assert.assertEquals(true, hasPart(testCall, Dispatchers.IO))
-
-      // Case : FileName.zim is the calling file, but neither FileName.zim,
-      //        nor FileName.zim.part exist
-      // In this case the answer will be the same as that in the
-      //        previous (FileName.zimXX) case
-      Assert.assertEquals(true, hasPart(testCall2, Dispatchers.IO))
-    }
 
   @After
   fun removeTestDirectory() {
