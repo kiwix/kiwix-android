@@ -315,6 +315,7 @@ abstract class CoreReaderViewModel(
   private var actionMode: ActionMode? = null
   private var pendingImageSelectionCallback: ((Uri?) -> Unit)? = null
   private var isCameraCapture = false
+  private var cameraCaptureJob: Job? = null
 
   val isAndroid13OrAbove = kiwixPermissionChecker.isAndroid13orAbove()
 
@@ -1305,14 +1306,12 @@ abstract class CoreReaderViewModel(
       emitEffect(ReaderEffect.PickImage)
       return
     }
-    launchInViewModelScope {
+    cameraCaptureJob = viewModelScope.launch {
       try {
         val photoFile = withContext(ioDispatcher) {
           File.createTempFile("kiwix_photo_", ".jpg", context.cacheDir)
         }
-        if (pendingImageSelectionCallback != null) {
-          emitEffect(ReaderEffect.TakePhoto(photoFile))
-        }
+        emitEffect(ReaderEffect.TakePhoto(photoFile))
       } catch (e: IOException) {
         Log.e(TAG_KIWIX, "Failed to create temporary camera photo file", e)
         this@CoreReaderViewModel.onImageSelected(null)
@@ -1321,10 +1320,16 @@ abstract class CoreReaderViewModel(
   }
 
   fun onImageSelected(uri: Uri?) {
+    if (pendingImageSelectionCallback == null) return
+    cameraCaptureJob?.cancel()
+    cameraCaptureJob = null
+
     val appFileProviderAuthority = "${context.packageName}.fileprovider"
     val validUri = uri?.takeIf {
-      it.scheme == ContentResolver.SCHEME_CONTENT &&
-        (isCameraCapture || !it.authority.equals(appFileProviderAuthority, ignoreCase = true))
+      if (it.scheme != ContentResolver.SCHEME_CONTENT) return@takeIf false
+      val authority = it.authority?.substringAfterLast('@')
+      !authority.isNullOrBlank() &&
+        (isCameraCapture || !authority.equals(appFileProviderAuthority, ignoreCase = true))
     }
     pendingImageSelectionCallback?.invoke(validUri)
     pendingImageSelectionCallback = null
@@ -1360,6 +1365,7 @@ abstract class CoreReaderViewModel(
       // Destroy all existing WebViews before opening a new ZIM file.
       // Each WebView is associated with the currently opened archive, so they
       // must be recreated to avoid retaining references to the previous ZIM.
+      onImageSelected(null)
       readerWebViewManager.destroyAllTabs()
       val result =
         zimFileManager.openZimFileInReader(zimReaderSource, showSearchSuggestionsSpellChecked)
@@ -1635,6 +1641,7 @@ abstract class CoreReaderViewModel(
       onReadAloudStop()
     }
     val removedTab = readerWebViewManager.closeTab(index) ?: return
+    onImageSelected(null)
     emitEffect(
       ReaderEffect.ShowSnackbar(
         message = context.getString(string.tab_closed),
@@ -1671,6 +1678,7 @@ abstract class CoreReaderViewModel(
 
   private fun closeAllTabs() {
     onReadAloudStop()
+    onImageSelected(null)
     val tempState = readerWebViewManager.closeAllTabs()
     openHomeScreen()
     emitEffect(
