@@ -21,6 +21,7 @@ package org.kiwix.kiwixmobile.core.main.reader
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.Activity
 import android.app.Application
+import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.view.ActionMode
@@ -1294,6 +1295,10 @@ abstract class CoreReaderViewModel(
     isCaptureEnabled: Boolean,
     onImageSelected: (Uri?) -> Unit
   ) {
+    if (pendingImageSelectionCallback != null) {
+      onImageSelected(null)
+      return
+    }
     pendingImageSelectionCallback = onImageSelected
     isCameraCapture = isCaptureEnabled
     if (!isCaptureEnabled) {
@@ -1305,7 +1310,9 @@ abstract class CoreReaderViewModel(
         val photoFile = withContext(ioDispatcher) {
           File.createTempFile("kiwix_photo_", ".jpg", context.cacheDir)
         }
-        emitEffect(ReaderEffect.TakePhoto(photoFile))
+        if (pendingImageSelectionCallback != null) {
+          emitEffect(ReaderEffect.TakePhoto(photoFile))
+        }
       } catch (e: IOException) {
         Log.e(TAG_KIWIX, "Failed to create temporary camera photo file", e)
         this@CoreReaderViewModel.onImageSelected(null)
@@ -1314,9 +1321,14 @@ abstract class CoreReaderViewModel(
   }
 
   fun onImageSelected(uri: Uri?) {
-    pendingImageSelectionCallback?.invoke(uri)
+    val appFileProviderAuthority = "${context.packageName}.fileprovider"
+    val validUri = uri?.takeIf {
+      it.scheme == ContentResolver.SCHEME_CONTENT &&
+        (isCameraCapture || !it.authority.equals(appFileProviderAuthority, ignoreCase = true))
+    }
+    pendingImageSelectionCallback?.invoke(validUri)
     pendingImageSelectionCallback = null
-    if (uri != null) {
+    if (validUri != null) {
       val message = if (isCameraCapture) string.photo_captured else string.image_selected
       emitEffect(ReaderEffect.ShowToast(context.getString(message)))
     }
@@ -2125,6 +2137,7 @@ abstract class CoreReaderViewModel(
     hideBackToTopJob = null
     actionMode = null
     findInPageManager.stop()
+    onImageSelected(null)
     super.onCleared()
   }
 

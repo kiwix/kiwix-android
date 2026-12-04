@@ -64,6 +64,7 @@ internal class KiwixWebChromeClientTest {
     fun onShowFileChooser_whenCaptureDisabledAndUriSelected_deliversUriArrayToFilePathCallback() {
       val filePathCallback: ValueCallback<Array<Uri>> = mockk(relaxed = true)
       val fileChooserParams: FileChooserParams = mockk {
+        every { acceptTypes } returns arrayOf("image/*")
         every { isCaptureEnabled } returns false
       }
       val selectedUri: Uri = mockk()
@@ -83,6 +84,7 @@ internal class KiwixWebChromeClientTest {
     fun onShowFileChooser_whenCaptureEnabledAndCancelled_deliversNullToFilePathCallback() {
       val filePathCallback: ValueCallback<Array<Uri>> = mockk(relaxed = true)
       val fileChooserParams: FileChooserParams = mockk {
+        every { acceptTypes } returns emptyArray()
         every { isCaptureEnabled } returns true
       }
       val callbackSlot = slot<(Uri?) -> Unit>()
@@ -95,6 +97,20 @@ internal class KiwixWebChromeClientTest {
       callbackSlot.captured.invoke(null)
 
       verify(exactly = 1) { filePathCallback.onReceiveValue(null) }
+    }
+
+    @Test
+    fun onShowFileChooser_whenNonImageAcceptTypes_returnsFalseWithoutInvokingCallback() {
+      val filePathCallback: ValueCallback<Array<Uri>> = mockk(relaxed = true)
+      val fileChooserParams: FileChooserParams = mockk {
+        every { acceptTypes } returns arrayOf("application/pdf", "video/*")
+      }
+
+      val handled = chromeClient.onShowFileChooser(webView, filePathCallback, fileChooserParams)
+
+      assertThat(handled).isFalse()
+      verify(exactly = 0) { callback.onShowImageChooser(any(), any()) }
+      verify(exactly = 0) { filePathCallback.onReceiveValue(any()) }
     }
   }
 }
