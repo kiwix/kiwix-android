@@ -300,7 +300,6 @@ object ShortcutUtils {
         "com.miui.permcenter.permissions.PermissionsEditorActivity"
       )
       putExtra("extra_pkgname", context.packageName)
-      flags = Intent.FLAG_ACTIVITY_NEW_TASK
     }
 
     runCatching {
@@ -311,7 +310,6 @@ object ShortcutUtils {
         val fallbackIntent =
           Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
             data = Uri.fromParts("package", context.packageName, null)
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
           }
         context.startActivityWithContext(fallbackIntent)
       }.onFailure { error ->

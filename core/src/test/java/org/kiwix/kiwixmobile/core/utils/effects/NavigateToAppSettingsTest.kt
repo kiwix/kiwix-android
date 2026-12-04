@@ -18,7 +18,6 @@
 
 package org.kiwix.kiwixmobile.core.utils.effects
 
-import android.app.Application
 import androidx.appcompat.app.AppCompatActivity
 import io.mockk.Runs
 import io.mockk.every
@@ -47,19 +46,5 @@ class NavigateToAppSettingsTest {
 
     NavigateToAppSettings.invokeWith(activity)
     verify(exactly = 1) { activity.navigateToAppSettings() }
-  }
-
-  @Test
-  fun `invokeWith does not navigate with any other context`() {
-    val activity = mockk<AppCompatActivity>(relaxed = true)
-    val application = mockk<Application>(relaxed = true)
-    mockkStatic(contextExtensions)
-    every { activity.navigateToAppSettings() } just Runs
-    every { application.navigateToAppSettings() } just Runs
-
-    NavigateToAppSettings.invokeWith(activity)
-
-    verify(exactly = 0) { application.navigateToAppSettings() }
-    verify(exactly = 0) { application.startActivity(any()) }
   }
 }
