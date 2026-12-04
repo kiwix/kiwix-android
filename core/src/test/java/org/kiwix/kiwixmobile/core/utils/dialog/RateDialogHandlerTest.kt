@@ -21,6 +21,7 @@ package org.kiwix.kiwixmobile.core.utils.dialog
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
+import android.net.Uri
 import androidx.lifecycle.LifecycleCoroutineScope
 import androidx.lifecycle.lifecycleScope
 import io.mockk.coEvery
@@ -76,6 +77,9 @@ class RateDialogHandlerTest {
 
     mockkObject(CompatHelper.Companion)
     every { connectivityManager.isNetworkAvailable() } returns true
+
+    mockkStatic(Uri::class)
+    every { Uri.parse(any()) } returns mockk(relaxed = true)
 
     // Set up default behavior for two weeks passed and books available:
     val twoWeeksInMillis = 14 * 24 * 60 * 60 * 1000L
