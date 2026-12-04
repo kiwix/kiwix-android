@@ -71,7 +71,6 @@ import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.di.MainDispatcher
 import org.kiwix.kiwixmobile.core.di.ShowSearchSuggestionsSpellChecked
 import org.kiwix.kiwixmobile.core.extensions.browserIntent
-import org.kiwix.kiwixmobile.core.extensions.navigateToAppSettings
 import org.kiwix.kiwixmobile.core.main.CoreMainActivity
 import org.kiwix.kiwixmobile.core.main.KIWIX_SUPPORT_URL
 import org.kiwix.kiwixmobile.core.main.KiwixWebView
@@ -294,6 +293,7 @@ abstract class CoreReaderViewModel(
     data object ClearActivityIntentAction : ReaderEffect
     data class SharePdfFile(val pdfFile: File) : ReaderEffect
     data object RequestNotificationPermission : ReaderEffect
+    data object NavigateToAppSettings : ReaderEffect
   }
 
   private val coroutineJobs: MutableList<Job> = mutableListOf()
@@ -1726,7 +1726,10 @@ abstract class CoreReaderViewModel(
         context.getString(string.request_storage),
         context.getString(string.menu_settings),
         snackbarDuration = SnackbarDuration.Long,
-        actionClick = { context.navigateToAppSettings() }
+        // Emitted as an effect so the activity launches the settings screen. `context` here is
+        // the Application, and startActivity() on it crashes without FLAG_ACTIVITY_NEW_TASK.
+        // See #5322.
+        actionClick = { emitEffect(ReaderEffect.NavigateToAppSettings) }
       )
     )
   }
@@ -1741,7 +1744,7 @@ abstract class CoreReaderViewModel(
     } else {
       ReaderEffect.ShowKiwixDialog(
         KiwixDialog.NotificationPermissionDialog
-      ) { activity.navigateToAppSettings() }
+      ) { emitEffect(ReaderEffect.NavigateToAppSettings) }
     }
     emitEffect(effect)
   }

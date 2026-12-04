@@ -45,6 +45,7 @@ import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.extensions.closeKeyboard
 import org.kiwix.kiwixmobile.core.extensions.navigateToAppSettings
 import org.kiwix.kiwixmobile.core.extensions.snack
+import org.kiwix.kiwixmobile.core.extensions.startActivityWithContext
 import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.main.note.AddNoteViewModel.AddNoteEffect
 import org.kiwix.kiwixmobile.core.main.note.AddNoteViewModel.AddNoteEffect.DismissDialog
@@ -214,7 +215,7 @@ private fun shareNoteFile(noteFile: File, context: Context) {
     context.getString(R.string.note_share_app_chooser_title)
   )
   if (noteFileShareIntent.resolveActivity(context.packageManager) != null) {
-    context.startActivity(shareChooser)
+    context.startActivityWithContext(shareChooser)
   }
 }
 

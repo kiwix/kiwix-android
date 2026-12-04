@@ -67,7 +67,6 @@ import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.R.string
 import org.kiwix.kiwixmobile.core.base.BackPressActivityExtensions
 import org.kiwix.kiwixmobile.core.extensions.browserIntent
-import org.kiwix.kiwixmobile.core.extensions.navigateToAppSettings
 import org.kiwix.kiwixmobile.core.main.CoreMainActivity
 import org.kiwix.kiwixmobile.core.main.KIWIX_SUPPORT_URL
 import org.kiwix.kiwixmobile.core.main.KiwixTextToSpeech
@@ -2320,9 +2319,6 @@ internal class CoreReaderViewModelTest {
     fun whenPermissionIsDenied_emitsSnackbarEffectAndNavigatesToSettingsOnClick() = runTest {
       val viewModel = spyk(viewModel)
 
-      mockkStatic("org.kiwix.kiwixmobile.core.extensions.ContextExtensionsKt")
-      every { context.navigateToAppSettings() } just Runs
-
       every {
         context.getString(org.kiwix.kiwixmobile.core.R.string.request_storage)
       } returns "To access offline content we need access to your storage"
@@ -2338,7 +2334,8 @@ internal class CoreReaderViewModelTest {
 
         effect.actionClick.invoke()
 
-        verify { context.navigateToAppSettings() }
+        assertThat(awaitItem())
+          .isEqualTo(CoreReaderViewModel.ReaderEffect.NavigateToAppSettings)
       }
     }
   }
@@ -2394,9 +2391,6 @@ internal class CoreReaderViewModelTest {
           )
         } returns true
 
-        mockkStatic("org.kiwix.kiwixmobile.core.extensions.ContextExtensionsKt")
-        every { coreMainActivity.navigateToAppSettings() } just Runs
-
         viewModel.effects.test {
           viewModel.onNotificationPermissionResult(isGranted = false, coreMainActivity)
 
@@ -2405,7 +2399,8 @@ internal class CoreReaderViewModelTest {
 
           effect.onClick.invoke()
 
-          verify { coreMainActivity.navigateToAppSettings() }
+          assertThat(awaitItem())
+            .isEqualTo(CoreReaderViewModel.ReaderEffect.NavigateToAppSettings)
 
           expectNoEvents()
         }

@@ -18,8 +18,10 @@
 
 package org.kiwix.kiwixmobile.core.extensions
 
+import android.app.Activity
 import android.content.Context
 import android.content.Context.RECEIVER_NOT_EXPORTED
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Resources
@@ -83,19 +85,44 @@ fun Context.navigateToSettings() {
       data = Uri.fromParts("package", packageName, null)
     }
   runCatching {
-    startActivity(intent)
+    startActivityWithContext(intent)
   }.onFailure {
     // Fallback to the general All Files Access settings list
-    startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+    startActivityWithContext(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
   }
 }
 
 fun Context.navigateToAppSettings() {
-  startActivity(
+  startActivityWithContext(
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
       data = Uri.fromParts("package", packageName, null)
     }
   )
+}
+
+/**
+ * Starts [intent] regardless of whether the receiver is an `Activity` context.
+ *
+ * Several of these navigation helpers are called with non-activity contexts (e.g. the `Application`
+ * injected into ViewModels), and `startActivity()` throws `AndroidRuntimeException` then unless
+ * [Intent.FLAG_ACTIVITY_NEW_TASK] is set. The flag is only added when no `Activity` backs the
+ * context, so that activity-initiated navigation keeps running in the caller's own task instead of
+ * being pushed into a separate one.
+ */
+fun Context.startActivityWithContext(intent: Intent) {
+  if (findActivity() == null) {
+    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+  }
+  startActivity(intent)
+}
+
+fun Context.findActivity(): Activity? {
+  var currentContext: Context? = this
+  while (currentContext is ContextWrapper) {
+    if (currentContext is Activity) return currentContext
+    currentContext = currentContext.baseContext
+  }
+  return null
 }
 
 fun Context.isAirplaneModeOn(): Boolean =

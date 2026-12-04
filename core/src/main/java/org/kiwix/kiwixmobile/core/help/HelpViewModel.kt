@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.kiwix.kiwixmobile.core.error.DiagnosticReportActivity
+import org.kiwix.kiwixmobile.core.extensions.startActivityWithContext
 
 abstract class HelpViewModel : ViewModel() {
   abstract suspend fun rawTitleDescriptionMap(context: Context): List<Pair<Int, Any>>
@@ -45,7 +46,7 @@ abstract class HelpViewModel : ViewModel() {
 
   fun onSendReportButtonClick(context: Context) {
     val intent = Intent(context, DiagnosticReportActivity::class.java)
-    context.startActivity(intent)
+    context.startActivityWithContext(intent)
   }
 
   private fun transformToHelpScreenData(
