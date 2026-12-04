@@ -73,7 +73,11 @@ class FetchDownloadNotificationManagerTest {
     )
   }
 
-  private fun downloadNotification(status: Status, title: String, notificationId: Int = title.hashCode()) =
+  private fun downloadNotification(
+    status: Status,
+    title: String,
+    notificationId: Int = title.hashCode()
+  ) =
     DownloadNotification().apply {
       this.status = status
       this.title = title
@@ -379,6 +383,18 @@ class FetchDownloadNotificationManagerTest {
         downloadNotification(Status.DOWNLOADING, "Wikipedia")
       )
     )
+  }
+
+  @Test
+  fun `re-posts a resumed download returning to the same status within the repost interval`() {
+    val queued =
+      downloadNotification(Status.QUEUED, PAUSED_FILE_NAME, notificationId = PAUSED_DOWNLOAD_ID)
+
+    assertTrue(fetchDownloadNotificationManager.shouldUpdateNotification(queued))
+    advanceClockBy(300)
+    fetchDownloadNotificationManager.postDownloadUpdate(fetchDownload(Status.PAUSED))
+    advanceClockBy(500)
+    assertTrue(fetchDownloadNotificationManager.shouldUpdateNotification(queued))
   }
 
   @Test

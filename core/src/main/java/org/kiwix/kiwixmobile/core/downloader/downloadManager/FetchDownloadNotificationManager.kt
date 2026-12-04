@@ -74,11 +74,20 @@ import org.kiwix.kiwixmobile.core.utils.DOWNLOAD_NOTIFICATION_CHANNEL_ID
 import org.kiwix.kiwixmobile.core.utils.HUNDERED
 import org.kiwix.kiwixmobile.core.utils.ZERO
 import org.kiwix.kiwixmobile.core.zim_manager.Byte
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 
 const val DOWNLOAD_NOTIFICATION_TITLE = "OPEN_ZIM_FILE"
 const val DOWNLOAD_NOTIFICATION_ID = "DOWNLOAD_NOTIFICATION_ID"
 const val MIN_NOTIFICATION_REPOST_INTERVAL_MS = 1_900L
+
+private val NOTIFICATION_REPLACED_OUTSIDE_UPDATE_STATUSES = setOf(
+  Status.PAUSED,
+  Status.CANCELLED,
+  Status.REMOVED,
+  Status.DELETED
+)
 
 class FetchDownloadNotificationManager @Inject constructor(
   @param:ApplicationContext val context: Context,
@@ -87,9 +96,8 @@ class FetchDownloadNotificationManager @Inject constructor(
 ) : DefaultFetchNotificationManager(context) {
   private val notificationBuilderLock = Any()
   private val pausedDownloadTitles = mutableMapOf<Int, String>()
-  private val lastPostedDownloadNotifications = mutableMapOf<Int, Pair<Status, Long>>()
-  private var lastPostedSummaryLines: List<String> = emptyList()
-  private var lastSummaryPostedAt = 0L
+  private val lastPostedDownloadNotifications = ConcurrentHashMap<Int, Pair<Status, Long>>()
+  private val lastPostedSummaryState = AtomicReference(emptyList<String>() to 0L)
 
   private val downloadNotificationManager: NotificationManager by lazy {
     context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -188,6 +196,9 @@ class FetchDownloadNotificationManager @Inject constructor(
         pausedDownloadTitles.remove(download.id)
       }
     }
+    if (download.status in NOTIFICATION_REPLACED_OUTSIDE_UPDATE_STATUSES) {
+      lastPostedDownloadNotifications.remove(download.id)
+    }
     return super.postDownloadUpdate(download)
   }
 
@@ -215,11 +226,11 @@ class FetchDownloadNotificationManager @Inject constructor(
 
   private fun isSummaryDueForRepost(summaryLines: List<String>): Boolean {
     val now = SystemClock.elapsedRealtime()
-    val isRecentDuplicate = summaryLines == lastPostedSummaryLines &&
-      now - lastSummaryPostedAt < MIN_NOTIFICATION_REPOST_INTERVAL_MS
+    val (lastLines, lastPostedAt) = lastPostedSummaryState.get()
+    val isRecentDuplicate = summaryLines == lastLines &&
+      now - lastPostedAt < MIN_NOTIFICATION_REPOST_INTERVAL_MS
     if (!isRecentDuplicate) {
-      lastPostedSummaryLines = summaryLines
-      lastSummaryPostedAt = now
+      lastPostedSummaryState.set(summaryLines to now)
     }
     return !isRecentDuplicate
   }
