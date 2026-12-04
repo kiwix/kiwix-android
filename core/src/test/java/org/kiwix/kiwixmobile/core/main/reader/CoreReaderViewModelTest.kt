@@ -3306,11 +3306,56 @@ internal class CoreReaderViewModelTest {
         assertThat(awaitItem()).isEqualTo(ReaderEffect.PickImage)
 
         viewModel.onImageSelected(appPrivateUri)
+        advanceUntilIdle()
 
         assertThat(receivedUri).isNull()
         expectNoEvents()
       }
     }
+
+    @Test
+    fun onImageSelected_whenPickedUriHasUserIdPrefixedFileProvider_deliversNullWithoutToast() =
+      runTest {
+        val prefixedAppUri = mockContentUri(authority = "0@org.kiwix.kiwixmobile.fileprovider")
+        var receivedUri: Uri? = mockk()
+
+        viewModel.effects.test {
+          viewModel.onShowImageChooser(isCaptureEnabled = false) { receivedUri = it }
+          assertThat(awaitItem()).isEqualTo(ReaderEffect.PickImage)
+
+          viewModel.onImageSelected(prefixedAppUri)
+          advanceUntilIdle()
+
+          assertThat(receivedUri).isNull()
+          expectNoEvents()
+        }
+      }
+
+    @Test
+    fun onShowImageChooser_whenCameraPrepCancelledBeforeCompletion_doesNotAffectNextRequest() =
+      runTest {
+        every { context.getString(string.image_selected) } returns "Image selected"
+        var firstReceivedUri: Uri? = mockk()
+        var secondReceivedUri: Uri? = null
+
+        viewModel.effects.test {
+          viewModel.onShowImageChooser(isCaptureEnabled = true) { firstReceivedUri = it }
+          viewModel.onImageSelected(null)
+          assertThat(firstReceivedUri).isNull()
+
+          viewModel.onShowImageChooser(isCaptureEnabled = false) { secondReceivedUri = it }
+          advanceUntilIdle()
+
+          assertThat(awaitItem()).isEqualTo(ReaderEffect.PickImage)
+          val secondUri = mockContentUri(authority = "media")
+          viewModel.onImageSelected(secondUri)
+          advanceUntilIdle()
+
+          assertThat(secondReceivedUri).isEqualTo(secondUri)
+          assertThat(awaitItem()).isEqualTo(ReaderEffect.ShowToast("Image selected"))
+          expectNoEvents()
+        }
+      }
 
     @Test
     fun onShowImageChooser_whenTempFileCreationFails_deliversNullWithoutToast() = runTest {
@@ -3348,7 +3393,29 @@ internal class CoreReaderViewModelTest {
         assertThat(receivedUri).isNull()
 
         viewModel.onImageSelected(mockContentUri(authority = "media"))
+        advanceUntilIdle()
         assertThat(callbackCalls).isEqualTo(1)
+        expectNoEvents()
+      }
+    }
+
+    @Test
+    fun closeTab_whenImageSelectionPending_deliversNullWithoutToast() = runTest {
+      val spiedViewModel = spyk(viewModel)
+      every { readAloudManager.currentTtsIndex } returns -1
+      every { readerWebViewManager.closeTab(0) } returns mockWebView
+      every { spiedViewModel.openHomeScreen() } just Runs
+      var receivedUri: Uri? = mockk()
+
+      spiedViewModel.effects.test {
+        spiedViewModel.onShowImageChooser(isCaptureEnabled = false) { receivedUri = it }
+        assertThat(awaitItem()).isEqualTo(ReaderEffect.PickImage)
+
+        spiedViewModel.onAction(ReaderAction.CloseTab(0))
+        advanceUntilIdle()
+
+        assertThat(receivedUri).isNull()
+        assertThat(awaitItem()).isInstanceOf(ReaderEffect.ShowSnackbar::class.java)
         expectNoEvents()
       }
     }
