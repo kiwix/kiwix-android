@@ -128,6 +128,7 @@ fun ReaderScreenRoute(
 
   DisposableEffect(Unit) {
     onDispose {
+      viewModel.onImageSelected(null)
       runCatching {
         viewModel.viewModelScope.launch {
           viewModel.readerWebViewManager.destroyAllTabs()
