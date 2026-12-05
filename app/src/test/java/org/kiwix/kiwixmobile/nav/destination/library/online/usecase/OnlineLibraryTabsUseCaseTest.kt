@@ -71,7 +71,7 @@ class OnlineLibraryTabsUseCaseTest {
       val tabs = useCase.createTabs("all")
       assertThat(tabs).hasSize(1)
       assertThat(tabs.first().languageCode).isNull()
-      assertThat(tabs.first().displayName).isEqualTo("ALL LANGUAGES")
+      assertThat(tabs.first().displayName).isEqualTo("All Languages")
     }
 
     @Test
@@ -83,12 +83,12 @@ class OnlineLibraryTabsUseCaseTest {
     }
 
     @Test
-    fun `createTabs uppercases tab names using the app language`() = runTest {
+    fun `createTabs shows tab names without changing their case`() = runTest {
       every { kiwixDataStore.prefLanguage } returns MutableStateFlow("tr")
       every { context.getString(R.string.all_languages) } returns "Tüm diller"
 
-      assertThat(useCase.createTabs("all").first().displayName).isEqualTo("TÜM DİLLER")
-      assertThat(useCase.createTabs("eng").first().displayName).isEqualTo("İNGİLİZCE")
+      assertThat(useCase.createTabs("all").first().displayName).isEqualTo("Tüm diller")
+      assertThat(useCase.createTabs("eng").first().displayName).isEqualTo("İngilizce")
     }
   }
 

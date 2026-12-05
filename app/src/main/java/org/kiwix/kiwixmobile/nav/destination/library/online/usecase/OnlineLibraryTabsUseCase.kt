@@ -90,7 +90,7 @@ class OnlineLibraryTabsUseCase @Inject constructor(
       return listOf(
         LanguageTab(
           languageCode = null,
-          displayName = context.getString(R.string.all_languages).uppercase(appLocale)
+          displayName = context.getString(R.string.all_languages)
         )
       )
     }
@@ -101,14 +101,14 @@ class OnlineLibraryTabsUseCase @Inject constructor(
         listOf(
           LanguageTab(
             languageCode = appLang,
-            displayName = getDisplayLanguage(appLang, appLocale).uppercase(appLocale)
+            displayName = getDisplayLanguage(appLang, appLocale)
           )
         )
       } else {
         listOf(
           LanguageTab(
             languageCode = null,
-            displayName = context.getString(R.string.all_languages).uppercase(appLocale)
+            displayName = context.getString(R.string.all_languages)
           )
         )
       }
@@ -116,7 +116,7 @@ class OnlineLibraryTabsUseCase @Inject constructor(
       languageCodes.map { code ->
         LanguageTab(
           languageCode = code,
-          displayName = getDisplayLanguage(code, appLocale).uppercase(appLocale)
+          displayName = getDisplayLanguage(code, appLocale)
         )
       }
     }
