@@ -18,6 +18,8 @@
 
 package org.kiwix.kiwixmobile.webserver
 
+import android.Manifest.permission.ACCESS_LOCAL_NETWORK
+import android.Manifest.permission.NEARBY_WIFI_DEVICES
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.READ_EXTERNAL_STORAGE
 import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
@@ -46,6 +48,7 @@ import com.google.accompanist.permissions.PermissionState
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.google.accompanist.permissions.rememberPermissionState
 import org.kiwix.kiwixmobile.core.R
+import org.kiwix.kiwixmobile.core.R.string
 import org.kiwix.kiwixmobile.core.extensions.handlePermissionRequest
 import org.kiwix.kiwixmobile.core.extensions.navigateToAppSettings
 import org.kiwix.kiwixmobile.core.extensions.navigateToSettings
@@ -60,7 +63,9 @@ import org.kiwix.kiwixmobile.core.utils.dialog.DialogHost
 import org.kiwix.kiwixmobile.core.utils.dialog.KiwixDialog
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.SelectionMode
 import org.kiwix.kiwixmobile.webserver.ZimHostViewModel.Event
+import org.kiwix.kiwixmobile.webserver.ZimHostViewModel.Event.AccessLocalNetworkPermissionDialog
 import org.kiwix.kiwixmobile.webserver.ZimHostViewModel.Event.AllFilesPermissionDialog
+import org.kiwix.kiwixmobile.webserver.ZimHostViewModel.Event.AskAccessLocalNetworkPermission
 import org.kiwix.kiwixmobile.webserver.ZimHostViewModel.Event.AskNotificationPermission
 import org.kiwix.kiwixmobile.webserver.ZimHostViewModel.Event.AskReadWritePermission
 import org.kiwix.kiwixmobile.webserver.ZimHostViewModel.Event.DismissDialog
@@ -88,6 +93,11 @@ fun ZimHostRoute(viewModel: ZimHostViewModel, activity: CoreMainActivity) {
   val alertDialogShower = remember { AlertDialogShower() }
   val lifecycleOwner = LocalLifecycleOwner.current
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+  val localNetworkPermissions = if (viewModel.isAndroid17OrAbove) {
+    rememberMultiplePermissionsState(listOf(ACCESS_LOCAL_NETWORK, NEARBY_WIFI_DEVICES))
+  } else {
+    null
+  }
   val notificationPermission = if (viewModel.isAndroid13OrAbove) {
     rememberPermissionState(POST_NOTIFICATIONS)
   } else {
@@ -110,7 +120,8 @@ fun ZimHostRoute(viewModel: ZimHostViewModel, activity: CoreMainActivity) {
           alertDialogShower,
           viewModel,
           notificationPermission,
-          readWritePermission
+          readWritePermission,
+          localNetworkPermissions
         )
       }
     }
@@ -191,12 +202,13 @@ private fun BindHotspotService(
 
 @OptIn(ExperimentalPermissionsApi::class)
 private fun handleUiEvent(
-  event: ZimHostViewModel.Event,
+  event: Event,
   context: Context,
   alertDialogShower: AlertDialogShower,
   viewModel: ZimHostViewModel,
   notificationPermission: PermissionState?,
-  readWritePermission: MultiplePermissionsState
+  readWritePermission: MultiplePermissionsState,
+  localNetworkPermissions: MultiplePermissionsState?
 ) {
   when (event) {
     is StartIpCheck,
@@ -213,14 +225,17 @@ private fun handleUiEvent(
     NotificationPermissionRationaleDialog,
     AskReadWritePermission,
     ReadPermissionRationaleDialog,
-    AllFilesPermissionDialog ->
+    AllFilesPermissionDialog,
+    AccessLocalNetworkPermissionDialog,
+    AskAccessLocalNetworkPermission ->
       handlePermissionEvents(
         event,
         context,
         alertDialogShower,
         viewModel,
         notificationPermission,
-        readWritePermission
+        readWritePermission,
+        localNetworkPermissions
       )
 
     DismissDialog -> alertDialogShower.dismiss()
@@ -314,14 +329,21 @@ private fun handleToastEvents(event: Event, context: Context) {
 
 @OptIn(ExperimentalPermissionsApi::class)
 private fun handlePermissionEvents(
-  event: ZimHostViewModel.Event,
+  event: Event,
   context: Context,
   alertDialogShower: AlertDialogShower,
   viewModel: ZimHostViewModel,
   notificationPermission: PermissionState?,
-  readWritePermission: MultiplePermissionsState
+  readWritePermission: MultiplePermissionsState,
+  localNetworkPermissions: MultiplePermissionsState?
 ) {
   when (event) {
+    AskAccessLocalNetworkPermission -> {
+      localNetworkPermissions?.handlePermissionRequest(viewModel::startServerButtonClick) {
+        viewModel.showLocalNetworkPermissionRationalDialog()
+      }
+    }
+
     AskNotificationPermission -> {
       notificationPermission?.handlePermissionRequest(viewModel::startServerButtonClick) {
         viewModel.showNotificationPermissionRationaleDialog()
@@ -355,6 +377,14 @@ private fun handlePermissionEvents(
           { context.navigateToSettings() }
         )
       }
+    }
+
+    AccessLocalNetworkPermissionDialog -> {
+      alertDialogShower.show(
+        KiwixDialog.AccessLocalNetworkPermissionRationale,
+        { context.navigateToAppSettings() },
+        { context.toast(string.permission_refused_access_local_network) }
+      )
     }
 
     else -> Unit
