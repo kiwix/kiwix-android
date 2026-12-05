@@ -36,12 +36,13 @@ data class DeleteFilesUseCase @Inject constructor(
     books: List<BooksOnDiskListItem.BookOnDisk>
   ): Boolean =
     books.fold(true) { acc, book ->
-      acc &&
+      val deleted =
         deleteBook(book).also {
           if (it && book.zimReaderSource == zimReaderContainer.zimReaderSource) {
             zimReaderContainer.setZimReaderSource(null)
           }
         }
+      acc && deleted
     }
 
   @Suppress("ReturnCount")
