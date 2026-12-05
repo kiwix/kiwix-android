@@ -359,7 +359,8 @@ private fun sharePdfFile(context: Context, pdfFile: File) {
       flags = Intent.FLAG_GRANT_READ_URI_PERMISSION
     }
     context.startActivityWithContext(
-      Intent.createChooser(shareIntent, context.getString(R.string.share))
+      Intent.createChooser(shareIntent, context.getString(R.string.share)),
+      string.unable_to_share_article
     )
   } catch (e: IOException) {
     e.printStackTrace()

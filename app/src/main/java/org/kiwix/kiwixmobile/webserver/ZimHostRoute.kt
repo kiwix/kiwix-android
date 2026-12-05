@@ -120,11 +120,12 @@ fun ZimHostRoute(viewModel: ZimHostViewModel, activity: CoreMainActivity) {
       serverIpText = uiState.serverIpDisplayText,
       showShareIcon = uiState.showShareIcon,
       shareIconClick = {
-        activity.startActivity(
+        activity.startActivityWithContext(
           Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, uiState.serverIpAddress)
-          }
+          },
+          R.string.no_app_found_to_share_server_address
         )
       },
       qrImageItem = uiState.qrVisible to uiState.qrIcon,
@@ -276,18 +277,17 @@ private fun handleDialogEvents(
       alertDialogShower.show(
         KiwixDialog.StartHotspotManually,
         {
-          runCatching {
-            // Try to open the device's dedicated hotspot/tethering screen.
-            // Most AOSP-based devices support this explicit Settings component.
-            context.startActivityWithContext(
-              Intent(Intent.ACTION_MAIN).apply {
-                component = ComponentName(
-                  "com.android.settings",
-                  "com.android.settings.TetherSettings"
-                )
-              }
-            )
-          }.onFailure {
+          // Try to open the device's dedicated hotspot/tethering screen.
+          // Most AOSP-based devices support this explicit Settings component.
+          val tetherSettingsStarted = context.startActivityWithContext(
+            Intent(Intent.ACTION_MAIN).apply {
+              component = ComponentName(
+                "com.android.settings",
+                "com.android.settings.TetherSettings"
+              )
+            }
+          )
+          if (!tetherSettingsStarted) {
             // Some OEMs remove or rename the tethering activity, so the direct intent may fail.
             // As a fallback, open the Wireless settings screen—this reliably contains the Hotspot option.
             context.startActivityWithContext(Intent(Settings.ACTION_WIRELESS_SETTINGS))

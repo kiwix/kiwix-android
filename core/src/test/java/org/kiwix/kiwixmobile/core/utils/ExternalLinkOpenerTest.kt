@@ -18,17 +18,18 @@
 
 package org.kiwix.kiwixmobile.core.utils
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.ResolveInfo
 import android.net.Uri
 import android.os.Build
 import androidx.activity.ComponentActivity
-import androidx.compose.material3.ExperimentalMaterial3Api
 import io.mockk.coJustRun
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.spyk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -53,7 +54,7 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowToast
 
-@OptIn(ExperimentalCoroutinesApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(
   sdk = [Build.VERSION_CODES.TIRAMISU, Build.VERSION_CODES.N_MR1],
@@ -309,6 +310,65 @@ class ExternalLinkOpenerTest {
     assertNull(startedIntent)
     val dialogData = alertDialogShower.dialogState.value
     assertNull(dialogData)
+    assert(
+      ShadowToast.getTextOfLatestToast() ==
+        activity.getString(R.string.no_reader_application_installed)
+    )
+  }
+
+  @Test
+  fun doesNotCrashIfTheResolvedActivityIsNotExported() = runTest {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/"))
+    Shadows.shadowOf(activity.packageManager).addResolveInfoForIntent(
+      intent,
+      ResolveInfo().apply {
+        activityInfo = ActivityInfo().apply {
+          packageName = "com.mxtech.videoplayer.ad"
+          name = "ActivityScreen"
+        }
+      }
+    )
+    val refusingActivity = spyk(activity) {
+      every { startActivity(any()) } throws SecurityException(
+        "Permission Denial: starting Intent { act=android.intent.action.VIEW } " +
+          "not exported from uid 10126"
+      )
+    }
+    every { kiwixDataStore.externalLinkPopup } returns flowOf(false)
+    val externalLinkOpener = ExternalLinkOpener(kiwixDataStore).apply {
+      initialize(refusingActivity, alertDialogShower)
+    }
+
+    externalLinkOpener.openExternalUrl(intent)
+
+    assert(
+      ShadowToast.getTextOfLatestToast() ==
+        activity.getString(R.string.no_reader_application_installed)
+    )
+  }
+
+  @Test
+  fun doesNotCrashIfTheResolvedActivityDisappearsBeforeTheLaunch() = runTest {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/"))
+    Shadows.shadowOf(activity.packageManager).addResolveInfoForIntent(
+      intent,
+      ResolveInfo().apply {
+        activityInfo = ActivityInfo().apply {
+          packageName = "com.example"
+          name = "ExampleActivity"
+        }
+      }
+    )
+    val refusingActivity = spyk(activity) {
+      every { startActivity(any()) } throws ActivityNotFoundException()
+    }
+    every { kiwixDataStore.externalLinkPopup } returns flowOf(false)
+    val externalLinkOpener = ExternalLinkOpener(kiwixDataStore).apply {
+      initialize(refusingActivity, alertDialogShower)
+    }
+
+    externalLinkOpener.openExternalUrl(intent)
+
     assert(
       ShadowToast.getTextOfLatestToast() ==
         activity.getString(R.string.no_reader_application_installed)

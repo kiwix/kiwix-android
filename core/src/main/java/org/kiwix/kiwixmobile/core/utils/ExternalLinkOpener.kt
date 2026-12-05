@@ -26,6 +26,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.kiwix.kiwixmobile.core.R
+import org.kiwix.kiwixmobile.core.extensions.startActivityWithContext
 import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.core.utils.dialog.AlertDialogShower
@@ -66,7 +67,7 @@ class ExternalLinkOpener @Inject constructor(
   }
 
   private fun openLink(intent: Intent) {
-    requireActivity().startActivity(intent)
+    requireActivity().startActivityWithContext(intent, R.string.no_reader_application_installed)
   }
 
   private fun requestOpenLink(intent: Intent) {
@@ -88,10 +89,11 @@ class ExternalLinkOpener @Inject constructor(
     requireAlertDialogShower().show(
       KiwixDialog.DownloadTTSLanguage,
       {
-        requireActivity().startActivity(
+        requireActivity().startActivityWithContext(
           Intent().apply {
             action = ACTION_INSTALL_TTS_DATA
-          }
+          },
+          R.string.no_reader_application_installed
         )
       }
     )
@@ -109,7 +111,7 @@ class ExternalLinkOpener @Inject constructor(
     requireAlertDialogShower().show(
       KiwixDialog.ExternalRedirectDialog(destinationText),
       {
-        requireActivity().startActivity(intent)
+        openLink(intent)
       }
     )
   }

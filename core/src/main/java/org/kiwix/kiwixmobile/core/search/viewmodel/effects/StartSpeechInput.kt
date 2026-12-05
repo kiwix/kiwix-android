@@ -48,6 +48,8 @@ data class StartSpeechInput(private val actions: MutableSharedFlow<Action>) : Si
       )
     } catch (_: ActivityNotFoundException) {
       actions.tryEmit(StartSpeechInputFailed)
+    } catch (_: SecurityException) {
+      actions.tryEmit(StartSpeechInputFailed)
     }
   }
 

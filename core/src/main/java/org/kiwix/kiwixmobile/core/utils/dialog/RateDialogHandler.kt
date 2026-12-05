@@ -18,16 +18,17 @@
 package org.kiwix.kiwixmobile.core.utils.dialog
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.ConnectivityManager
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.getPackageInformation
 import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.isNetworkAvailable
 import org.kiwix.kiwixmobile.core.dao.LibkiwixBookOnDisk
+import org.kiwix.kiwixmobile.core.extensions.startActivityWithContext
 import org.kiwix.kiwixmobile.core.main.CoreMainActivity
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import javax.inject.Inject
@@ -69,10 +70,11 @@ class RateDialogHandler @Inject constructor(
         Intent.FLAG_ACTIVITY_NEW_DOCUMENT or
         Intent.FLAG_ACTIVITY_MULTIPLE_TASK
     )
-    try {
-      activity.startActivity(goToMarket)
-    } catch (_: ActivityNotFoundException) {
-      activity.startActivity(Intent(Intent.ACTION_VIEW, kiwixBrowserMarketUri))
+    if (!activity.startActivityWithContext(goToMarket)) {
+      activity.startActivityWithContext(
+        Intent(Intent.ACTION_VIEW, kiwixBrowserMarketUri),
+        R.string.no_reader_application_installed
+      )
     }
   }
 

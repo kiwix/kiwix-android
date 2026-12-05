@@ -19,6 +19,7 @@
 package org.kiwix.kiwixmobile.core.extensions
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Context.RECEIVER_NOT_EXPORTED
 import android.content.ContextWrapper
@@ -32,6 +33,8 @@ import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import org.kiwix.kiwixmobile.core.base.BaseBroadcastReceiver
+import org.kiwix.kiwixmobile.core.utils.TAG_KIWIX
+import org.kiwix.kiwixmobile.core.utils.files.Log
 import java.util.Locale
 
 private var activeToast: Toast? = null
@@ -84,9 +87,7 @@ fun Context.navigateToSettings() {
       action = Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION
       data = Uri.fromParts("package", packageName, null)
     }
-  runCatching {
-    startActivityWithContext(intent)
-  }.onFailure {
+  if (!startActivityWithContext(intent)) {
     // Fallback to the general All Files Access settings list
     startActivityWithContext(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
   }
@@ -101,21 +102,50 @@ fun Context.navigateToAppSettings() {
 }
 
 /**
- * Starts [intent] regardless of whether the receiver is an `Activity` context.
+ * Starts [intent] from any [Context], and reports whether the activity was actually started.
  *
- * Several of these navigation helpers are called with non-activity contexts (e.g. the `Application`
- * injected into ViewModels), and `startActivity()` throws `AndroidRuntimeException` then unless
- * [Intent.FLAG_ACTIVITY_NEW_TASK] is set. The flag is only added when no `Activity` backs the
- * context, so that activity-initiated navigation keeps running in the caller's own task instead of
- * being pushed into a separate one.
+ * Adds [Intent.FLAG_ACTIVITY_NEW_TASK] when no `Activity` backs the context, e.g. the
+ * `Application` injected into ViewModels, where `startActivity()` would otherwise throw. Launches
+ * refused by the system are logged instead of crashing: an activity that is not exported fails
+ * with a `SecurityException`, and one that disappears after being resolved fails with an
+ * [ActivityNotFoundException]
+ *
+ * @param errorMessageRes Message to show when nothing could handle [intent], or `null` for none.
+ * @return `true` when the activity was started, so callers can fall back to another intent.
  */
-fun Context.startActivityWithContext(intent: Intent) {
+fun Context.startActivityWithContext(
+  intent: Intent,
+  @StringRes errorMessageRes: Int? = null
+): Boolean {
   if (findActivity() == null) {
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
   }
-  startActivity(intent)
+  return try {
+    startActivity(intent)
+    true
+  } catch (activityNotFoundException: ActivityNotFoundException) {
+    onStartActivityFailed(intent, errorMessageRes, activityNotFoundException)
+  } catch (notExportedException: SecurityException) {
+    onStartActivityFailed(intent, errorMessageRes, notExportedException)
+  }
 }
 
+private fun Context.onStartActivityFailed(
+  intent: Intent,
+  @StringRes errorMessageRes: Int?,
+  exception: Exception
+): Boolean {
+  Log.e(TAG_KIWIX, "Could not start an activity for intent = $intent", exception)
+  errorMessageRes?.let { toast(it) }
+  return false
+}
+
+/**
+ * Returns the `Activity` backing this [Context], or `null` when nothing does.
+ *
+ * Unwraps [ContextWrapper]s, so a `ContextThemeWrapper` or Compose's `LocalContext` around an
+ * activity resolves to that activity.
+ */
 fun Context.findActivity(): Activity? {
   var currentContext: Context? = this
   while (currentContext is ContextWrapper) {

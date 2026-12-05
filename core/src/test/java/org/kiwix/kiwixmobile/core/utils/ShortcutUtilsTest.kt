@@ -19,13 +19,17 @@
 package org.kiwix.kiwixmobile.core.utils
 
 import android.app.AppOpsManager
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Process
+import android.provider.Settings
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.After
 import org.junit.Before
@@ -97,11 +101,33 @@ class ShortcutUtilsTest {
   }
 
   @Test
-  fun `openMiuiPermissionEditor does not crash when intent fails`() {
+  fun `openMiuiPermissionEditor falls back to the app settings when the MIUI editor is missing`() {
     val context = mockk<Context>(relaxed = true)
-    every { context.startActivity(any()) } throws RuntimeException("Activity not found")
+    val intents = mutableListOf<Intent>()
+    every { context.packageName } returns "org.kiwix.kiwixmobile"
+    every {
+      context.startActivity(capture(intents))
+    } throws ActivityNotFoundException() andThen Unit
 
-    // Should not crash, just log errors and try fallback
     ShortcutUtils.openMiuiPermissionEditor(context)
+
+    assertThat(intents).hasSize(2)
+    assertThat(intents.first().action).isEqualTo("miui.intent.action.APP_PERM_EDITOR")
+    assertThat(intents.last().action)
+      .isEqualTo(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+  }
+
+  @Test
+  fun `openMiuiPermissionEditor does not crash when both launches are refused`() {
+    val context = mockk<Context>(relaxed = true)
+    every { context.packageName } returns "org.kiwix.kiwixmobile"
+    every { context.startActivity(any()) } throws SecurityException(
+      "Permission Denial: starting Intent { act=miui.intent.action.APP_PERM_EDITOR } " +
+        "not exported from uid 10126"
+    )
+
+    ShortcutUtils.openMiuiPermissionEditor(context)
+
+    verify(exactly = 2) { context.startActivity(any()) }
   }
 }
