@@ -50,7 +50,9 @@ import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.core.utils.files.Log
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem.BookOnDisk
+import org.kiwix.kiwixmobile.webserver.ZimHostViewModel.Event.AccessLocalNetworkPermissionDialog
 import org.kiwix.kiwixmobile.webserver.ZimHostViewModel.Event.AllFilesPermissionDialog
+import org.kiwix.kiwixmobile.webserver.ZimHostViewModel.Event.AskAccessLocalNetworkPermission
 import org.kiwix.kiwixmobile.webserver.ZimHostViewModel.Event.AskNotificationPermission
 import org.kiwix.kiwixmobile.webserver.ZimHostViewModel.Event.AskReadWritePermission
 import org.kiwix.kiwixmobile.webserver.ZimHostViewModel.Event.DismissDialog
@@ -99,12 +101,15 @@ class ZimHostViewModel @Inject constructor(
     data class ShowErrorToast(val messageRes: Int) : Event()
     object DismissDialog : Event()
     object AskNotificationPermission : Event()
+    object AskAccessLocalNetworkPermission : Event()
     object AskReadWritePermission : Event()
     object NotificationPermissionRationaleDialog : Event()
     object ReadPermissionRationaleDialog : Event()
     object AllFilesPermissionDialog : Event()
+    object AccessLocalNetworkPermissionDialog : Event()
   }
 
+  val isAndroid17OrAbove = kiwixPermissionChecker.isAndroid17orAbove()
   val isAndroid13OrAbove = kiwixPermissionChecker.isAndroid13orAbove()
   val isAndroid11OrAbove = kiwixPermissionChecker.isAndroid11OrAbove()
 
@@ -205,6 +210,10 @@ class ZimHostViewModel @Inject constructor(
 
   @Suppress("ReturnCount")
   private suspend fun checkStartServerPreconditions(): Boolean {
+    if (isAndroid17OrAbove && !kiwixPermissionChecker.hasAccessLocalNetworkPermission()) {
+      sendEvent(AskAccessLocalNetworkPermission)
+      return false
+    }
     if (!kiwixPermissionChecker.hasNotificationPermission()) {
       sendEvent(AskNotificationPermission)
       return false
@@ -263,6 +272,10 @@ class ZimHostViewModel @Inject constructor(
 
   fun showNotificationPermissionRationaleDialog() {
     sendEvent(NotificationPermissionRationaleDialog)
+  }
+
+  fun showLocalNetworkPermissionRationalDialog() {
+    sendEvent(AccessLocalNetworkPermissionDialog)
   }
 
   fun showReadPermissionRationalDialog() {

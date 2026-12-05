@@ -54,6 +54,8 @@
   <string name="error_ip_address_not_found">Couldn’t find IP address.</string>
   <string name="server_started_message" tools:keep="@string/server_started_message">Enter this IP address into your browser to access the server %s</string>
   <string name="qr_code">Rendered QR Code</string>
+  <string name="permission_rationale_access_local_network">Nearby devices permission is required to host the books on server.</string>
+  <string name="permission_refused_access_local_network">Cannot host books on server without nearby permission</string>
   <string name="share_host_address">Share URL via other applications</string>
   <string name="error_file_not_found">Error: The selected ZIM file could not be found. %s</string>
   <string name="unable_to_read_zim_file">Unable to read this ZIM file!</string>
