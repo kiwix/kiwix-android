@@ -81,7 +81,9 @@ class OnlineLibraryTabsUseCase @Inject constructor(
 
   private fun getDisplayLanguage(languageCode: String, appLocale: Locale): String {
     val mappedLocale = bookUtils.localeMap[languageCode] ?: languageCode.convertToLocal()
-    return mappedLocale.getDisplayLanguage(appLocale)
+    return mappedLocale.getDisplayLanguage(appLocale).replaceFirstChar {
+      if (it.isLowerCase()) it.titlecase(appLocale) else "$it"
+    }
   }
 
   suspend fun createTabs(languageString: String): List<LanguageTab> {
@@ -90,7 +92,7 @@ class OnlineLibraryTabsUseCase @Inject constructor(
       return listOf(
         LanguageTab(
           languageCode = null,
-          displayName = context.getString(R.string.all_languages).uppercase(appLocale)
+          displayName = context.getString(R.string.all_languages)
         )
       )
     }
@@ -101,14 +103,14 @@ class OnlineLibraryTabsUseCase @Inject constructor(
         listOf(
           LanguageTab(
             languageCode = appLang,
-            displayName = getDisplayLanguage(appLang, appLocale).uppercase(appLocale)
+            displayName = getDisplayLanguage(appLang, appLocale)
           )
         )
       } else {
         listOf(
           LanguageTab(
             languageCode = null,
-            displayName = context.getString(R.string.all_languages).uppercase(appLocale)
+            displayName = context.getString(R.string.all_languages)
           )
         )
       }
@@ -116,7 +118,7 @@ class OnlineLibraryTabsUseCase @Inject constructor(
       languageCodes.map { code ->
         LanguageTab(
           languageCode = code,
-          displayName = getDisplayLanguage(code, appLocale).uppercase(appLocale)
+          displayName = getDisplayLanguage(code, appLocale)
         )
       }
     }
