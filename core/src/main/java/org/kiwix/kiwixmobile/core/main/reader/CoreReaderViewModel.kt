@@ -21,7 +21,9 @@ package org.kiwix.kiwixmobile.core.main.reader
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.Activity
 import android.app.Application
+import android.content.ContentResolver
 import android.content.Intent
+import android.net.Uri
 import android.view.ActionMode
 import android.view.Menu
 import android.view.ViewGroup
@@ -139,6 +141,7 @@ import org.kiwix.kiwixmobile.core.utils.files.Log
 import org.kiwix.kiwixmobile.core.utils.titleToEntryPath
 import org.kiwix.kiwixmobile.core.utils.urlSuffixToParsableUrl
 import java.io.File
+import java.io.IOException
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -294,6 +297,9 @@ abstract class CoreReaderViewModel(
     data class SharePdfFile(val pdfFile: File) : ReaderEffect
     data object RequestNotificationPermission : ReaderEffect
     data object NavigateToAppSettings : ReaderEffect
+
+    data object PickImage : ReaderEffect
+    data class TakePhoto(val photoFile: File) : ReaderEffect
   }
 
   private val coroutineJobs: MutableList<Job> = mutableListOf()
@@ -307,6 +313,9 @@ abstract class CoreReaderViewModel(
   private var hideBackToTopJob: Job? = null
   private var pdfJob: Job? = null
   private var actionMode: ActionMode? = null
+  private var pendingImageSelectionCallback: ((Uri?) -> Unit)? = null
+  private var isCameraCapture = false
+  private var cameraCaptureJob: Job? = null
 
   val isAndroid13OrAbove = kiwixPermissionChecker.isAndroid13orAbove()
 
@@ -1283,6 +1292,54 @@ abstract class CoreReaderViewModel(
     emitEffect(effect)
   }
 
+  override fun onShowImageChooser(
+    isCaptureEnabled: Boolean,
+    onImageSelected: (Uri?) -> Unit
+  ) {
+    if (pendingImageSelectionCallback != null) {
+      onImageSelected(null)
+      return
+    }
+    pendingImageSelectionCallback = onImageSelected
+    isCameraCapture = isCaptureEnabled
+    if (!isCaptureEnabled) {
+      emitEffect(ReaderEffect.PickImage)
+      return
+    }
+    cameraCaptureJob = viewModelScope.launch {
+      try {
+        val photoFile = withContext(ioDispatcher) {
+          File.createTempFile("kiwix_photo_", ".jpg", context.cacheDir)
+        }
+        emitEffect(ReaderEffect.TakePhoto(photoFile))
+      } catch (e: IOException) {
+        Log.e(TAG_KIWIX, "Failed to create temporary camera photo file", e)
+        this@CoreReaderViewModel.onImageSelected(null)
+      }
+    }
+  }
+
+  fun onImageSelected(uri: Uri?) {
+    if (pendingImageSelectionCallback == null) return
+    cameraCaptureJob?.cancel()
+    cameraCaptureJob = null
+
+    val appFileProviderAuthority = "${context.packageName}.fileprovider"
+    val validUri = uri?.takeIf {
+      if (it.scheme != ContentResolver.SCHEME_CONTENT) return@takeIf false
+      val authority = it.authority?.substringAfterLast('@')
+      !authority.isNullOrBlank() &&
+        (isCameraCapture || !authority.equals(appFileProviderAuthority, ignoreCase = true))
+    }
+    pendingImageSelectionCallback?.invoke(validUri)
+    pendingImageSelectionCallback = null
+    if (validUri != null) {
+      val message = if (isCameraCapture) string.photo_captured else string.image_selected
+      emitEffect(ReaderEffect.ShowToast(context.getString(message)))
+    }
+    isCameraCapture = false
+  }
+
   private suspend fun updateBottomToolbarArrowsAlpha() {
     launchInMainScope {
       val currentWebView = getCurrentWebView()
@@ -1308,6 +1365,7 @@ abstract class CoreReaderViewModel(
       // Destroy all existing WebViews before opening a new ZIM file.
       // Each WebView is associated with the currently opened archive, so they
       // must be recreated to avoid retaining references to the previous ZIM.
+      onImageSelected(null)
       readerWebViewManager.destroyAllTabs()
       val result =
         zimFileManager.openZimFileInReader(zimReaderSource, showSearchSuggestionsSpellChecked)
@@ -1583,6 +1641,7 @@ abstract class CoreReaderViewModel(
       onReadAloudStop()
     }
     val removedTab = readerWebViewManager.closeTab(index) ?: return
+    onImageSelected(null)
     emitEffect(
       ReaderEffect.ShowSnackbar(
         message = context.getString(string.tab_closed),
@@ -1619,6 +1678,7 @@ abstract class CoreReaderViewModel(
 
   private fun closeAllTabs() {
     onReadAloudStop()
+    onImageSelected(null)
     val tempState = readerWebViewManager.closeAllTabs()
     openHomeScreen()
     emitEffect(
@@ -2085,6 +2145,7 @@ abstract class CoreReaderViewModel(
     hideBackToTopJob = null
     actionMode = null
     findInPageManager.stop()
+    onImageSelected(null)
     super.onCleared()
   }
 

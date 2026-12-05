@@ -18,6 +18,7 @@ android {
     encoding = "UTF-8"
     sourceCompatibility = Config.javaVersion
     targetCompatibility = Config.javaVersion
+    isCoreLibraryDesugaringEnabled = true
   }
 
   buildTypes {
@@ -34,6 +35,7 @@ android {
 }
 
 dependencies {
+  add("coreLibraryDesugaring", Libs.DESUGAR_JDK_LIBS)
   implementation(Libs.junit)
   implementation(Libs.espresso_core)
   implementation(Libs.uiautomator)
