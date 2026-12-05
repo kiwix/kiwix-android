@@ -148,11 +148,6 @@ class UnsupportedMimeTypeHandler @Inject constructor(
       flags = Intent.FLAG_ACTIVITY_NO_HISTORY
       addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-
-    if (intent.resolveActivity(requireActivity().packageManager) != null) {
-      requireActivity().startActivityWithContext(intent, R.string.no_reader_application_installed)
-    } else {
-      requireActivity().toast(R.string.no_reader_application_installed)
-    }
+    requireActivity().startActivityWithContext(intent, R.string.no_reader_application_installed)
   }
 }

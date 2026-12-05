@@ -125,7 +125,7 @@ fun ZimHostRoute(viewModel: ZimHostViewModel, activity: CoreMainActivity) {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, uiState.serverIpAddress)
           },
-          R.string.no_reader_application_installed
+          R.string.no_app_found_to_share_server_address
         )
       },
       qrImageItem = uiState.qrVisible to uiState.qrIcon,
