@@ -93,6 +93,8 @@ class ZimHostViewModelTest {
     coEvery { kiwixPermissionChecker.hasNotificationPermission() } returns true
     coEvery { kiwixPermissionChecker.hasReadExternalStoragePermission() } returns true
     coEvery { kiwixPermissionChecker.isManageExternalStoragePermissionGranted() } returns true
+    coEvery { kiwixPermissionChecker.hasAccessLocalNetworkPermission() } returns true
+    every { kiwixPermissionChecker.isAndroid17orAbove() } returns false
     every { kiwixPermissionChecker.isAndroid13orAbove() } returns false
     every { kiwixPermissionChecker.isAndroid11OrAbove() } returns false
 
@@ -101,7 +103,11 @@ class ZimHostViewModelTest {
 
     ServerUtils.isServerStarted = false
 
-    viewModel = ZimHostViewModel(
+    viewModel = createViewModel()
+  }
+
+  private fun createViewModel(): ZimHostViewModel =
+    ZimHostViewModel(
       context = context,
       dataSource = dataSource,
       kiwixDataStore = kiwixDataStore,
@@ -111,7 +117,6 @@ class ZimHostViewModelTest {
       ioDispatcher = mainDispatcherRule.dispatcher,
       kiwixPermissionChecker = kiwixPermissionChecker
     )
-  }
 
   @AfterEach
   fun tearDown() {
@@ -313,6 +318,54 @@ class ZimHostViewModelTest {
       advanceUntilIdle()
 
       assertEquals(Event.ShowManualHotspotDialog, awaitItem())
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun startServerButtonClick_whenAndroid17AndNoLocalNetworkPermission_emitsAskAccessLocalNetworkPermission() =
+    runTest {
+      every { kiwixPermissionChecker.isAndroid17orAbove() } returns true
+      coEvery { kiwixPermissionChecker.hasAccessLocalNetworkPermission() } returns false
+      val viewModelOnAndroid17 = createViewModel()
+
+      viewModelOnAndroid17.events.test {
+        viewModelOnAndroid17.startServerButtonClick()
+        advanceUntilIdle()
+
+        assertEquals(Event.AskAccessLocalNetworkPermission, awaitItem())
+        cancelAndIgnoreRemainingEvents()
+      }
+    }
+
+  @Test
+  fun startServerButtonClick_whenAndroid17AndHasLocalNetworkPermission_proceedsToNextPrecondition() =
+    runTest {
+      every { kiwixPermissionChecker.isAndroid17orAbove() } returns true
+      coEvery { kiwixPermissionChecker.hasAccessLocalNetworkPermission() } returns true
+      coEvery { kiwixPermissionChecker.hasNotificationPermission() } returns false
+      val viewModelOnAndroid17 = createViewModel()
+
+      viewModelOnAndroid17.events.test {
+        viewModelOnAndroid17.startServerButtonClick()
+        advanceUntilIdle()
+
+        assertEquals(Event.AskNotificationPermission, awaitItem())
+        cancelAndIgnoreRemainingEvents()
+      }
+    }
+
+  @Test
+  fun startServerButtonClick_whenBelowAndroid17_skipsLocalNetworkPermissionCheck() = runTest {
+    coEvery { kiwixPermissionChecker.hasAccessLocalNetworkPermission() } returns false
+    setupOneSelectedBook()
+    every { connectivityReporter.checkWifi() } returns true
+
+    viewModel.events.test {
+      viewModel.startServerButtonClick()
+      advanceUntilIdle()
+
+      assertEquals(Event.ShowWifiDialog, awaitItem())
       cancelAndIgnoreRemainingEvents()
     }
   }
@@ -549,6 +602,18 @@ class ZimHostViewModelTest {
 
       val readPermissionDialogEvent = awaitItem()
       assertEquals(Event.ReadPermissionRationaleDialog, readPermissionDialogEvent)
+      cancelAndIgnoreRemainingEvents()
+    }
+  }
+
+  @Test
+  fun showLocalNetworkPermissionRationalDialog_emitsCorrectEvent() = runTest {
+    viewModel.events.test {
+      viewModel.showLocalNetworkPermissionRationalDialog()
+      advanceUntilIdle()
+
+      val localNetworkPermissionDialogEvent = awaitItem()
+      assertEquals(Event.AccessLocalNetworkPermissionDialog, localNetworkPermissionDialogEvent)
       cancelAndIgnoreRemainingEvents()
     }
   }
