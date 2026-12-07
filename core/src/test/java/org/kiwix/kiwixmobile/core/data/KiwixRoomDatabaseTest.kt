@@ -19,6 +19,8 @@
 package org.kiwix.kiwixmobile.core.data
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteException
 import android.os.Build
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -29,6 +31,7 @@ import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.core.IsEqual.equalTo
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -212,55 +215,56 @@ class KiwixRoomDatabaseTest {
     }
 
   @Test
-  fun `database callback restores snapshot into newly created database`() = runBlocking {
-    val context = ApplicationProvider.getApplicationContext<Context>()
-
-    context.deleteDatabase(RoomDowngradeBackupHelper.DB_NAME)
-
-    val snapshot =
-      RoomDowngradeBackupHelper.DatabaseSnapshot(
-        notes = listOf(
-          RoomDowngradeBackupHelper.RowSnapshot(
-            values = mapOf(
-              "zimId" to "zim-id",
-              "zimUrl" to "https://kiwix.app/page",
-              "noteTitle" to "Restored Note",
-              "noteFilePath" to "/notes/restored.txt",
-              "favicon" to null,
-              "zimReaderSource" to null
-            )
-          )
-        ),
-        history = emptyList(),
-        recentSearches = emptyList()
-      )
-
-    val callBack =
-      KiwixRoomDatabase.createRestoreCallback(snapshot)
-
-    val db =
-      Room.databaseBuilder(
-        context,
-        KiwixRoomDatabase::class.java,
-        RoomDowngradeBackupHelper.DB_NAME
-      )
-        .addCallback(callBack)
-        .allowMainThreadQueries()
-        .build()
-
-    val notes =
-      db.notesRoomDao().notes().first() as List<NoteListItem>
-
-    assertEquals(1, notes.size)
-
-    with(notes.first()) {
-      assertEquals("zim-id", zimId)
-      assertEquals("https://kiwix.app/page", zimUrl)
-      assertEquals("Restored Note", title)
-      assertEquals("/notes/restored.txt", noteFilePath)
+  fun `downgrade restores notes history and searches and ordinary reopen keeps them`() = runBlocking {
+    val newerDb = Room.databaseBuilder(context, KiwixRoomDatabase::class.java, RoomDowngradeBackupHelper.DB_NAME)
+      .allowMainThreadQueries()
+      .build()
+    try {
+      newerDb.notesRoomDao().saveNote(getNoteListItem(title = "Note", zimUrl = "A/Note"))
+      newerDb.historyRoomDao().saveHistory(getHistoryItem(title = "History"))
+      newerDb.recentSearchRoomDao().saveSearch("search", "zim-id", "A/Search")
+      newerDb.openHelper.writableDatabase.version = RoomDowngradeBackupHelper.CURRENT_ROOM_DB_VERSION + 1
+    } finally {
+      newerDb.close()
     }
 
-    db.close()
+    repeat(2) {
+      val reopenedDb = KiwixRoomDatabase.getInstance(context)
+      try {
+        assertEquals("Note", reopenedDb.notesRoomDao().notes().first().single().title)
+        assertEquals("History", reopenedDb.historyRoomDao().historyRoomEntity().first().single().historyTitle)
+        assertEquals("search", reopenedDb.recentSearchRoomDao().search("zim-id").first().single().searchTerm)
+      } finally {
+        reopenedDb.close()
+        KiwixRoomDatabase.destroyInstance()
+      }
+    }
+  }
+
+  @Test
+  fun `failed downgrade leaves the newer database intact`() {
+    val newerVersion = RoomDowngradeBackupHelper.CURRENT_ROOM_DB_VERSION + 1
+    SQLiteDatabase.openOrCreateDatabase(databaseFile, null).use { newer ->
+      // The older schema requires zimUrl and cannot restore this newer row.
+      newer.execSQL("CREATE TABLE NotesRoomEntity (noteTitle TEXT)")
+      newer.execSQL("INSERT INTO NotesRoomEntity (noteTitle) VALUES ('Original note')")
+      newer.version = newerVersion
+    }
+
+    val database = KiwixRoomDatabase.getInstance(context)
+    try {
+      assertThrows(SQLiteException::class.java) { database.openHelper.writableDatabase }
+    } finally {
+      database.close()
+    }
+
+    SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READONLY).use { original ->
+      assertEquals(newerVersion, original.version)
+      original.rawQuery("SELECT noteTitle FROM NotesRoomEntity", null).use { cursor ->
+        cursor.moveToFirst()
+        assertEquals("Original note", cursor.getString(0))
+      }
+    }
   }
 
   companion object {

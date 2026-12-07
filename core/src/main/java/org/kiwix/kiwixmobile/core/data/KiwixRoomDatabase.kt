@@ -19,7 +19,6 @@
 package org.kiwix.kiwixmobile.core.data
 
 import android.content.Context
-import androidx.annotation.VisibleForTesting
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -44,7 +43,6 @@ import org.kiwix.kiwixmobile.core.dao.entities.WebViewHistoryEntity
 import org.kiwix.kiwixmobile.core.dao.entities.ZimSourceRoomConverter
 import org.kiwix.kiwixmobile.core.data.RoomDowngradeBackupHelper.CURRENT_ROOM_DB_VERSION
 import org.kiwix.kiwixmobile.core.data.RoomDowngradeBackupHelper.DB_NAME
-import org.kiwix.kiwixmobile.core.utils.files.Log
 
 @Suppress("UnnecessaryAbstractClass")
 @Database(
@@ -75,16 +73,9 @@ abstract class KiwixRoomDatabase : RoomDatabase() {
 
   companion object {
     private var db: KiwixRoomDatabase? = null
-    fun getInstance(context: Context): KiwixRoomDatabase {
-      return db ?: synchronized(KiwixRoomDatabase::class) {
-        val backup =
-          if (RoomDowngradeBackupHelper.isDowngrade(context, CURRENT_ROOM_DB_VERSION)) {
-            Log.w("RoomDowngrade", "Downgrade detected. Backing up user data.")
-            RoomDowngradeBackupHelper.createSnapshot(context)
-          } else {
-            null
-          }
-        return@getInstance db
+    fun getInstance(context: Context): KiwixRoomDatabase =
+      db ?: synchronized(KiwixRoomDatabase::class) {
+        db
           ?: Room.databaseBuilder(context, KiwixRoomDatabase::class.java, DB_NAME)
             // We have already database name called kiwix.db in order to avoid complexity we named
             // as kiwixRoom.db
@@ -100,22 +91,9 @@ abstract class KiwixRoomDatabase : RoomDatabase() {
               MIGRATION_9_10
             )
             .fallbackToDestructiveMigrationOnDowngrade()
-            .addCallback(createRestoreCallback(backup))
+            .openHelperFactory(DowngradeOpenHelperFactory)
             .build().also { db = it }
       }
-    }
-
-    @VisibleForTesting
-    fun createRestoreCallback(
-      backup: RoomDowngradeBackupHelper.DatabaseSnapshot?
-    ): RoomDatabase.Callback = object : RoomDatabase.Callback() {
-      override fun onCreate(db: SupportSQLiteDatabase) {
-        super.onCreate(db)
-        backup?.let {
-          RoomDowngradeBackupHelper.restoreSnapshot(db, it)
-        }
-      }
-    }
 
     val MIGRATION_1_2: Migration =
       object : Migration(1, 2) {

@@ -18,10 +18,7 @@
 
 package org.kiwix.kiwixmobile.core.data
 
-import android.content.Context
 import android.database.Cursor
-import android.database.sqlite.SQLiteDatabase
-import android.util.Log
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 object RoomDowngradeBackupHelper {
@@ -39,34 +36,13 @@ object RoomDowngradeBackupHelper {
 
   const val DB_NAME = "KiwixRoom.db"
   const val CURRENT_ROOM_DB_VERSION = 10
-  private const val ROOM_DOWNGRADE_HELPER = "RoomDowngradeHelper"
 
-  fun isDowngrade(context: Context, targetVersion: Int): Boolean {
-    val existingVersion = getExistingDbVersion(context) ?: return false
-    return existingVersion > targetVersion
-  }
-
-  fun createSnapshot(context: Context): DatabaseSnapshot {
-    val dbFile = context.getDatabasePath(DB_NAME)
-    if (!dbFile.exists()) {
-      return DatabaseSnapshot(emptyList(), emptyList(), emptyList())
-    }
-
-    val sqliteDb = SQLiteDatabase.openDatabase(
-      dbFile.path,
-      null,
-      SQLiteDatabase.OPEN_READONLY
+  fun createSnapshot(db: SupportSQLiteDatabase): DatabaseSnapshot =
+    DatabaseSnapshot(
+      notes = backupTable(db, NOTES_TABLE),
+      history = backupTable(db, HISTORY_TABLE),
+      recentSearches = backupTable(db, RECENT_SEARCH_TABLE)
     )
-
-    val snapshot = DatabaseSnapshot(
-      notes = backupTable(sqliteDb, NOTES_TABLE),
-      history = backupTable(sqliteDb, HISTORY_TABLE),
-      recentSearches = backupTable(sqliteDb, RECENT_SEARCH_TABLE)
-    )
-
-    sqliteDb.close()
-    return snapshot
-  }
 
   fun restoreSnapshot(
     db: SupportSQLiteDatabase,
@@ -77,31 +53,14 @@ object RoomDowngradeBackupHelper {
     restoreTableRows(db, RECENT_SEARCH_TABLE, snapshot.recentSearches)
   }
 
-  private fun getExistingDbVersion(context: Context): Int? {
-    val dbFile = context.getDatabasePath(DB_NAME)
-    if (!dbFile.exists()) return null
+  private fun backupTable(db: SupportSQLiteDatabase, tableName: String): List<RowSnapshot> {
+    val tableExists = db.query(
+      "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+      arrayOf(tableName)
+    ).use { it.moveToFirst() }
+    if (!tableExists) return emptyList()
 
-    val db = SQLiteDatabase.openDatabase(
-      dbFile.path,
-      null,
-      SQLiteDatabase.OPEN_READONLY
-    )
-
-    val version = db.version
-    db.close()
-    return version
-  }
-
-  private fun backupTable(
-    db: SQLiteDatabase,
-    tableName: String
-  ): List<RowSnapshot> = try {
-    db.rawQuery("SELECT * FROM $tableName", null).use { cursor ->
-      readAllRows(cursor)
-    }
-  } catch (ignore: Exception) {
-    Log.e(ROOM_DOWNGRADE_HELPER, "Can not make backup of database. original exception = $ignore")
-    emptyList()
+    return db.query("SELECT * FROM $tableName").use(::readAllRows)
   }
 
   private fun readAllRows(cursor: Cursor): List<RowSnapshot> {
@@ -161,14 +120,10 @@ object RoomDowngradeBackupHelper {
   ): Set<String> {
     val columns = mutableSetOf<String>()
 
-    try {
-      db.query("PRAGMA table_info($tableName)").use { cursor ->
-        while (cursor.moveToNext()) {
-          columns.add(cursor.getString(cursor.getColumnIndexOrThrow("name")))
-        }
+    db.query("PRAGMA table_info($tableName)").use { cursor ->
+      while (cursor.moveToNext()) {
+        columns.add(cursor.getString(cursor.getColumnIndexOrThrow("name")))
       }
-    } catch (ignore: Exception) {
-      Log.e(ROOM_DOWNGRADE_HELPER, "Can not get existing column. original exception = $ignore")
     }
 
     return columns

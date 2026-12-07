@@ -19,7 +19,6 @@
 package org.kiwix.kiwixmobile.core.data
 
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
 import android.os.Build
 import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteDatabase
@@ -29,7 +28,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -78,38 +76,6 @@ class RoomDowngradeBackupHelperTest {
       .allowMainThreadQueries()
       .build()
 
-  private fun createDatabaseWithVersion(version: Int) {
-    SQLiteDatabase.openOrCreateDatabase(
-      databaseFile,
-      null
-    ).apply {
-      this.version = version
-      close()
-    }
-  }
-
-  @Test
-  fun `isDowngrade returns true when existing version is higher`() {
-    createDatabaseWithVersion(version = 15)
-
-    val result = RoomDowngradeBackupHelper.isDowngrade(context, targetVersion = 10)
-    assertTrue(result)
-  }
-
-  @Test
-  fun `isDowngrade returns false when existing version is lower`() {
-    createDatabaseWithVersion(version = 5)
-
-    val result = RoomDowngradeBackupHelper.isDowngrade(context, targetVersion = 10)
-    assertFalse(result)
-  }
-
-  @Test
-  fun `isDowngrade returns false when database does not exist`() {
-    val result = RoomDowngradeBackupHelper.isDowngrade(context, targetVersion = 10)
-    assertFalse(result)
-  }
-
   @Test
   fun `createSnapshot backs up all supported tables`() = runBlocking {
     val db = createDatabase()
@@ -134,7 +100,7 @@ class RoomDowngradeBackupHelperTest {
     )
 
     val snapshot =
-      RoomDowngradeBackupHelper.createSnapshot(context)
+      RoomDowngradeBackupHelper.createSnapshot(db.openHelper.readableDatabase)
 
     assertEquals(1, snapshot.notes.size)
     assertEquals(1, snapshot.history.size)
@@ -158,7 +124,7 @@ class RoomDowngradeBackupHelperTest {
     db.notesRoomDao().saveNote(note)
 
     val snapshot =
-      RoomDowngradeBackupHelper.createSnapshot(context)
+      RoomDowngradeBackupHelper.createSnapshot(db.openHelper.readableDatabase)
 
     val row = snapshot.notes.first().values
 
@@ -182,7 +148,7 @@ class RoomDowngradeBackupHelperTest {
     db.notesRoomDao().saveNote(note)
 
     val snapshot =
-      RoomDowngradeBackupHelper.createSnapshot(context)
+      RoomDowngradeBackupHelper.createSnapshot(db.openHelper.readableDatabase)
 
     val row = snapshot.notes.first().values
 
@@ -193,14 +159,15 @@ class RoomDowngradeBackupHelperTest {
 
   @Test
   fun `createSnapshot safely handles missing tables`() {
-    createDatabaseWithVersion(version = 10)
-
-    val snapshot =
-      RoomDowngradeBackupHelper.createSnapshot(context)
-
-    assertTrue(snapshot.notes.isEmpty())
-    assertTrue(snapshot.history.isEmpty())
-    assertTrue(snapshot.recentSearches.isEmpty())
+    val database = createDatabase()
+    try {
+      val db = database.openHelper.writableDatabase
+      db.execSQL("DROP TABLE NotesRoomEntity")
+      val snapshot = RoomDowngradeBackupHelper.createSnapshot(db)
+      assertTrue(snapshot.notes.isEmpty())
+    } finally {
+      database.close()
+    }
   }
 
   @Test
@@ -218,7 +185,7 @@ class RoomDowngradeBackupHelperTest {
     originalDb.notesRoomDao().saveNote(originalNote)
 
     val snapshot =
-      RoomDowngradeBackupHelper.createSnapshot(context)
+      RoomDowngradeBackupHelper.createSnapshot(originalDb.openHelper.readableDatabase)
 
     originalDb.close()
 
@@ -476,7 +443,7 @@ class RoomDowngradeBackupHelperTest {
     originalDb.historyRoomDao().saveHistory(originalHistory)
 
     val snapshot =
-      RoomDowngradeBackupHelper.createSnapshot(context)
+      RoomDowngradeBackupHelper.createSnapshot(originalDb.openHelper.readableDatabase)
 
     originalDb.close()
 
@@ -526,7 +493,7 @@ class RoomDowngradeBackupHelperTest {
     )
 
     val snapshot =
-      RoomDowngradeBackupHelper.createSnapshot(context)
+      RoomDowngradeBackupHelper.createSnapshot(originalDb.openHelper.readableDatabase)
 
     originalDb.close()
 
@@ -579,7 +546,7 @@ class RoomDowngradeBackupHelperTest {
     )
 
     val snapshot =
-      RoomDowngradeBackupHelper.createSnapshot(context)
+      RoomDowngradeBackupHelper.createSnapshot(originalDb.openHelper.readableDatabase)
 
     originalDb.close()
 
