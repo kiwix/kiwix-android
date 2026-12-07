@@ -20,6 +20,11 @@
 
 # Enable Wi-Fi on the emulator
 adb shell svc wifi enable
+# Stop a crashing process from putting up a dialog that holds window focus, which fails
+# every Espresso interaction with RootViewWithoutFocusException. Only takes effect on API
+# 30+ (ActivityTaskManagerService applies it immediately; older releases ignore it).
+# `|| true` so this cannot itself become a new source of failures.
+adb shell settings put global hide_error_dialogs 1 || true
 adb logcat -c
 # Check if the stylus_handwriting_enabled setting exists before disabling
 if adb shell settings list secure | grep -q "stylus_handwriting_enabled"; then

@@ -16,7 +16,7 @@ permissions:
 env:
   JAVA_VERSION: 21
   ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL: 720
-  GRADLE_OPTS: "-Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000 -Dorg.gradle.internal.network.retry.max.attempts=2 -Dorg.gradle.internal.network.retry.initial.backOff=2000 -Dorg.gradle.internal.repository.max.tentatives=10 -Dorg.gradle.internal.repository.initial.backoff=2000 -Dorg.gradle.workers.max=2"
+  GRADLE_OPTS: "-Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000 -Dorg.gradle.internal.network.retry.max.attempts=2 -Dorg.gradle.internal.network.retry.initial.backOff=2000 -Dorg.gradle.workers.max=2"
 
 jobs:
 
@@ -56,37 +56,9 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: AVD cache
-        uses: actions/cache@v6
-        id: avd-cache
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-${{ matrix.api-level }}-${{ matrix.target }}
-
       - name: Create unit test coverage
         if: ${{ matrix.api-level==30 }}
         run: ./gradlew testDebugUnitTest testCustomexampleDebugUnitTest
-
-      - name: Create AVD and generate snapshot for caching
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ matrix.api-level }}
-          target: ${{ matrix.target }}
-          arch: ${{ (matrix.api-level >= 30) && 'x86_64' || 'x86' }}
-          profile: pixel_2
-          force-avd-creation: false
-          sdcard-path-or-size: 1024M
-          heap-size: 1024M
-          ram-size: 4096M
-          cores: 4
-          disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
-          script: |
-            trap 'killall -INT crashpad_handler 2>/dev/null || true' EXIT
-            echo "Generated AVD snapshot for caching."
 
       - name: Create instrumentation coverage
         uses: ./.github/actions/android-emulator-runner
@@ -174,34 +146,6 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: AVD cache
-        uses: actions/cache@v6
-        id: avd-cache
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-${{ matrix.api-level }}-${{ matrix.target }}
-
-      - name: Create AVD and generate snapshot for caching
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ matrix.api-level }}
-          target: ${{ matrix.target }}
-          arch: ${{ (matrix.api-level >= 30) && 'x86_64' || 'x86' }}
-          profile: pixel_2
-          force-avd-creation: false
-          sdcard-path-or-size: 1024M
-          heap-size: 1024M
-          ram-size: 4096M
-          cores: 4
-          disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
-          script: |
-            trap 'killall -INT crashpad_handler 2>/dev/null || true' EXIT
-            echo "Generated AVD snapshot for caching."
-
       - name: Create instrumentation coverage for PlayStore variant
         uses: ./.github/actions/android-emulator-runner
         with:
@@ -246,34 +190,6 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-
-      - name: AVD cache
-        uses: actions/cache@v6
-        id: avd-cache
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-${{ matrix.api-level }}-${{ matrix.target }}
-
-      - name: Create AVD and generate snapshot for caching
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ matrix.api-level }}
-          target: ${{ matrix.target }}
-          arch: ${{ (matrix.api-level >= 30) && 'x86_64' || 'x86' }}
-          profile: pixel_2
-          force-avd-creation: false
-          sdcard-path-or-size: 1024M
-          heap-size: 1024M
-          ram-size: 4096M
-          cores: 4
-          disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
-          script: |
-            trap 'killall -INT crashpad_handler 2>/dev/null || true' EXIT
-            echo "Generated AVD snapshot for caching."
 
       - name: Test branded app
         uses: ./.github/actions/android-emulator-runner
@@ -321,34 +237,6 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-
-      - name: AVD cache
-        uses: actions/cache@v6
-        id: avd-cache
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-${{ matrix.api-level }}-${{ matrix.target }}
-
-      - name: Create AVD and generate snapshot for caching
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ matrix.api-level }}
-          target: ${{ matrix.target }}
-          arch: ${{ (matrix.api-level >= 30) && 'x86_64' || 'x86' }}
-          profile: pixel_c
-          force-avd-creation: false
-          sdcard-path-or-size: 1024M
-          heap-size: 1024M
-          ram-size: 4096M
-          cores: 4
-          disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
-          script: |
-            trap 'killall -INT crashpad_handler 2>/dev/null || true' EXIT
-            echo "Generated AVD snapshot for caching."
 
       - name: File Opening test on Tablet
         uses: ./.github/actions/android-emulator-runner

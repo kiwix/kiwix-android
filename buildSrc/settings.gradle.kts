@@ -18,7 +18,11 @@
 
 pluginManagement {
   repositories {
-    gradlePluginPortal()
+    gradlePluginPortal {
+      content {
+        excludeGroup("org.jetbrains.kotlin")
+      }
+    }
     google()
     maven { setUrl("https://maven-central.storage-download.googleapis.com/maven2/") }
     mavenCentral()
