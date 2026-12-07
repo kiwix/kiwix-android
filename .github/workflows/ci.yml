@@ -17,11 +17,70 @@ env:
   JAVA_VERSION: 21
   ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL: 720
   GRADLE_OPTS: "-Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000 -Dorg.gradle.internal.network.retry.max.attempts=2 -Dorg.gradle.internal.network.retry.initial.backOff=2000 -Dorg.gradle.workers.max=2"
+  # A single cache entry shared by the whole workflow, keyed by the files that decide what goes
+  # into the Gradle Home: dependency versions and the Gradle wrapper version. It's deliberately
+  # not keyed by job, matrix leg, branch, or commit, so every job can restore the exact same
+  # entry instead of each keeping its own. Only `warm-gradle-cache` below ever writes it; every
+  # other job just restores it read-only. So the first run after a dependency bump or wrapper
+  # update pays for a real download and saves a new cache entry, and every job after that - same
+  # run, other PRs, main - reuses it until the next such change. If the cache ever needs a hard
+  # reset for a reason this hash won't catch, bump the `v1` prefix below.
+  GRADLE_CACHE_KEY: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
 
 jobs:
 
+  warm-gradle-cache:
+    name: Warm Gradle cache
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      # Validates gradlew/gradle-wrapper.jar against known-good checksums. Run once here rather
+      # than in every job: it's a property of the checked-out wrapper files, not of any build
+      # output, so it can't be affected by what's in the Gradle cache.
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Restore shared Gradle cache
+        id: gradle-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: ${{ env.GRADLE_CACHE_KEY }}
+
+      - name: Set up Android NDK
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27d
+          link-to-sdk: true
+
+      # Only runs on a cache miss (new dependency, version bump, or wrapper change). Builds every
+      # build type/variant across every module, plus androidTest and unit-test compile classpaths,
+      # so this one run resolves every dependency coordinate the rest of the workflow could ask
+      # for. `actions/cache` saves the populated paths above once this job finishes.
+      - name: Populate Gradle cache
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        env:
+          APK_BUILD: "true"
+        run: ./gradlew assemble assembleAndroidTest testDebugUnitTest testCustomexampleDebugUnitTest --build-cache
+
   automated-tests:
     name: Automated tests
+    needs: warm-gradle-cache
     strategy:
       matrix:
         # Android 17 (api-level 37.0, google_apis) temporarily disabled, see #5284.
@@ -49,8 +108,15 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v5
+      - name: Restore shared Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: ${{ env.GRADLE_CACHE_KEY }}
 
       - name: Enable KVM
         run: |
@@ -112,6 +178,7 @@ jobs:
 
   automated-tests-playstore:
     name: Automated tests for PlayStore variant
+    needs: warm-gradle-cache
     strategy:
       matrix:
         api-level: [ 25, 30, 33, 34, 35, 36 ]
@@ -141,8 +208,15 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v5
+      - name: Restore shared Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: ${{ env.GRADLE_CACHE_KEY }}
 
       - name: Enable KVM
         run: |
@@ -161,6 +235,7 @@ jobs:
 
   automated-tests-branded-apps:
     name: Automated tests for Branded app
+    needs: warm-gradle-cache
     strategy:
       matrix:
         # Android 17 (api-level 37.0, google_apis) temporarily disabled, see #5284.
@@ -188,8 +263,15 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v5
+      - name: Restore shared Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: ${{ env.GRADLE_CACHE_KEY }}
 
       - name: Enable KVM
         run: |
@@ -208,6 +290,7 @@ jobs:
 
   automated-tests-on-tablet:
     name: Automated tests on Tablet
+    needs: warm-gradle-cache
     strategy:
       matrix:
         api-level: [ 25, 30, 33, 34, 35, 36 ]
@@ -237,8 +320,15 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v5
+      - name: Restore shared Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: ${{ env.GRADLE_CACHE_KEY }}
 
       - name: Enable KVM
         run: |
@@ -257,6 +347,7 @@ jobs:
 
   code-formatting-job:
     name: Code Formatting
+    needs: warm-gradle-cache
     runs-on: ubuntu-24.04
     continue-on-error: true
 
@@ -271,8 +362,15 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: temurin
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v5
+      - name: Restore shared Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: ${{ env.GRADLE_CACHE_KEY }}
 
       - name: Static Analysis
         run: ./gradlew ktlintCheck
@@ -286,6 +384,7 @@ jobs:
 
   detekt:
     name: Detekt
+    needs: warm-gradle-cache
     runs-on: ubuntu-24.04
     continue-on-error: true
 
@@ -300,8 +399,15 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: temurin
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v5
+      - name: Restore shared Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: ${{ env.GRADLE_CACHE_KEY }}
 
       - name: Static Analysis
         run: ./gradlew detektDebug detektCustomexampleDebug
@@ -314,6 +420,7 @@ jobs:
 
   lint:
     name: Lint
+    needs: warm-gradle-cache
     runs-on: ubuntu-24.04
     continue-on-error: true
     steps:
@@ -329,8 +436,15 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: temurin
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v5
+      - name: Restore shared Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: ${{ env.GRADLE_CACHE_KEY }}
 
       - name: Run Debug Lint
         run: ./gradlew app:lintDebug branded:lintCustomexampleDebug
@@ -344,6 +458,7 @@ jobs:
 
   assemble:
     name: Assemble
+    needs: warm-gradle-cache
     runs-on: ubuntu-24.04
     continue-on-error: true
 
@@ -358,8 +473,15 @@ jobs:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: temurin
 
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v5
+      - name: Restore shared Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: ${{ env.GRADLE_CACHE_KEY }}
 
       - name: Set up Android NDK
         uses: nttld/setup-ndk@v1
