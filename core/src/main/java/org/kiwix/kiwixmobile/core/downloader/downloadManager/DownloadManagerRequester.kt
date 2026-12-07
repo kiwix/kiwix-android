@@ -22,16 +22,20 @@ import com.tonyodev.fetch2.Fetch
 import com.tonyodev.fetch2.NetworkType.ALL
 import com.tonyodev.fetch2.NetworkType.WIFI_ONLY
 import com.tonyodev.fetch2.Request
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.kiwix.kiwixmobile.core.dao.DownloadRoomDao
+import org.kiwix.kiwixmobile.core.data.remote.KiwixService
 import org.kiwix.kiwixmobile.core.di.IoDispatcher
+import org.kiwix.kiwixmobile.core.di.OPDSKiwixService
 import org.kiwix.kiwixmobile.core.downloader.DownloadRequester
 import org.kiwix.kiwixmobile.core.downloader.model.DownloadRequest
 import org.kiwix.kiwixmobile.core.utils.AUTO_RETRY_MAX_ATTEMPTS
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
+import org.kiwix.kiwixmobile.core.utils.files.Log
 import javax.inject.Inject
 
 class DownloadManagerRequester @Inject constructor(
@@ -39,6 +43,7 @@ class DownloadManagerRequester @Inject constructor(
   private val kiwixDataStore: KiwixDataStore,
   private val downloadRoomDao: DownloadRoomDao,
   private val downloadMonitorServiceManager: DownloadMonitorServiceManager,
+  @param:OPDSKiwixService private val kiwixService: KiwixService,
   @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : DownloadRequester {
   override suspend fun enqueue(downloadRequest: DownloadRequest): Long {
@@ -86,14 +91,30 @@ class DownloadManagerRequester @Inject constructor(
     CoroutineScope(ioDispatcher).launch {
       downloadRoomDao.getEntityForDownloadId(downloadId)?.let { staleEntity ->
         staleEntity.url?.let { url ->
+          val resolvedUrl = resolveDownloadUrl(url) ?: return@let
           downloadRoomDao.deleteDownloadByDownloadId(downloadId)
           downloadRoomDao.addIfDoesNotExist(
-            url,
+            resolvedUrl,
             staleEntity.toBook(),
             this@DownloadManagerRequester
           )
         }
       }
+    }
+  }
+
+  @Suppress("TooGenericExceptionCaught")
+  private suspend fun resolveDownloadUrl(url: String): String? {
+    if (!url.endsWith(".meta4", ignoreCase = true)) {
+      return url
+    }
+    return try {
+      kiwixService.getMetaLinks(url)?.relevantUrl?.value?.takeIf(String::isNotBlank)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Log.e("DownloadManagerRequester", "Failed to resolve .meta4 URL", e)
+      null
     }
   }
 
