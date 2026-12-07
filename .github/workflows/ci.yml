@@ -17,15 +17,6 @@ env:
   JAVA_VERSION: 21
   ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL: 720
   GRADLE_OPTS: "-Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000 -Dorg.gradle.internal.network.retry.max.attempts=2 -Dorg.gradle.internal.network.retry.initial.backOff=2000 -Dorg.gradle.workers.max=2"
-  # A single cache entry shared by the whole workflow, keyed by the files that decide what goes
-  # into the Gradle Home: dependency versions and the Gradle wrapper version. It's deliberately
-  # not keyed by job, matrix leg, branch, or commit, so every job can restore the exact same
-  # entry instead of each keeping its own. Only `warm-gradle-cache` below ever writes it; every
-  # other job just restores it read-only. So the first run after a dependency bump or wrapper
-  # update pays for a real download and saves a new cache entry, and every job after that - same
-  # run, other PRs, main - reuses it until the next such change. If the cache ever needs a hard
-  # reset for a reason this hash won't catch, bump the `v1` prefix below.
-  GRADLE_CACHE_KEY: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
 
 jobs:
 
@@ -50,6 +41,14 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
 
+      # A single cache entry shared by the whole workflow, keyed by the files that decide what
+      # goes into the Gradle Home: dependency versions and the Gradle wrapper version. Not keyed
+      # by job, matrix leg, branch, or commit, so every job below restores this exact same entry
+      # instead of each keeping its own. This step is the only one that can write it (the other
+      # jobs use `actions/cache/restore`, which is read-only); every job repeats the identical
+      # `key:` expression below rather than sharing one variable, because `hashFiles` can only be
+      # called at step level, not from the workflow- or job-level `env:` GitHub Actions supports.
+      # If the cache ever needs a hard reset for a reason this hash won't catch, bump `v1`.
       - name: Restore shared Gradle cache
         id: gradle-cache
         uses: actions/cache@v6
@@ -59,7 +58,7 @@ jobs:
             ~/.gradle/notifications
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
-          key: ${{ env.GRADLE_CACHE_KEY }}
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
 
       - name: Set up Android NDK
         if: steps.gradle-cache.outputs.cache-hit != 'true'
@@ -116,7 +115,7 @@ jobs:
             ~/.gradle/notifications
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
-          key: ${{ env.GRADLE_CACHE_KEY }}
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
 
       - name: Enable KVM
         run: |
@@ -216,7 +215,7 @@ jobs:
             ~/.gradle/notifications
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
-          key: ${{ env.GRADLE_CACHE_KEY }}
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
 
       - name: Enable KVM
         run: |
@@ -271,7 +270,7 @@ jobs:
             ~/.gradle/notifications
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
-          key: ${{ env.GRADLE_CACHE_KEY }}
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
 
       - name: Enable KVM
         run: |
@@ -328,7 +327,7 @@ jobs:
             ~/.gradle/notifications
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
-          key: ${{ env.GRADLE_CACHE_KEY }}
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
 
       - name: Enable KVM
         run: |
@@ -370,7 +369,7 @@ jobs:
             ~/.gradle/notifications
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
-          key: ${{ env.GRADLE_CACHE_KEY }}
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
 
       - name: Static Analysis
         run: ./gradlew ktlintCheck
@@ -407,7 +406,7 @@ jobs:
             ~/.gradle/notifications
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
-          key: ${{ env.GRADLE_CACHE_KEY }}
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
 
       - name: Static Analysis
         run: ./gradlew detektDebug detektCustomexampleDebug
@@ -444,7 +443,7 @@ jobs:
             ~/.gradle/notifications
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
-          key: ${{ env.GRADLE_CACHE_KEY }}
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
 
       - name: Run Debug Lint
         run: ./gradlew app:lintDebug branded:lintCustomexampleDebug
@@ -481,7 +480,7 @@ jobs:
             ~/.gradle/notifications
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
-          key: ${{ env.GRADLE_CACHE_KEY }}
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
 
       - name: Set up Android NDK
         uses: nttld/setup-ndk@v1
