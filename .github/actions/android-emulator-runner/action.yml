@@ -63,7 +63,7 @@ runs:
         ram-size: ${{ inputs.ram-size }}
         cores: ${{ inputs.cores }}
         heap-size: ${{ inputs.heap-size }}
-        emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
+        emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
         sdcard-path-or-size: 1024M
         disable-animations: true
         force-avd-creation: false
