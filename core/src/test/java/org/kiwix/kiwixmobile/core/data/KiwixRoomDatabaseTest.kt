@@ -20,8 +20,8 @@ package org.kiwix.kiwixmobile.core.data
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
-import android.database.sqlite.SQLiteException
 import android.os.Build
+import android.util.Log
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.first
@@ -31,7 +31,7 @@ import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.core.IsEqual.equalTo
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -47,6 +47,7 @@ import org.kiwix.sharedFunctions.MainDispatcherRule
 import org.kiwix.sharedFunctions.TestApplication
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
@@ -242,30 +243,112 @@ class KiwixRoomDatabaseTest {
   }
 
   @Test
-  fun `failed downgrade leaves the newer database intact`() {
-    val newerVersion = RoomDowngradeBackupHelper.CURRENT_ROOM_DB_VERSION + 1
-    SQLiteDatabase.openOrCreateDatabase(databaseFile, null).use { newer ->
-      // The older schema requires zimUrl and cannot restore this newer row.
-      newer.execSQL("CREATE TABLE NotesRoomEntity (noteTitle TEXT)")
-      newer.execSQL("INSERT INTO NotesRoomEntity (noteTitle) VALUES ('Original note')")
-      newer.version = newerVersion
+  fun `downgrade completes without crashing when restore encounters a schema mismatch`() =
+    runBlocking {
+      ShadowLog.clear()
+      val newerVersion = RoomDowngradeBackupHelper.CURRENT_ROOM_DB_VERSION + 1
+      SQLiteDatabase.openOrCreateDatabase(databaseFile, null).use { newer ->
+        // The older schema requires zimUrl and cannot restore this newer row.
+        newer.execSQL("CREATE TABLE NotesRoomEntity (noteTitle TEXT)")
+        newer.execSQL("INSERT INTO NotesRoomEntity (noteTitle) VALUES ('Original note')")
+        newer.execSQL(
+          "CREATE TABLE RecentSearchRoomEntity (searchTerm TEXT, zimId TEXT, url TEXT)"
+        )
+        newer.execSQL(
+          "INSERT INTO RecentSearchRoomEntity (searchTerm, zimId, url) " +
+            "VALUES ('saved-search', 'zim-id', 'A/Search')"
+        )
+        newer.version = newerVersion
+      }
+
+      repeat(2) {
+        val database = KiwixRoomDatabase.getInstance(context)
+        try {
+          assertEquals(
+            RoomDowngradeBackupHelper.CURRENT_ROOM_DB_VERSION,
+            database.openHelper.writableDatabase.version
+          )
+          assertEquals(0, database.notesRoomDao().notes().first().size)
+          assertEquals(
+            "saved-search",
+            database.recentSearchRoomDao().search("zim-id").first().single().searchTerm
+          )
+        } finally {
+          database.close()
+          KiwixRoomDatabase.destroyInstance()
+        }
+      }
+
+      assertTrue(
+        ShadowLog.getLogsForTag("RoomDowngrade").any { it.type == Log.WARN }
+      )
+      assertTrue(
+        ShadowLog.getLogsForTag("RoomDowngradeHelper").any { it.type == Log.ERROR }
+      )
     }
 
-    val database = KiwixRoomDatabase.getInstance(context)
-    try {
-      assertThrows(SQLiteException::class.java) { database.openHelper.writableDatabase }
-    } finally {
-      database.close()
-    }
+  @Test
+  fun `downgrade preserves compatible columns when newer schema adds extra columns`() =
+    runBlocking {
+      val newerVersion = RoomDowngradeBackupHelper.CURRENT_ROOM_DB_VERSION + 1
+      SQLiteDatabase.openOrCreateDatabase(databaseFile, null).use { newer ->
+        newer.execSQL(
+          "CREATE TABLE NotesRoomEntity (id INTEGER PRIMARY KEY AUTOINCREMENT, zimId TEXT NOT NULL, " +
+            "zimUrl TEXT NOT NULL, noteTitle TEXT NOT NULL, noteFilePath TEXT NOT NULL, extraCol TEXT)"
+        )
+        newer.execSQL(
+          "INSERT INTO NotesRoomEntity (zimId, zimUrl, noteTitle, noteFilePath, extraCol) " +
+            "VALUES ('zim-1', 'A/Note', 'Note title', '/notes/note.txt', 'future-only')"
+        )
+        newer.execSQL(
+          "CREATE TABLE RecentSearchRoomEntity (id INTEGER PRIMARY KEY AUTOINCREMENT, " +
+            "searchTerm TEXT NOT NULL, zimId TEXT NOT NULL, url TEXT NOT NULL, extraCol TEXT)"
+        )
+        newer.execSQL(
+          "INSERT INTO RecentSearchRoomEntity (searchTerm, zimId, url, extraCol) " +
+            "VALUES ('future-search', 'zim-1', 'A/Search', 'future-only')"
+        )
+        newer.version = newerVersion
+      }
 
-    SQLiteDatabase.openDatabase(databaseFile.path, null, SQLiteDatabase.OPEN_READONLY).use { original ->
-      assertEquals(newerVersion, original.version)
-      original.rawQuery("SELECT noteTitle FROM NotesRoomEntity", null).use { cursor ->
-        cursor.moveToFirst()
-        assertEquals("Original note", cursor.getString(0))
+      val database = KiwixRoomDatabase.getInstance(context)
+      try {
+        assertEquals(
+          RoomDowngradeBackupHelper.CURRENT_ROOM_DB_VERSION,
+          database.openHelper.writableDatabase.version
+        )
+        assertEquals("Note title", database.notesRoomDao().notes().first().single().title)
+        assertEquals(
+          "future-search",
+          database.recentSearchRoomDao().search("zim-1").first().single().searchTerm
+        )
+      } finally {
+        database.close()
       }
     }
-  }
+
+  @Test
+  fun `downgrade completes without crashing when newer database has no tables`() =
+    runBlocking {
+      val newerVersion = RoomDowngradeBackupHelper.CURRENT_ROOM_DB_VERSION + 1
+      SQLiteDatabase.openOrCreateDatabase(databaseFile, null).use { emptyNewer ->
+        emptyNewer.version = newerVersion
+      }
+
+      repeat(2) {
+        val database = KiwixRoomDatabase.getInstance(context)
+        try {
+          assertEquals(
+            RoomDowngradeBackupHelper.CURRENT_ROOM_DB_VERSION,
+            database.openHelper.writableDatabase.version
+          )
+          assertEquals(0, database.notesRoomDao().notes().first().size)
+        } finally {
+          database.close()
+          KiwixRoomDatabase.destroyInstance()
+        }
+      }
+    }
 
   companion object {
     fun getHistoryItem(

@@ -18,11 +18,14 @@
 
 package org.kiwix.kiwixmobile.core.data
 
+import android.util.Log
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 
 internal object DowngradeOpenHelperFactory : SupportSQLiteOpenHelper.Factory {
+  private const val TAG = "RoomDowngrade"
+
   override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper {
     val room = configuration.callback
     val callback = object : SupportSQLiteOpenHelper.Callback(room.version) {
@@ -34,6 +37,10 @@ internal object DowngradeOpenHelperFactory : SupportSQLiteOpenHelper.Factory {
         room.onUpgrade(db, oldVersion, newVersion)
 
       override fun onDowngrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        Log.w(
+          TAG,
+          "Downgrade detected from version $oldVersion to $newVersion. Backing up user data."
+        )
         // SQLiteOpenHelper runs this callback and the version change in one transaction.
         val snapshot = RoomDowngradeBackupHelper.createSnapshot(db)
         room.onDowngrade(db, oldVersion, newVersion)

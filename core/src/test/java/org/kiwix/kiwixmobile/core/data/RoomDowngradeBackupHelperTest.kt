@@ -19,7 +19,10 @@
 package org.kiwix.kiwixmobile.core.data
 
 import android.content.Context
+import android.database.Cursor
+import android.database.sqlite.SQLiteException
 import android.os.Build
+import android.util.Log
 import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
@@ -37,6 +40,7 @@ import org.junit.runner.RunWith
 import org.kiwix.sharedFunctions.TestApplication
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLog
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
@@ -581,5 +585,173 @@ class RoomDowngradeBackupHelperTest {
     )
 
     restoredDb.close()
+  }
+
+  @Test
+  fun `createSnapshot safely handles query error and preserves other tables`() = runBlocking {
+    ShadowLog.clear()
+    val db = createDatabase()
+    try {
+      db.notesRoomDao().saveNote(KiwixRoomDatabaseTest.getNoteListItem(zimUrl = "note-url"))
+      db.recentSearchRoomDao().saveSearch(title = "search", zimId = "zim-id", url = "url")
+
+      val realDb = db.openHelper.readableDatabase
+      val failingNotesDb = object : SupportSQLiteDatabase by realDb {
+        override fun query(query: String): Cursor {
+          if (query.contains("NotesRoomEntity")) {
+            throw SQLiteException("Simulated read error")
+          }
+          return realDb.query(query)
+        }
+      }
+
+      val snapshot = RoomDowngradeBackupHelper.createSnapshot(failingNotesDb)
+
+      assertTrue(snapshot.notes.isEmpty())
+      assertEquals(1, snapshot.recentSearches.size)
+      assertTrue(
+        ShadowLog.getLogsForTag("RoomDowngradeHelper").any {
+          it.type == Log.ERROR && it.msg.contains("NotesRoomEntity")
+        }
+      )
+    } finally {
+      db.close()
+    }
+  }
+
+  @Test
+  fun `createSnapshot safely handles sqlite_master query error and preserves other tables`() =
+    runBlocking {
+      ShadowLog.clear()
+      val db = createDatabase()
+      try {
+        db.notesRoomDao().saveNote(KiwixRoomDatabaseTest.getNoteListItem(zimUrl = "note-url"))
+        db.recentSearchRoomDao().saveSearch(title = "search", zimId = "zim-id", url = "url")
+
+        val realDb = db.openHelper.readableDatabase
+        val failingMasterDb = object : SupportSQLiteDatabase by realDb {
+          override fun query(query: String, bindArgs: Array<out Any?>): Cursor {
+            if (bindArgs.contains("NotesRoomEntity")) {
+              throw SQLiteException("Simulated sqlite_master error")
+            }
+            return realDb.query(query, bindArgs)
+          }
+        }
+
+        val snapshot = RoomDowngradeBackupHelper.createSnapshot(failingMasterDb)
+
+        assertTrue(snapshot.notes.isEmpty())
+        assertEquals(1, snapshot.recentSearches.size)
+        assertTrue(
+          ShadowLog.getLogsForTag("RoomDowngradeHelper").any { it.type == Log.ERROR }
+        )
+      } finally {
+        db.close()
+      }
+    }
+
+  private fun createMixedValidAndInvalidSnapshot() =
+    RoomDowngradeBackupHelper.DatabaseSnapshot(
+      notes = listOf(
+        RoomDowngradeBackupHelper.RowSnapshot(
+          mapOf("zimId" to "1", "zimUrl" to "u", "noteTitle" to "valid", "noteFilePath" to "p")
+        ),
+        RoomDowngradeBackupHelper.RowSnapshot(
+          mapOf("noteTitle" to "Missing required zimUrl and zimId")
+        )
+      ),
+      history = emptyList(),
+      recentSearches = listOf(
+        RoomDowngradeBackupHelper.RowSnapshot(
+          mapOf("searchTerm" to "kiwix", "zimId" to "zim-id", "url" to "url")
+        )
+      )
+    )
+
+  @Test
+  fun `restoreSnapshot safely handles schema mismatch inside active transaction`() = runBlocking {
+    ShadowLog.clear()
+    val db = createDatabase()
+    try {
+      val snapshot = createMixedValidAndInvalidSnapshot()
+
+      val sqliteDb = db.openHelper.writableDatabase
+      sqliteDb.beginTransaction()
+      try {
+        RoomDowngradeBackupHelper.restoreSnapshot(sqliteDb, snapshot)
+        sqliteDb.setTransactionSuccessful()
+      } finally {
+        sqliteDb.endTransaction()
+      }
+
+      assertTrue(db.notesRoomDao().notes().first().isEmpty())
+      assertEquals(1, db.recentSearchRoomDao().search("zim-id").first().size)
+      assertTrue(
+        ShadowLog.getLogsForTag("RoomDowngradeHelper").any { it.type == Log.ERROR }
+      )
+    } finally {
+      db.close()
+    }
+  }
+
+  @Test
+  fun `restoreSnapshot safely handles schema mismatch outside transaction`() = runBlocking {
+    ShadowLog.clear()
+    val db = createDatabase()
+    try {
+      RoomDowngradeBackupHelper.restoreSnapshot(
+        db.openHelper.writableDatabase,
+        createMixedValidAndInvalidSnapshot()
+      )
+
+      assertTrue(db.notesRoomDao().notes().first().isEmpty())
+      assertEquals(1, db.recentSearchRoomDao().search("zim-id").first().size)
+      assertTrue(
+        ShadowLog.getLogsForTag("RoomDowngradeHelper").any { it.type == Log.ERROR }
+      )
+    } finally {
+      db.close()
+    }
+  }
+
+  @Test
+  fun `restoreSnapshot safely handles getExistingColumns error without throwing`() = runBlocking {
+    ShadowLog.clear()
+    val db = createDatabase()
+    try {
+      val realDb = db.openHelper.writableDatabase
+      val failingPragmaDb = object : SupportSQLiteDatabase by realDb {
+        override fun query(query: String): Cursor {
+          if (query.contains("PRAGMA table_info(NotesRoomEntity)")) {
+            throw SQLiteException("Simulated pragma error")
+          }
+          return realDb.query(query)
+        }
+      }
+
+      val snapshot = RoomDowngradeBackupHelper.DatabaseSnapshot(
+        notes = listOf(
+          RoomDowngradeBackupHelper.RowSnapshot(
+            mapOf("zimId" to "1", "zimUrl" to "u", "noteTitle" to "t", "noteFilePath" to "p")
+          )
+        ),
+        history = emptyList(),
+        recentSearches = listOf(
+          RoomDowngradeBackupHelper.RowSnapshot(
+            mapOf("searchTerm" to "kiwix", "zimId" to "zim-id", "url" to "url")
+          )
+        )
+      )
+
+      RoomDowngradeBackupHelper.restoreSnapshot(failingPragmaDb, snapshot)
+
+      assertTrue(db.notesRoomDao().notes().first().isEmpty())
+      assertEquals(1, db.recentSearchRoomDao().search("zim-id").first().size)
+      assertTrue(
+        ShadowLog.getLogsForTag("RoomDowngradeHelper").any { it.type == Log.ERROR }
+      )
+    } finally {
+      db.close()
+    }
   }
 }

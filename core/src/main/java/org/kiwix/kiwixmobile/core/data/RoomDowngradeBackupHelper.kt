@@ -19,12 +19,14 @@
 package org.kiwix.kiwixmobile.core.data
 
 import android.database.Cursor
+import android.util.Log
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 object RoomDowngradeBackupHelper {
   private const val NOTES_TABLE = "NotesRoomEntity"
   private const val HISTORY_TABLE = "HistoryRoomEntity"
   private const val RECENT_SEARCH_TABLE = "RecentSearchRoomEntity"
+  private const val ROOM_DOWNGRADE_HELPER = "RoomDowngradeHelper"
 
   data class RowSnapshot(val values: Map<String, Any?>)
 
@@ -53,14 +55,23 @@ object RoomDowngradeBackupHelper {
     restoreTableRows(db, RECENT_SEARCH_TABLE, snapshot.recentSearches)
   }
 
-  private fun backupTable(db: SupportSQLiteDatabase, tableName: String): List<RowSnapshot> {
+  private fun backupTable(db: SupportSQLiteDatabase, tableName: String): List<RowSnapshot> = try {
     val tableExists = db.query(
       "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
       arrayOf(tableName)
     ).use { it.moveToFirst() }
-    if (!tableExists) return emptyList()
-
-    return db.query("SELECT * FROM $tableName").use(::readAllRows)
+    if (!tableExists) {
+      emptyList()
+    } else {
+      db.query("SELECT * FROM $tableName").use(::readAllRows)
+    }
+  } catch (ignore: Exception) {
+    Log.e(
+      ROOM_DOWNGRADE_HELPER,
+      "Can not make backup of database for table $tableName. original exception = $ignore",
+      ignore
+    )
+    emptyList()
   }
 
   private fun readAllRows(cursor: Cursor): List<RowSnapshot> {
@@ -120,10 +131,18 @@ object RoomDowngradeBackupHelper {
   ): Set<String> {
     val columns = mutableSetOf<String>()
 
-    db.query("PRAGMA table_info($tableName)").use { cursor ->
-      while (cursor.moveToNext()) {
-        columns.add(cursor.getString(cursor.getColumnIndexOrThrow("name")))
+    try {
+      db.query("PRAGMA table_info($tableName)").use { cursor ->
+        while (cursor.moveToNext()) {
+          columns.add(cursor.getString(cursor.getColumnIndexOrThrow("name")))
+        }
       }
+    } catch (ignore: Exception) {
+      Log.e(
+        ROOM_DOWNGRADE_HELPER,
+        "Can not get existing column for table $tableName. original exception = $ignore",
+        ignore
+      )
     }
 
     return columns
@@ -141,37 +160,89 @@ object RoomDowngradeBackupHelper {
 
     val insertableColumns = existingColumns - "id"
 
+    try {
+      if (db.inTransaction()) {
+        // Run inside a savepoint so a failing table restore does not roll back the outer
+        // downgrade transaction and leave the newer database stuck in a launch crash loop.
+        restoreTableWithSavepoint(db, tableName, rows, insertableColumns)
+      } else {
+        restoreTableWithTransaction(db, tableName, rows, insertableColumns)
+      }
+    } catch (ignore: Exception) {
+      Log.e(
+        ROOM_DOWNGRADE_HELPER,
+        "Can not restore backup for table $tableName. original exception = $ignore",
+        ignore
+      )
+    }
+  }
+
+  private fun restoreTableWithSavepoint(
+    db: SupportSQLiteDatabase,
+    tableName: String,
+    rows: List<RowSnapshot>,
+    insertableColumns: Set<String>
+  ) {
+    val savepoint = "restore_$tableName"
+    var succeeded = false
+    db.execSQL("SAVEPOINT $savepoint")
+    try {
+      insertRows(db, tableName, rows, insertableColumns)
+      db.execSQL("RELEASE SAVEPOINT $savepoint")
+      succeeded = true
+    } finally {
+      if (!succeeded) {
+        runCatching { db.execSQL("ROLLBACK TO SAVEPOINT $savepoint") }
+        runCatching { db.execSQL("RELEASE SAVEPOINT $savepoint") }
+      }
+    }
+  }
+
+  private fun restoreTableWithTransaction(
+    db: SupportSQLiteDatabase,
+    tableName: String,
+    rows: List<RowSnapshot>,
+    insertableColumns: Set<String>
+  ) {
     db.beginTransaction()
     try {
-      var cachedSql: String? = null
-      var cachedColumnOrder: List<String>? = null
-
-      for (row in rows) {
-        val filteredRow = row.values.filterKeys { it in insertableColumns }
-        if (filteredRow.isEmpty()) continue
-
-        val columnOrder = filteredRow.keys.sorted()
-
-        if (cachedSql == null || cachedColumnOrder != columnOrder) {
-          val columnList = columnOrder.joinToString(", ")
-          val placeholders = columnOrder.joinToString(", ") { "?" }
-
-          cachedSql =
-            "INSERT OR REPLACE INTO $tableName ($columnList) VALUES ($placeholders)"
-
-          cachedColumnOrder = columnOrder
-        }
-
-        val args = Array(columnOrder.size) { i ->
-          filteredRow[columnOrder[i]]
-        }
-
-        db.execSQL(cachedSql, args)
-      }
-
+      insertRows(db, tableName, rows, insertableColumns)
       db.setTransactionSuccessful()
     } finally {
       db.endTransaction()
+    }
+  }
+
+  private fun insertRows(
+    db: SupportSQLiteDatabase,
+    tableName: String,
+    rows: List<RowSnapshot>,
+    insertableColumns: Set<String>
+  ) {
+    var cachedSql: String? = null
+    var cachedColumnOrder: List<String>? = null
+
+    for (row in rows) {
+      val filteredRow = row.values.filterKeys { it in insertableColumns }
+      if (filteredRow.isEmpty()) continue
+
+      val columnOrder = filteredRow.keys.sorted()
+
+      if (cachedSql == null || cachedColumnOrder != columnOrder) {
+        val columnList = columnOrder.joinToString(", ")
+        val placeholders = columnOrder.joinToString(", ") { "?" }
+
+        cachedSql =
+          "INSERT OR REPLACE INTO $tableName ($columnList) VALUES ($placeholders)"
+
+        cachedColumnOrder = columnOrder
+      }
+
+      val args = Array(columnOrder.size) { i ->
+        filteredRow[columnOrder[i]]
+      }
+
+      db.execSQL(cachedSql, args)
     }
   }
 }
