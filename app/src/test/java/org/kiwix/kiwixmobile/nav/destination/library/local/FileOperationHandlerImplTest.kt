@@ -30,9 +30,10 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.verify
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
@@ -42,13 +43,16 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 import org.junit.jupiter.api.io.TempDir
+import org.kiwix.kiwixmobile.core.utils.HUNDERED
 import org.kiwix.kiwixmobile.core.utils.ZERO
 import org.kiwix.sharedFunctions.MainDispatcherRule
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 
-@OptIn(ExperimentalCoroutinesApi::class)
+private const val LARGE_FILE_SIZE = 2_500_000
+private const val BYTE_RANGE = 256
+
 class FileOperationHandlerImplTest {
   @TempDir
   lateinit var tempDir: File
@@ -148,6 +152,70 @@ class FileOperationHandlerImplTest {
       assertInstanceOf(IOException::class.java, failure)
       assertEquals(listOf(50), progress)
     }
+
+    @Test
+    fun whenKnownLengthSourceSpansMultipleBufferChunks_copiesAllDataWithSingleCompletionReport() =
+      runTest {
+        val content = ByteArray(LARGE_FILE_SIZE) { (it % BYTE_RANGE).toByte() }
+        val sourceFile = File(tempDir, "large_source.zim").apply { writeBytes(content) }
+        val destination = File(tempDir, "large_destination.zim")
+        stubSource(sourceFile)
+        val progress = mutableListOf<Int>()
+
+        fileOperationHandler.copy(sourceUri, destination) { progress.add(it) }
+
+        assertArrayEquals(content, destination.readBytes())
+        assertEquals(progress.distinct().sorted(), progress)
+        assertEquals(1, progress.count { it == HUNDERED })
+        assertEquals(HUNDERED, progress.last())
+      }
+
+    @Test
+    fun whenUnknownLengthSourceSpansMultipleBufferChunks_copiesAllDataAcrossReads() = runTest {
+      val content = ByteArray(LARGE_FILE_SIZE) { (it % BYTE_RANGE).toByte() }
+      val sourceFile = File(tempDir, "large_streamed_source.zim").apply { writeBytes(content) }
+      val destination = File(tempDir, "large_streamed_destination.zim")
+      stubSource(sourceFile, AssetFileDescriptor.UNKNOWN_LENGTH)
+      val progress = mutableListOf<Int>()
+
+      fileOperationHandler.copy(sourceUri, destination) { progress.add(it) }
+
+      assertArrayEquals(content, destination.readBytes())
+      assertEquals(listOf(HUNDERED), progress)
+    }
+
+    @Test
+    fun whenStreamedSourceIsEmpty_throwsIOExceptionAndReportsNoProgress() = runTest {
+      val sourceFile = File(tempDir, "empty_streamed.zim").apply { createNewFile() }
+      val destination = File(tempDir, "empty_streamed_destination.zim")
+      stubSource(sourceFile, AssetFileDescriptor.UNKNOWN_LENGTH)
+      val progress = mutableListOf<Int>()
+
+      val failure = runCatching {
+        fileOperationHandler.copy(sourceUri, destination) { progress.add(it) }
+      }.exceptionOrNull()
+
+      assertInstanceOf(IOException::class.java, failure)
+      assertTrue(progress.isEmpty())
+    }
+
+    @Test
+    fun whenOnProgressThrowsDuringFastPathCopy_stopsBeforeFinishingAndPropagatesException() =
+      runTest {
+        val content = ByteArray(LARGE_FILE_SIZE) { (it % BYTE_RANGE).toByte() }
+        val sourceFile = File(tempDir, "cancel_source.zim").apply { writeBytes(content) }
+        val destination = File(tempDir, "cancel_destination.zim")
+        stubSource(sourceFile)
+
+        val failure = runCatching {
+          fileOperationHandler.copy(sourceUri, destination) {
+            throw CancellationException("Cancelled mid-copy")
+          }
+        }.exceptionOrNull()
+
+        assertInstanceOf(CancellationException::class.java, failure)
+        assertTrue(destination.length() in 1 until content.size.toLong())
+      }
   }
 
   @Nested

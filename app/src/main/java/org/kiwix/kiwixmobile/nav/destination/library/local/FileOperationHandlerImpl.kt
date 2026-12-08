@@ -20,6 +20,7 @@ package org.kiwix.kiwixmobile.nav.destination.library.local
 
 import android.content.ContentResolver
 import android.content.Context
+import android.content.res.AssetFileDescriptor
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.core.net.toUri
@@ -37,6 +38,7 @@ import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.nio.channels.FileChannel
 import javax.inject.Inject
 
 class FileOperationHandlerImpl @Inject constructor(
@@ -55,7 +57,14 @@ class FileOperationHandlerImpl @Inject constructor(
         val fileSize = descriptor.length
         val bytesCopied = descriptor.createInputStream().use { input ->
           destinationFile.outputStream().use { output ->
-            copyStream(input, output, fileSize, onProgress)
+            if (fileSize != AssetFileDescriptor.UNKNOWN_LENGTH) {
+              // Known, seekable length: take the zero-copy NIO fast path used for regular files.
+              copyChannel(input.channel, output.channel, fileSize, onProgress)
+            } else {
+              // Unknown length (e.g. a streamed/piped document provider): fall back to a manual
+              // read loop so an unreliable size report can never be mistaken for a complete copy.
+              copyStream(input, output, fileSize, onProgress)
+            }
           }
         }
         if (bytesCopied == 0L || (fileSize >= 0L && bytesCopied != fileSize)) {
@@ -64,6 +73,34 @@ class FileOperationHandlerImpl @Inject constructor(
       }
       onProgress(HUNDERED)
     }
+  }
+
+  private suspend fun copyChannel(
+    sourceChannel: FileChannel,
+    destinationChannel: FileChannel,
+    fileSize: Long,
+    onProgress: suspend (Int) -> Unit
+  ): Long {
+    var totalBytesTransferred = 0L
+    var lastProgress = ZERO
+    while (totalBytesTransferred < fileSize) {
+      currentCoroutineContext().ensureActive()
+      val bytesTransferred = sourceChannel.transferTo(
+        totalBytesTransferred,
+        COPY_BUFFER_SIZE.toLong(),
+        destinationChannel
+      )
+      if (bytesTransferred <= 0L) break
+      totalBytesTransferred += bytesTransferred
+      if (totalBytesTransferred < fileSize) {
+        val progress = (totalBytesTransferred * HUNDERED / fileSize).toInt()
+        if (progress != lastProgress) {
+          onProgress(progress)
+          lastProgress = progress
+        }
+      }
+    }
+    return totalBytesTransferred
   }
 
   private suspend fun copyStream(
