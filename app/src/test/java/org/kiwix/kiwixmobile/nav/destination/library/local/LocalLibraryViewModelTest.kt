@@ -598,8 +598,6 @@ class LocalLibraryViewModelTest {
       viewModel.sideEffects.test {
         viewModel.onDownloadButtonClick()
         advanceUntilIdle()
-        // The settings screen must be opened from the activity, never from the injected
-        // Application, which would crash with a missing FLAG_ACTIVITY_NEW_TASK. See #5322.
         assertTrue(awaitItem() === NavigateToAppSettings)
         assertFalse(viewModel.uiState.value.permissionDeniedLayoutShowing)
         cancelAndIgnoreRemainingEvents()

@@ -21,6 +21,7 @@ package org.kiwix.kiwixmobile.core.utils.dialog
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
+import android.net.Uri
 import androidx.lifecycle.LifecycleCoroutineScope
 import androidx.lifecycle.lifecycleScope
 import io.mockk.coEvery
@@ -77,6 +78,9 @@ class RateDialogHandlerTest {
     mockkObject(CompatHelper.Companion)
     every { connectivityManager.isNetworkAvailable() } returns true
 
+    mockkStatic(Uri::class)
+    every { Uri.parse(any()) } returns mockk(relaxed = true)
+
     // Set up default behavior for two weeks passed and books available:
     val twoWeeksInMillis = 14 * 24 * 60 * 60 * 1000L
     val installTime = System.currentTimeMillis() - twoWeeksInMillis - 1000L
@@ -104,6 +108,28 @@ class RateDialogHandlerTest {
   @AfterEach
   fun tearDown() {
     unmockkAll()
+  }
+
+  @Test
+  fun `goToRateApp only opens the Play Store listing when it can be launched`() {
+    every { activity.packageName } returns "org.kiwix.kiwixmobile"
+    every { activity.startActivity(any()) } returns Unit
+
+    rateDialogHandler.goToRateApp()
+
+    verify(exactly = 1) { activity.startActivity(any()) }
+  }
+
+  @Test
+  fun `goToRateApp falls back to the web listing when the Play Store cannot be launched`() {
+    every { activity.packageName } returns "org.kiwix.kiwixmobile"
+    every {
+      activity.startActivity(any())
+    } throws SecurityException("Permission Denial") andThen Unit
+
+    rateDialogHandler.goToRateApp()
+
+    verify(exactly = 2) { activity.startActivity(any()) }
   }
 
   @Test

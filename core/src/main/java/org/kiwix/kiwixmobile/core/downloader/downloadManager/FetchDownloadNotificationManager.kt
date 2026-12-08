@@ -29,6 +29,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
+import android.os.SystemClock
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationCompat.Builder
@@ -73,10 +74,20 @@ import org.kiwix.kiwixmobile.core.utils.DOWNLOAD_NOTIFICATION_CHANNEL_ID
 import org.kiwix.kiwixmobile.core.utils.HUNDERED
 import org.kiwix.kiwixmobile.core.utils.ZERO
 import org.kiwix.kiwixmobile.core.zim_manager.Byte
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 
 const val DOWNLOAD_NOTIFICATION_TITLE = "OPEN_ZIM_FILE"
 const val DOWNLOAD_NOTIFICATION_ID = "DOWNLOAD_NOTIFICATION_ID"
+const val MIN_NOTIFICATION_REPOST_INTERVAL_MS = 1_900L
+
+private val NOTIFICATION_REPLACED_OUTSIDE_UPDATE_STATUSES = setOf(
+  Status.PAUSED,
+  Status.CANCELLED,
+  Status.REMOVED,
+  Status.DELETED
+)
 
 class FetchDownloadNotificationManager @Inject constructor(
   @param:ApplicationContext val context: Context,
@@ -85,6 +96,8 @@ class FetchDownloadNotificationManager @Inject constructor(
 ) : DefaultFetchNotificationManager(context) {
   private val notificationBuilderLock = Any()
   private val pausedDownloadTitles = mutableMapOf<Int, String>()
+  private val lastPostedDownloadNotifications = ConcurrentHashMap<Int, Pair<Status, Long>>()
+  private val lastPostedSummaryState = AtomicReference(emptyList<String>() to 0L)
 
   private val downloadNotificationManager: NotificationManager by lazy {
     context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -133,8 +146,6 @@ class FetchDownloadNotificationManager @Inject constructor(
       downloadNotificationManager.cancel(DOWNLOAD_SERVICE_NOTIFICATION_ID)
       return false
     }
-    val style = NotificationCompat.InboxStyle()
-    titles.values.forEach(style::addLine)
     val summaryTitle = if (downloadNotifications.any { it.isDownloading || it.isQueued }) {
       context.resources.getCountString(
         R.string.downloading_files_count_singular,
@@ -144,6 +155,18 @@ class FetchDownloadNotificationManager @Inject constructor(
     } else {
       context.getString(R.string.paused_state)
     }
+    return isSummaryDueForRepost(listOf(summaryTitle) + titles.values) &&
+      postGroupSummary(groupId, notificationBuilder, summaryTitle, titles.values)
+  }
+
+  private fun postGroupSummary(
+    groupId: Int,
+    notificationBuilder: NotificationCompat.Builder,
+    summaryTitle: String,
+    titles: Collection<String>
+  ): Boolean {
+    val style = NotificationCompat.InboxStyle()
+    titles.forEach(style::addLine)
     notificationBuilder
       .setSmallIcon(android.R.drawable.stat_sys_download)
       .setContentTitle(summaryTitle)
@@ -173,11 +196,44 @@ class FetchDownloadNotificationManager @Inject constructor(
         pausedDownloadTitles.remove(download.id)
       }
     }
+    if (download.status in NOTIFICATION_REPLACED_OUTSIDE_UPDATE_STATUSES) {
+      lastPostedDownloadNotifications.remove(download.id)
+    }
     return super.postDownloadUpdate(download)
   }
 
-  override fun shouldUpdateNotification(downloadNotification: DownloadNotification): Boolean =
-    !downloadNotification.isCompleted && super.shouldUpdateNotification(downloadNotification)
+  override fun shouldUpdateNotification(downloadNotification: DownloadNotification): Boolean {
+    if (downloadNotification.isCompleted ||
+      !super.shouldUpdateNotification(downloadNotification)
+    ) {
+      lastPostedDownloadNotifications.remove(downloadNotification.notificationId)
+      return false
+    }
+    return isDueForRepost(downloadNotification)
+  }
+
+  private fun isDueForRepost(downloadNotification: DownloadNotification): Boolean {
+    val now = SystemClock.elapsedRealtime()
+    val lastPosted = lastPostedDownloadNotifications[downloadNotification.notificationId]
+    val isRecentDuplicate = lastPosted?.first == downloadNotification.status &&
+      now - lastPosted.second < MIN_NOTIFICATION_REPOST_INTERVAL_MS
+    if (!isRecentDuplicate) {
+      lastPostedDownloadNotifications[downloadNotification.notificationId] =
+        downloadNotification.status to now
+    }
+    return !isRecentDuplicate
+  }
+
+  private fun isSummaryDueForRepost(summaryLines: List<String>): Boolean {
+    val now = SystemClock.elapsedRealtime()
+    val (lastLines, lastPostedAt) = lastPostedSummaryState.get()
+    val isRecentDuplicate = summaryLines == lastLines &&
+      now - lastPostedAt < MIN_NOTIFICATION_REPOST_INTERVAL_MS
+    if (!isRecentDuplicate) {
+      lastPostedSummaryState.set(summaryLines to now)
+    }
+    return !isRecentDuplicate
+  }
 
   override fun getSubtitleText(
     context: Context,
@@ -264,9 +320,10 @@ class FetchDownloadNotificationManager @Inject constructor(
         if (downloadNotification.progress < ZERO) ZERO else downloadNotification.progress
       notificationBuilder.setProgress(maxProgress, progress, progressIndeterminate)
     }
+    notificationBuilder.setTimeoutAfter(DEFAULT_NOTIFICATION_TIMEOUT_AFTER_RESET)
     when {
       downloadNotification.isDownloading ->
-        notificationBuilder.setTimeoutAfter(getNotificationTimeOutMillis())
+        notificationBuilder
           .addAction(
             drawable.fetch_notification_pause,
             context.getString(R.string.notification_pause_button_text),
@@ -279,7 +336,7 @@ class FetchDownloadNotificationManager @Inject constructor(
           )
 
       downloadNotification.isPaused ->
-        notificationBuilder.setTimeoutAfter(DEFAULT_NOTIFICATION_TIMEOUT_AFTER_RESET)
+        notificationBuilder
           .addAction(
             drawable.fetch_notification_resume,
             context.getString(R.string.notification_resume_button_text),
@@ -292,14 +349,14 @@ class FetchDownloadNotificationManager @Inject constructor(
           )
 
       downloadNotification.isQueued ->
-        notificationBuilder.setTimeoutAfter(DEFAULT_NOTIFICATION_TIMEOUT_AFTER_RESET)
+        notificationBuilder
           .addAction(
             drawable.fetch_notification_cancel,
             context.getString(R.string.cancel),
             getActionPendingIntent(downloadNotification, DownloadNotification.ActionType.DELETE)
           )
 
-      else -> notificationBuilder.setTimeoutAfter(DEFAULT_NOTIFICATION_TIMEOUT_AFTER_RESET)
+      else -> Unit
     }
     notificationCustomisation(downloadNotification, notificationBuilder, context)
   }

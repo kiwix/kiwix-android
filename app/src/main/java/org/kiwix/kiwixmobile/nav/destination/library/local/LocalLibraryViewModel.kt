@@ -633,9 +633,6 @@ class LocalLibraryViewModel @Inject constructor(
   fun onDownloadButtonClick() {
     if (uiState.value.permissionDeniedLayoutShowing) {
       updateState { it.copy(permissionDeniedLayoutShowing = false) }
-      // Routed through a side effect so the settings screen is launched from the activity.
-      // `context` here is the Application, and startActivity() on it crashes without
-      // FLAG_ACTIVITY_NEW_TASK. See #5322.
       sendAction(RequestNavigateToAppSettings)
     } else {
       sendAction(UserClickedDownloadBooksButton)
