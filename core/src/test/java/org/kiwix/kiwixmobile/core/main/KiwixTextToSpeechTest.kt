@@ -320,7 +320,17 @@ class KiwixTextToSpeechTest {
     kiwixTts.readAloud(setupReadAloudForSuccess()) {
     }
     verify {
-      webView.loadUrl(match { it.contains("body = document.getElementsByTagName") })
+      webView.loadUrl(
+        match {
+          it.startsWith("javascript:") &&
+            // Falls back to the page body for regular articles.
+            it.contains("var roots = [document.body];") &&
+            // Reads the displayed EPUB document when a foliate-js viewer is present (#5319).
+            it.contains("document.querySelector('foliate-view')") &&
+            it.contains("renderer.getContents()") &&
+            it.contains("tts.speakAloud(text);")
+        }
+      )
     }
   }
 
