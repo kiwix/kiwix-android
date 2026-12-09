@@ -131,7 +131,7 @@ class DownloadRobot : BaseRobot() {
           hasTabs || hasDividers || hasBooks
         }
         if (onAllNodesWithTag(LANGUAGE_TABS_ROW_TESTING_TAG).fetchSemanticsNodes().isNotEmpty()) {
-          val targetLanguage = language.substringAfter(":").trim().uppercase()
+          val targetLanguage = language.substringAfter(":").trim()
           onNodeWithTag("$LANGUAGE_TAB_TESTING_TAG_PREFIX$targetLanguage")
             .assertExists()
         } else if (onAllNodesWithTag(ONLINE_DIVIDER_ITEM_TEXT_TESTING_TAG).fetchSemanticsNodes().isNotEmpty()) {
