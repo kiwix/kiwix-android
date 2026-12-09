@@ -669,50 +669,56 @@ class RoomDowngradeBackupHelperTest {
     )
 
   @Test
-  fun `restoreSnapshot safely handles schema mismatch inside active transaction`() = runBlocking {
-    ShadowLog.clear()
-    val db = createDatabase()
-    try {
-      val snapshot = createMixedValidAndInvalidSnapshot()
-
-      val sqliteDb = db.openHelper.writableDatabase
-      sqliteDb.beginTransaction()
+  fun `restoreSnapshot preserves valid rows despite schema mismatch inside active transaction`() =
+    runBlocking {
+      ShadowLog.clear()
+      val db = createDatabase()
       try {
-        RoomDowngradeBackupHelper.restoreSnapshot(sqliteDb, snapshot)
-        sqliteDb.setTransactionSuccessful()
-      } finally {
-        sqliteDb.endTransaction()
-      }
+        val snapshot = createMixedValidAndInvalidSnapshot()
 
-      assertTrue(db.notesRoomDao().notes().first().isEmpty())
-      assertEquals(1, db.recentSearchRoomDao().search("zim-id").first().size)
-      assertTrue(
-        ShadowLog.getLogsForTag("RoomDowngradeHelper").any { it.type == Log.ERROR }
-      )
-    } finally {
-      db.close()
+        val sqliteDb = db.openHelper.writableDatabase
+        sqliteDb.beginTransaction()
+        try {
+          RoomDowngradeBackupHelper.restoreSnapshot(sqliteDb, snapshot)
+          sqliteDb.setTransactionSuccessful()
+        } finally {
+          sqliteDb.endTransaction()
+        }
+
+        val notes = db.notesRoomDao().notes().first()
+        assertEquals(1, notes.size)
+        assertEquals("valid", notes.first().title)
+        assertEquals(1, db.recentSearchRoomDao().search("zim-id").first().size)
+        assertTrue(
+          ShadowLog.getLogsForTag("RoomDowngradeHelper").any { it.type == Log.ERROR }
+        )
+      } finally {
+        db.close()
+      }
     }
-  }
 
   @Test
-  fun `restoreSnapshot safely handles schema mismatch outside transaction`() = runBlocking {
-    ShadowLog.clear()
-    val db = createDatabase()
-    try {
-      RoomDowngradeBackupHelper.restoreSnapshot(
-        db.openHelper.writableDatabase,
-        createMixedValidAndInvalidSnapshot()
-      )
+  fun `restoreSnapshot preserves valid rows despite schema mismatch outside transaction`() =
+    runBlocking {
+      ShadowLog.clear()
+      val db = createDatabase()
+      try {
+        RoomDowngradeBackupHelper.restoreSnapshot(
+          db.openHelper.writableDatabase,
+          createMixedValidAndInvalidSnapshot()
+        )
 
-      assertTrue(db.notesRoomDao().notes().first().isEmpty())
-      assertEquals(1, db.recentSearchRoomDao().search("zim-id").first().size)
-      assertTrue(
-        ShadowLog.getLogsForTag("RoomDowngradeHelper").any { it.type == Log.ERROR }
-      )
-    } finally {
-      db.close()
+        val notes = db.notesRoomDao().notes().first()
+        assertEquals(1, notes.size)
+        assertEquals("valid", notes.first().title)
+        assertEquals(1, db.recentSearchRoomDao().search("zim-id").first().size)
+        assertTrue(
+          ShadowLog.getLogsForTag("RoomDowngradeHelper").any { it.type == Log.ERROR }
+        )
+      } finally {
+        db.close()
+      }
     }
-  }
 
   @Test
   fun `restoreSnapshot safely handles getExistingColumns error without throwing`() = runBlocking {

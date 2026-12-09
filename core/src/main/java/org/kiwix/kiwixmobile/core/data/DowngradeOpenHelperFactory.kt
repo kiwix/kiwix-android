@@ -18,10 +18,10 @@
 
 package org.kiwix.kiwixmobile.core.data
 
-import android.util.Log
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import org.kiwix.kiwixmobile.core.utils.files.Log
 
 internal object DowngradeOpenHelperFactory : SupportSQLiteOpenHelper.Factory {
   private const val TAG = "RoomDowngrade"

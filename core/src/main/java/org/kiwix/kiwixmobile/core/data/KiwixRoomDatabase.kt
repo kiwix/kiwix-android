@@ -72,6 +72,7 @@ abstract class KiwixRoomDatabase : RoomDatabase() {
   abstract fun webViewHistoryRoomDao(): WebViewHistoryRoomDao
 
   companion object {
+    @Volatile
     private var db: KiwixRoomDatabase? = null
     fun getInstance(context: Context): KiwixRoomDatabase =
       db ?: synchronized(KiwixRoomDatabase::class) {

@@ -19,8 +19,8 @@
 package org.kiwix.kiwixmobile.core.data
 
 import android.database.Cursor
-import android.util.Log
 import androidx.sqlite.db.SupportSQLiteDatabase
+import org.kiwix.kiwixmobile.core.utils.files.Log
 
 object RoomDowngradeBackupHelper {
   private const val NOTES_TABLE = "NotesRoomEntity"
@@ -160,57 +160,7 @@ object RoomDowngradeBackupHelper {
 
     val insertableColumns = existingColumns - "id"
 
-    try {
-      if (db.inTransaction()) {
-        // Run inside a savepoint so a failing table restore does not roll back the outer
-        // downgrade transaction and leave the newer database stuck in a launch crash loop.
-        restoreTableWithSavepoint(db, tableName, rows, insertableColumns)
-      } else {
-        restoreTableWithTransaction(db, tableName, rows, insertableColumns)
-      }
-    } catch (ignore: Exception) {
-      Log.e(
-        ROOM_DOWNGRADE_HELPER,
-        "Can not restore backup for table $tableName. original exception = $ignore",
-        ignore
-      )
-    }
-  }
-
-  private fun restoreTableWithSavepoint(
-    db: SupportSQLiteDatabase,
-    tableName: String,
-    rows: List<RowSnapshot>,
-    insertableColumns: Set<String>
-  ) {
-    val savepoint = "restore_$tableName"
-    var succeeded = false
-    db.execSQL("SAVEPOINT $savepoint")
-    try {
-      insertRows(db, tableName, rows, insertableColumns)
-      db.execSQL("RELEASE SAVEPOINT $savepoint")
-      succeeded = true
-    } finally {
-      if (!succeeded) {
-        runCatching { db.execSQL("ROLLBACK TO SAVEPOINT $savepoint") }
-        runCatching { db.execSQL("RELEASE SAVEPOINT $savepoint") }
-      }
-    }
-  }
-
-  private fun restoreTableWithTransaction(
-    db: SupportSQLiteDatabase,
-    tableName: String,
-    rows: List<RowSnapshot>,
-    insertableColumns: Set<String>
-  ) {
-    db.beginTransaction()
-    try {
-      insertRows(db, tableName, rows, insertableColumns)
-      db.setTransactionSuccessful()
-    } finally {
-      db.endTransaction()
-    }
+    insertRows(db, tableName, rows, insertableColumns)
   }
 
   private fun insertRows(
@@ -242,7 +192,15 @@ object RoomDowngradeBackupHelper {
         filteredRow[columnOrder[i]]
       }
 
-      db.execSQL(cachedSql, args)
+      try {
+        db.execSQL(cachedSql, args)
+      } catch (ignore: Exception) {
+        Log.e(
+          ROOM_DOWNGRADE_HELPER,
+          "Can not restore row for table $tableName. original exception = $ignore",
+          ignore
+        )
+      }
     }
   }
 }
