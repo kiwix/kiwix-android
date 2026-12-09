@@ -123,7 +123,17 @@ class KiwixTextToSpeechTest {
   fun `readSelection loads javascript URL on webView`() {
     kiwixTts.readSelection(webView)
     verify {
-      webView.loadUrl("javascript:tts.speakAloud(window.getSelection().toString());")
+      webView.loadUrl(
+        match {
+          it.startsWith("javascript:") &&
+            // Uses the page selection for regular articles.
+            it.contains("var text = window.getSelection().toString();") &&
+            // Falls back to the selection in the displayed EPUB document (#5319).
+            it.contains("document.querySelector('foliate-view')") &&
+            it.contains("content.doc.getSelection()") &&
+            it.contains("tts.speakAloud(text);")
+        }
+      )
     }
   }
 

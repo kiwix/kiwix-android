@@ -232,10 +232,32 @@ class KiwixTextToSpeech internal constructor(
 
   /**
    * Reads the currently selected text in the WebView.
+   *
+   * In EPUB viewers based on foliate-js, the book is rendered in an iframe inside a closed
+   * shadow root, so a selection in the book is not visible to `window.getSelection()`.
+   * In that case the selection is read from the documents the viewer is displaying.
    */
   fun readSelection(webView: WebView) {
     initWebView(webView)
-    webView.loadUrl("javascript:tts.speakAloud(window.getSelection().toString());")
+    webView.loadUrl(
+      """
+      javascript:
+      (function() {
+        var text = window.getSelection().toString();
+        var epubView = document.querySelector('foliate-view');
+        if (!text && epubView && epubView.renderer && typeof epubView.renderer.getContents === 'function') {
+          text = epubView.renderer.getContents()
+            .map(function(content) {
+              var selection = content.doc && content.doc.getSelection();
+              return selection ? selection.toString() : '';
+            })
+            .filter(Boolean)
+            .join('\n');
+        }
+        tts.speakAloud(text);
+      })();
+      """.trimIndent()
+    )
   }
 
   /**
