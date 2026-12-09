@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
 import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.extensions.isFileExist
+import org.kiwix.kiwixmobile.core.extensions.startActivityWithContext
 import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.reader.ZimReaderContainer
 import org.kiwix.kiwixmobile.core.utils.files.FileUtils
@@ -147,11 +148,6 @@ class UnsupportedMimeTypeHandler @Inject constructor(
       flags = Intent.FLAG_ACTIVITY_NO_HISTORY
       addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-
-    if (intent.resolveActivity(requireActivity().packageManager) != null) {
-      requireActivity().startActivity(intent)
-    } else {
-      requireActivity().toast(R.string.no_reader_application_installed)
-    }
+    requireActivity().startActivityWithContext(intent, R.string.no_reader_application_installed)
   }
 }

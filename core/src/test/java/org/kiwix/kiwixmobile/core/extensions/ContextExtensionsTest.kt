@@ -19,6 +19,9 @@
 package org.kiwix.kiwixmobile.core.extensions
 
 import android.app.Application
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -30,12 +33,14 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.kiwix.kiwixmobile.core.R
 import org.kiwix.sharedFunctions.TestApplication
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 @Config(
@@ -48,6 +53,27 @@ class ContextExtensionsTest {
   private lateinit var activity: ComponentActivity
   private val application: Application by lazy { ApplicationProvider.getApplicationContext() }
 
+  /**
+   * Delegates everything to [base] but refuses to launch the intents matching [failFor], the way
+   * the activity manager refuses a launch when the target activity is not exported.
+   */
+  private class RefusingContext(
+    base: Context,
+    private val error: RuntimeException,
+    private val failFor: (Intent) -> Boolean = { true }
+  ) : ContextWrapper(base) {
+    override fun startActivity(intent: Intent) {
+      if (failFor(intent)) throw error
+      super.startActivity(intent)
+    }
+  }
+
+  private fun notExported() =
+    SecurityException(
+      "Permission Denial: starting Intent { act=android.intent.action.VIEW } " +
+        "not exported from uid 10126"
+    )
+
   @Before
   fun setUp() {
     activityController = Robolectric.buildActivity(ComponentActivity::class.java)
@@ -56,6 +82,7 @@ class ContextExtensionsTest {
 
   @After
   fun tearDown() {
+    ShadowToast.reset()
     activityController.pause().stop().destroy()
   }
 
@@ -99,5 +126,81 @@ class ContextExtensionsTest {
     assertThat(ContextThemeWrapper(ContextThemeWrapper(activity, 0), 0).findActivity())
       .isEqualTo(activity)
     assertThat(application.findActivity()).isNull()
+  }
+
+  @Test
+  fun `startActivityWithContext starts the activity and reports success`() {
+    assertThat(activity.startActivityWithContext(Intent(Intent.ACTION_VIEW))).isTrue
+
+    assertThat(shadowOf(activity).nextStartedActivity).isNotNull
+  }
+
+  @Test
+  fun `startActivityWithContext reports failure when the target activity is not exported`() {
+    val context = RefusingContext(activity, notExported())
+
+    assertThat(context.startActivityWithContext(Intent(Intent.ACTION_VIEW))).isFalse
+
+    assertThat(shadowOf(activity).nextStartedActivity).isNull()
+  }
+
+  @Test
+  fun `startActivityWithContext reports failure when nothing can handle the intent`() {
+    val context = RefusingContext(activity, ActivityNotFoundException())
+
+    assertThat(context.startActivityWithContext(Intent(Intent.ACTION_VIEW))).isFalse
+  }
+
+  @Test
+  fun `startActivityWithContext shows the given message when the launch is refused`() {
+    val context = RefusingContext(activity, notExported())
+
+    context.startActivityWithContext(
+      Intent(Intent.ACTION_VIEW),
+      R.string.no_reader_application_installed
+    )
+
+    assertThat(ShadowToast.getTextOfLatestToast())
+      .isEqualTo(activity.getString(R.string.no_reader_application_installed))
+  }
+
+  @Test
+  fun `startActivityWithContext shows nothing when no message is given`() {
+    val context = RefusingContext(activity, notExported())
+
+    context.startActivityWithContext(Intent(Intent.ACTION_VIEW))
+
+    assertThat(ShadowToast.shownToastCount()).isZero
+  }
+
+  @Test
+  fun `startActivityWithContext shows nothing when the launch succeeds`() {
+    activity.startActivityWithContext(
+      Intent(Intent.ACTION_VIEW),
+      R.string.no_reader_application_installed
+    )
+
+    assertThat(ShadowToast.shownToastCount()).isZero
+  }
+
+  @Test
+  fun `navigateToSettings falls back to the all files access list when the app screen is missing`() {
+    val context = RefusingContext(activity, ActivityNotFoundException()) {
+      it.action == Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION
+    }
+
+    context.navigateToSettings()
+
+    assertThat(shadowOf(activity).nextStartedActivity.action)
+      .isEqualTo(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+  }
+
+  @Test
+  fun `navigateToAppSettings does not crash when the settings screen refuses the launch`() {
+    val context = RefusingContext(activity, notExported())
+
+    context.navigateToAppSettings()
+
+    assertThat(shadowOf(activity).nextStartedActivity).isNull()
   }
 }

@@ -206,4 +206,47 @@ class DeleteFilesUseCaseTest {
 
     assertFalse(result)
   }
+
+  @Test
+  fun invoke_whenFirstBookFails_stillDeletesRemainingBooksAndReturnsFalse() = runTest {
+    coEvery {
+      FileUtils.deleteZimFile(file2.path, testDispatcher)
+    } just Runs
+    coEvery {
+      file2.isFileExist(testDispatcher)
+    } returns true
+
+    val failingBook =
+      BookOnDisk(
+        book = LibkiwixBook(_id = "book-id-2"),
+        zimReaderSource = ZimReaderSource(file2)
+      )
+
+    every {
+      zimReaderContainer.zimReaderSource
+    } returns book.zimReaderSource
+
+    val result =
+      deleteFilesUseCase(
+        listOf(failingBook, book)
+      )
+
+    assertFalse(result)
+
+    coVerify(exactly = 1) {
+      FileUtils.deleteZimFile(file2.path, testDispatcher)
+    }
+    coVerify(exactly = 0) {
+      libkiwixBookOnDisk.delete(failingBook.book.id)
+    }
+    coVerify(exactly = 1) {
+      FileUtils.deleteZimFile(file1.path, testDispatcher)
+    }
+    coVerify(exactly = 1) {
+      libkiwixBookOnDisk.delete(book.book.id)
+    }
+    coVerify(exactly = 1) {
+      zimReaderContainer.setZimReaderSource(null)
+    }
+  }
 }

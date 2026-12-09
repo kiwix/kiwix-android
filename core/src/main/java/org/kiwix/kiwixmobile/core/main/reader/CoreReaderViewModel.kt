@@ -1726,9 +1726,6 @@ abstract class CoreReaderViewModel(
         context.getString(string.request_storage),
         context.getString(string.menu_settings),
         snackbarDuration = SnackbarDuration.Long,
-        // Emitted as an effect so the activity launches the settings screen. `context` here is
-        // the Application, and startActivity() on it crashes without FLAG_ACTIVITY_NEW_TASK.
-        // See #5322.
         actionClick = { emitEffect(ReaderEffect.NavigateToAppSettings) }
       )
     )
