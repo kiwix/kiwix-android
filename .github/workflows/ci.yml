@@ -77,6 +77,10 @@ jobs:
           APK_BUILD: "true"
         run: ./gradlew assemble assembleAndroidTest testDebugUnitTest testCustomexampleDebugUnitTest --build-cache
 
+      - name: Stop Gradle daemon
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        run: ./gradlew --stop
+
   automated-tests:
     name: Automated tests
     needs: warm-gradle-cache
