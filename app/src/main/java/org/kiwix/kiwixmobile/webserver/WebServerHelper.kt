@@ -17,10 +17,12 @@
  */
 package org.kiwix.kiwixmobile.webserver
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.MainCoroutineDispatcher
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -40,7 +42,7 @@ import org.kiwix.kiwixmobile.core.utils.files.Log
 import org.kiwix.kiwixmobile.webserver.wifi_hotspot.IpAddressCallbacks
 import org.kiwix.kiwixmobile.webserver.wifi_hotspot.ServerStatus
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * WebServerHelper class is used to set up the suitable environment i.e. getting the
@@ -118,8 +120,8 @@ class WebServerHelper @Inject constructor(
   /**
    * Starts polling for a valid IP address using a [Flow].
    * - Polls every [FINDING_IP_ADDRESS_RETRY_TIME] milliseconds.
-   * - If a valid IP is found, invokes [IpAddressCallbacks.onIpAddressInvalid].
-   * - If no valid IP is found within [FINDING_IP_ADDRESS_TIMEOUT] seconds,
+   * - If a valid IP is found, invokes [IpAddressCallbacks.onIpAddressValid].
+   * - If no valid IP is found within [FINDING_IP_ADDRESS_TIMEOUT] milliseconds,
    * invokes [IpAddressCallbacks.onIpAddressInvalid].
    * - Automatically cancels if [serviceScope] is cancelled (e.g. lifecycle aware).
    */
@@ -127,9 +129,12 @@ class WebServerHelper @Inject constructor(
   fun pollForValidIpAddress(serviceScope: CoroutineScope) {
     serviceScope.launch(mainDispatcher) {
       ipPollingFlow()
-        .timeout(FINDING_IP_ADDRESS_TIMEOUT.seconds)
-        .catch {
-          Log.d(TAG, "Unable to turn on server", it)
+        .timeout(FINDING_IP_ADDRESS_TIMEOUT.milliseconds)
+        .catch { cause ->
+          if (cause is CancellationException && cause !is TimeoutCancellationException) {
+            throw cause
+          }
+          Log.d(TAG, "Unable to turn on server", cause)
           ipAddressCallbacks.onIpAddressInvalid()
         }.collect {
           ipAddressCallbacks.onIpAddressValid()
@@ -139,8 +144,8 @@ class WebServerHelper @Inject constructor(
   }
 
   /**
-   * Creates a [Flow] that emits the current IP address every [FINDING_IP_ADDRESS_RETRY_TIME] milliseconds.
-   * - If the returned IP is not [INVALID_IP], the flow completes.
+   * Creates a [Flow] that polls for a valid IP address every [FINDING_IP_ADDRESS_RETRY_TIME] milliseconds.
+   * - Emits and completes once an IP other than [INVALID_IP] is returned.
    */
   @Suppress("TooGenericExceptionCaught")
   private fun ipPollingFlow(): Flow<String?> = flow {
@@ -150,13 +155,16 @@ class WebServerHelper @Inject constructor(
       delay(FINDING_IP_ADDRESS_RETRY_TIME)
       val ip = try {
         getIp()
+      } catch (e: CancellationException) {
+        throw e
       } catch (e: Exception) {
         Log.e(TAG, "Error getting IP address", e)
         INVALID_IP
       }
-      emit(ip)
-
-      if (ip != INVALID_IP) break
+      if (ip != INVALID_IP) {
+        emit(ip)
+        break
+      }
     }
   }.flowOn(ioDispatcher)
 
