@@ -22,7 +22,7 @@
   <string name="menu_wifi_hotspot">Hotspot</string>
   <string name="save_media">Medium späicheren</string>
   <string name="save_media_error">Et ass e Feeler geschitt wéi probéiert gouf d’Medium ze späicheren!</string>
-  <string name="invalid_media_source">Déi ausgewielte Medie goufen net fonnt.</string>
+  <string name="invalid_media_source">Déi ausgewielt Medie goufen net fonnt.</string>
   <string name="save_media_saved">Medien ënner %s gespäichert</string>
   <string name="search_label">Sichen</string>
   <string name="more_options">Méi Optiounen</string>
@@ -33,6 +33,7 @@
   <string name="hotspot_running">Hotspot aktiv</string>
   <string name="server_failed_message">De Server konnt net gestart ginn. Wgl. aktivéiert Ären Hotspot</string>
   <string name="server_failed_toast_message">De Server konnt net gestart ginn.</string>
+  <string name="no_app_found_to_share_server_address">Keng App fonnt, fir d\'Server-Adress ze deelen</string>
   <string name="server_started_successfully_toast_message">De Server gouf erfollegräich gestart.</string>
   <string name="server_stopped_successfully_toast_message">De Server gouf erfollegräich gestoppt.</string>
   <string name="hotspot_turned_on">Hotspot aktivéiert</string>
@@ -89,7 +90,7 @@
   <string name="selected_file_cab_app_chooser_title">ZIM-Fichier deele mat:</string>
   <string name="delete">Läschen</string>
   <string name="cancel">Ofbriechen</string>
-  <string name="got_it">Verstan</string>
+  <string name="got_it">Verstanen</string>
   <string name="did_you_know">Wousst Dir?</string>
   <string name="undo">Réckgängeg maachen</string>
   <string name="tab_closed">Tab zougemaach</string>

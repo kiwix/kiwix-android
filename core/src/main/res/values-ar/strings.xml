@@ -56,6 +56,7 @@
   <string name="no_books_selected_toast_message">اختر الكتب أولاً</string>
   <string name="server_failed_message">لا يمكن بدء الخادم. يرجى تشغيل نقطة الإتصال اللاسلكي الخاصة بك</string>
   <string name="server_failed_toast_message">لم يتمكن من تشغيل الخادم.</string>
+  <string name="no_app_found_to_share_server_address">لم يتم العثور على تطبيق لمشاركة عنوان الخادم</string>
   <string name="server_started_successfully_toast_message">بدأ الخادم بنجاح.</string>
   <string name="server_stopped_successfully_toast_message">توقف الخادم بنجاح.</string>
   <string name="server_stopped_all_books_deleted_toast_message">تم إيقاف الخادم: تم حذف جميع الكتب المستضافة.</string>
@@ -76,6 +77,8 @@
   <string name="error_ip_address_not_found">لم أتمكن من العثور على عنوان IP.</string>
   <string name="server_started_message">أدخل عنوان IP هذا في متصفحك للوصول إلى الخادم %s</string>
   <string name="qr_code">رمز QR المقدَم</string>
+  <string name="permission_rationale_access_local_network">يلزم الحصول على إذن الوصول إلى الأجهزة القريبة لاستضافة الكتب على الخادم.</string>
+  <string name="permission_refused_access_local_network">لا يمكن استضافة الكتب على الخادم بدون إذن من الخادم المجاور</string>
   <string name="share_host_address">مشاركة URL عبر تطبيقات أخرى</string>
   <string name="error_file_not_found">خطأ: تعذر العثور على الملف زيم (ZIM) المحدد %s</string>
   <string name="unable_to_read_zim_file">غير قادر على قراءة هذا الملف ZIM!</string>

@@ -4,12 +4,13 @@
 * Ahmed-Najib-Biabani-Ibrahimkhel
 * Amjad Khan
 * MohitMali
+* O.sediqi93
 * شاه زمان پټان
 -->
 <resources>
   <string name="menu_help">لارښود</string>
   <string name="menu_home">کور</string>
-  <string name="menu_settings">غوره‌توبونه</string>
+  <string name="menu_settings">تنځیمات</string>
   <string name="menu_search_in_text">په مخ کې موندل</string>
   <string name="bookmarks">کتاب‌‌نښې</string>
   <string name="menu_random_page">ناټاکلې ليکنه</string>
@@ -64,7 +65,7 @@
   <string name="pref_display_title">ښکارېدنه</string>
   <string name="pref_info_title">مالومات</string>
   <string name="pref_info_version">بل‌بڼه</string>
-  <string name="pref_theme">شاليد</string>
+  <string name="pref_theme">پوښۍ</string>
   <string name="theme_system">غونډال</string>
   <string name="theme_light">روښانه</string>
   <string name="theme_dark">تياره</string>

@@ -72,6 +72,7 @@
   <string name="no_books_selected_toast_message">请先选择书籍</string>
   <string name="server_failed_message">未能启动服务器。请打开您的热点。</string>
   <string name="server_failed_toast_message">未能启动服务器。</string>
+  <string name="no_app_found_to_share_server_address">找不到用于分享服务器地址的应用</string>
   <string name="server_started_successfully_toast_message">成功启动服务器。</string>
   <string name="server_stopped_successfully_toast_message">成功停止服务器。</string>
   <string name="server_stopped_all_books_deleted_toast_message">服务器已停止：所有共享书籍已删除。</string>
@@ -92,6 +93,8 @@
   <string name="error_ip_address_not_found">找不到 IP 地址。</string>
   <string name="server_started_message">将这个 IP 地址输入到你的浏览器中来连接服务器 %s</string>
   <string name="qr_code">显示二维码</string>
+  <string name="permission_rationale_access_local_network">需要获得附近设备权限才能在服务器上托管书籍。</string>
+  <string name="permission_refused_access_local_network">无法在没有附近权限时在服务器上托管书籍</string>
   <string name="share_host_address">通过其他应用程序分享 URL</string>
   <string name="error_file_not_found">错误：找不到选定的 ZIM 文件。 %s</string>
   <string name="unable_to_read_zim_file">无法读取此 ZIM 文件！</string>

@@ -45,6 +45,7 @@
   <string name="pref_clear_all_history_title">ಇತಿಹಾಸ ಅಳಿಸಿ</string>
   <string name="all_history_cleared">ಎಲ್ಲಾ ಇತಿಹಾಸ ಅಳಿಸಿ</string>
   <string name="delete">ಅಳಿಸು</string>
+  <string name="cancel">ರದ್ದುಮಾಡಿ</string>
   <string name="got_it">ಗೊತ್ತಾಯಿತು</string>
   <string name="no_thanks">ಬೇಡ, ಧನ್ಯವಾದಗಳು</string>
   <string name="rate_dialog_neutral">ನಂತರ</string>

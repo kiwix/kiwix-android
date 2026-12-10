@@ -44,6 +44,7 @@
   <string name="no_books_selected_toast_message" fuzzy="true">Prosimo, najprej izberite knjige</string>
   <string name="server_failed_message">Strežnika ni bilo mogoče zagnati. Vklopite dostopno točko.</string>
   <string name="server_failed_toast_message">Strežnika ni bilo mogoče zagnati.</string>
+  <string name="no_app_found_to_share_server_address">Ni bila najdena nobena aplikacija, ki bi delila strežniški naslov</string>
   <string name="server_started_successfully_toast_message">Strežnik se je uspešno zagnal.</string>
   <string name="server_stopped_successfully_toast_message">Strežnik se je uspešno zaustavil.</string>
   <string name="hotspot_turned_on">Dostopna točka vklopljena</string>
@@ -63,6 +64,8 @@
   <string name="error_ip_address_not_found">IP-naslova ni bilo mogoče najti.</string>
   <string name="server_started_message">Za dostop do strežnika %s vnesite v brskalnik ta lP-naslov</string>
   <string name="qr_code">Upodobljena koda QR</string>
+  <string name="permission_rationale_access_local_network">Za gostovanje knjig na strežniku je potrebno dovoljenje za bližnje naprave.</string>
+  <string name="permission_refused_access_local_network">Ni mogoče gostiti knjig na strežniku brez dovoljenja za bližnje</string>
   <string name="share_host_address">Delite URL z drugimi aplikacijami</string>
   <string name="error_file_not_found">Napaka: izbrane datoteke ZIM ni bilo mogoče najti. %s</string>
   <string name="unable_to_read_zim_file">Te datoteke ZIM ni mogoče prebrati!</string>
