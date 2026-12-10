@@ -59,6 +59,8 @@ jobs:
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
           key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
 
       - name: Set up Android NDK
         if: steps.gradle-cache.outputs.cache-hit != 'true'
@@ -120,6 +122,8 @@ jobs:
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
           key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
 
       - name: Enable KVM
         run: |
@@ -220,6 +224,8 @@ jobs:
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
           key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
 
       - name: Enable KVM
         run: |
@@ -275,6 +281,8 @@ jobs:
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
           key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
 
       - name: Enable KVM
         run: |
@@ -332,6 +340,8 @@ jobs:
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
           key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
 
       - name: Enable KVM
         run: |
@@ -374,6 +384,8 @@ jobs:
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
           key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
 
       - name: Static Analysis
         run: ./gradlew ktlintCheck
@@ -411,6 +423,8 @@ jobs:
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
           key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
 
       - name: Static Analysis
         run: ./gradlew detektDebug detektCustomexampleDebug
@@ -448,6 +462,8 @@ jobs:
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
           key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
 
       - name: Run Debug Lint
         run: ./gradlew app:lintDebug branded:lintCustomexampleDebug
@@ -485,6 +501,8 @@ jobs:
             ~/.gradle/wrapper
             ~/.m2/repository/org/robolectric
           key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
 
       - name: Set up Android NDK
         uses: nttld/setup-ndk@v1
