@@ -34,12 +34,14 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 import org.kiwix.kiwixmobile.core.utils.ServerUtils
 import org.kiwix.kiwixmobile.core.utils.ServerUtils.INVALID_IP
 import org.kiwix.kiwixmobile.webserver.wifi_hotspot.IpAddressCallbacks
 import org.kiwix.sharedFunctions.MainDispatcherRule
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class WebServerHelperTest {
@@ -68,110 +70,113 @@ class WebServerHelperTest {
     unmockkStatic(ServerUtils::class)
   }
 
-  @Test
-  fun pollForValidIpAddress_whenAlwaysInvalidIp_timesOutAt15SecondsWithSingleInvalidCallback() =
-    runTest {
-      every { ServerUtils.getIp() } returns INVALID_IP
+  @Nested
+  inner class PollForValidIpAddress {
+    @Test
+    fun whenAlwaysInvalidIp_timesOutAt15SecondsWithSingleInvalidCallback() =
+      runTest {
+        every { ServerUtils.getIp() } returns INVALID_IP
 
-      webServerHelper.pollForValidIpAddress(this)
-      advanceTimeBy(FINDING_IP_ADDRESS_TIMEOUT - 1L)
-      verify(exactly = 0) { ipAddressCallbacks.onIpAddressValid() }
-      verify(exactly = 0) { ipAddressCallbacks.onIpAddressInvalid() }
+        webServerHelper.pollForValidIpAddress(this)
+        advanceTimeBy((FINDING_IP_ADDRESS_TIMEOUT - 1L).milliseconds)
+        verify(exactly = 0) { ipAddressCallbacks.onIpAddressValid() }
+        verify(exactly = 0) { ipAddressCallbacks.onIpAddressInvalid() }
 
-      advanceTimeBy(2L)
-      verify(exactly = 0) { ipAddressCallbacks.onIpAddressValid() }
-      verify(exactly = 1) { ipAddressCallbacks.onIpAddressInvalid() }
-    }
+        advanceTimeBy(2L.milliseconds)
+        verify(exactly = 0) { ipAddressCallbacks.onIpAddressValid() }
+        verify(exactly = 1) { ipAddressCallbacks.onIpAddressInvalid() }
+      }
 
-  @Test
-  fun pollForValidIpAddress_whenInvalidThenValid_callsOnIpAddressValidOnce() =
-    runTest {
-      every { ServerUtils.getIp() } returnsMany listOf(INVALID_IP, INVALID_IP, "192.168.43.1")
+    @Test
+    fun whenInvalidThenValid_callsOnIpAddressValidOnce() =
+      runTest {
+        every { ServerUtils.getIp() } returnsMany listOf(INVALID_IP, INVALID_IP, "192.168.43.1")
 
-      webServerHelper.pollForValidIpAddress(this)
-      advanceTimeBy(FINDING_IP_ADDRESS_RETRY_TIME * 3L + 1L)
+        webServerHelper.pollForValidIpAddress(this)
+        advanceTimeBy((FINDING_IP_ADDRESS_RETRY_TIME * 3L + 1L).milliseconds)
 
-      verify(exactly = 1) { ipAddressCallbacks.onIpAddressValid() }
-      verify(exactly = 0) { ipAddressCallbacks.onIpAddressInvalid() }
-    }
+        verify(exactly = 1) { ipAddressCallbacks.onIpAddressValid() }
+        verify(exactly = 0) { ipAddressCallbacks.onIpAddressInvalid() }
+      }
 
-  @Test
-  fun pollForValidIpAddress_whenValidImmediately_succeedsWithoutWaitingForTimeout() =
-    runTest {
-      every { ServerUtils.getIp() } returns "192.168.43.1"
+    @Test
+    fun whenValidImmediately_succeedsWithoutWaitingForTimeout() =
+      runTest {
+        every { ServerUtils.getIp() } returns "192.168.43.1"
 
-      webServerHelper.pollForValidIpAddress(this)
-      advanceTimeBy(FINDING_IP_ADDRESS_RETRY_TIME + 1L)
+        webServerHelper.pollForValidIpAddress(this)
+        advanceTimeBy((FINDING_IP_ADDRESS_RETRY_TIME + 1L).milliseconds)
 
-      verify(exactly = 1) { ipAddressCallbacks.onIpAddressValid() }
-      verify(exactly = 0) { ipAddressCallbacks.onIpAddressInvalid() }
-    }
+        verify(exactly = 1) { ipAddressCallbacks.onIpAddressValid() }
+        verify(exactly = 0) { ipAddressCallbacks.onIpAddressInvalid() }
+      }
 
-  @Test
-  fun pollForValidIpAddress_afterFirstValidIp_doesNotEmitAgainOrTimeout() =
-    runTest {
-      every { ServerUtils.getIp() } returnsMany listOf(
-        INVALID_IP,
-        "192.168.43.1",
-        "192.168.43.2"
-      )
+    @Test
+    fun afterFirstValidIp_doesNotEmitAgainOrTimeout() =
+      runTest {
+        every { ServerUtils.getIp() } returnsMany listOf(
+          INVALID_IP,
+          "192.168.43.1",
+          "192.168.43.2"
+        )
 
-      webServerHelper.pollForValidIpAddress(this)
-      advanceTimeBy(FINDING_IP_ADDRESS_TIMEOUT + 5_000L)
+        webServerHelper.pollForValidIpAddress(this)
+        advanceTimeBy((FINDING_IP_ADDRESS_TIMEOUT + 5_000L).milliseconds)
 
-      verify(exactly = 2) { ServerUtils.getIp() }
-      verify(exactly = 1) { ipAddressCallbacks.onIpAddressValid() }
-      verify(exactly = 0) { ipAddressCallbacks.onIpAddressInvalid() }
-    }
+        verify(exactly = 2) { ServerUtils.getIp() }
+        verify(exactly = 1) { ipAddressCallbacks.onIpAddressValid() }
+        verify(exactly = 0) { ipAddressCallbacks.onIpAddressInvalid() }
+      }
 
-  @Test
-  fun pollForValidIpAddress_whenServiceScopeCancelled_doesNotInvokeInvalidCallback() =
-    runTest {
-      every { ServerUtils.getIp() } returns INVALID_IP
-      val serviceScope = CoroutineScope(mainDispatcherRule.dispatcher + Job())
+    @Test
+    fun whenServiceScopeCancelled_invokesInvalidCallbackToDismissDialog() =
+      runTest {
+        every { ServerUtils.getIp() } returns INVALID_IP
+        val serviceScope = CoroutineScope(mainDispatcherRule.dispatcher + Job())
 
-      webServerHelper.pollForValidIpAddress(serviceScope)
-      advanceTimeBy(5_000L)
-      serviceScope.cancel()
-      advanceTimeBy(FINDING_IP_ADDRESS_TIMEOUT + 5_000L)
+        webServerHelper.pollForValidIpAddress(serviceScope)
+        advanceTimeBy(5_000L.milliseconds)
+        serviceScope.cancel()
+        advanceTimeBy((FINDING_IP_ADDRESS_TIMEOUT + 5_000L).milliseconds)
 
-      verify(exactly = 0) { ipAddressCallbacks.onIpAddressValid() }
-      verify(exactly = 0) { ipAddressCallbacks.onIpAddressInvalid() }
-    }
+        verify(exactly = 0) { ipAddressCallbacks.onIpAddressValid() }
+        verify(exactly = 1) { ipAddressCallbacks.onIpAddressInvalid() }
+      }
 
-  @Test
-  fun pollForValidIpAddress_whenIpLookupThrowsThenRecovers_callsOnIpAddressValidOnce() =
-    runTest {
-      every { ServerUtils.getIp() } throws RuntimeException("Network error") andThen "192.168.43.1"
+    @Test
+    fun whenIpLookupThrowsThenRecovers_callsOnIpAddressValidOnce() =
+      runTest {
+        every { ServerUtils.getIp() } throws RuntimeException("Network error") andThen "192.168.43.1"
 
-      webServerHelper.pollForValidIpAddress(this)
-      advanceTimeBy(FINDING_IP_ADDRESS_RETRY_TIME * 2L + 1L)
+        webServerHelper.pollForValidIpAddress(this)
+        advanceTimeBy((FINDING_IP_ADDRESS_RETRY_TIME * 2L + 1L).milliseconds)
 
-      verify(exactly = 1) { ipAddressCallbacks.onIpAddressValid() }
-      verify(exactly = 0) { ipAddressCallbacks.onIpAddressInvalid() }
-    }
+        verify(exactly = 1) { ipAddressCallbacks.onIpAddressValid() }
+        verify(exactly = 0) { ipAddressCallbacks.onIpAddressInvalid() }
+      }
 
-  @Test
-  fun pollForValidIpAddress_whenIpLookupAlwaysThrows_timesOutWithInvalidCallback() =
-    runTest {
-      every { ServerUtils.getIp() } throws RuntimeException("Network error")
+    @Test
+    fun whenIpLookupAlwaysThrows_timesOutWithInvalidCallback() =
+      runTest {
+        every { ServerUtils.getIp() } throws RuntimeException("Network error")
 
-      webServerHelper.pollForValidIpAddress(this)
-      advanceTimeBy(FINDING_IP_ADDRESS_TIMEOUT + 1L)
+        webServerHelper.pollForValidIpAddress(this)
+        advanceTimeBy((FINDING_IP_ADDRESS_TIMEOUT + 1L).milliseconds)
 
-      verify(exactly = 0) { ipAddressCallbacks.onIpAddressValid() }
-      verify(exactly = 1) { ipAddressCallbacks.onIpAddressInvalid() }
-    }
+        verify(exactly = 0) { ipAddressCallbacks.onIpAddressValid() }
+        verify(exactly = 1) { ipAddressCallbacks.onIpAddressInvalid() }
+      }
 
-  @Test
-  fun pollForValidIpAddress_whenGetIpThrowsCancellationException_doesNotInvokeInvalidCallback() =
-    runTest {
-      every { ServerUtils.getIp() } throws CancellationException("Cancelled")
+    @Test
+    fun whenGetIpThrowsCancellationException_invokesInvalidCallbackToDismissDialog() =
+      runTest {
+        every { ServerUtils.getIp() } throws CancellationException("Cancelled")
 
-      webServerHelper.pollForValidIpAddress(this)
-      advanceTimeBy(FINDING_IP_ADDRESS_TIMEOUT + 5_000L)
+        webServerHelper.pollForValidIpAddress(this)
+        advanceTimeBy((FINDING_IP_ADDRESS_TIMEOUT + 5_000L).milliseconds)
 
-      verify(exactly = 0) { ipAddressCallbacks.onIpAddressValid() }
-      verify(exactly = 0) { ipAddressCallbacks.onIpAddressInvalid() }
-    }
+        verify(exactly = 0) { ipAddressCallbacks.onIpAddressValid() }
+        verify(exactly = 1) { ipAddressCallbacks.onIpAddressInvalid() }
+      }
+  }
 }

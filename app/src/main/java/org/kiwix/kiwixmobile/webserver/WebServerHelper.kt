@@ -22,7 +22,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.MainCoroutineDispatcher
-import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -123,7 +122,7 @@ class WebServerHelper @Inject constructor(
    * - If a valid IP is found, invokes [IpAddressCallbacks.onIpAddressValid].
    * - If no valid IP is found within [FINDING_IP_ADDRESS_TIMEOUT] milliseconds,
    * invokes [IpAddressCallbacks.onIpAddressInvalid].
-   * - Automatically cancels if [serviceScope] is cancelled (e.g. lifecycle aware).
+   * - Automatically cancels if [serviceScope] is canceled (e.g. lifecycle aware).
    */
   @OptIn(FlowPreview::class)
   fun pollForValidIpAddress(serviceScope: CoroutineScope) {
@@ -131,15 +130,16 @@ class WebServerHelper @Inject constructor(
       ipPollingFlow()
         .timeout(FINDING_IP_ADDRESS_TIMEOUT.milliseconds)
         .catch { cause ->
-          if (cause is CancellationException && cause !is TimeoutCancellationException) {
-            throw cause
-          }
           Log.d(TAG, "Unable to turn on server", cause)
           ipAddressCallbacks.onIpAddressInvalid()
         }.collect {
           ipAddressCallbacks.onIpAddressValid()
           Log.d(TAG, "onSuccess:  $it")
         }
+    }.invokeOnCompletion { cause ->
+      if (cause is CancellationException) {
+        ipAddressCallbacks.onIpAddressInvalid()
+      }
     }
   }
 
@@ -152,7 +152,7 @@ class WebServerHelper @Inject constructor(
     while (true) {
       // if ip address is not found wait for 1 second to again getting the ip address.
       // this is equivalent to our `rxJava` code.
-      delay(FINDING_IP_ADDRESS_RETRY_TIME)
+      delay(FINDING_IP_ADDRESS_RETRY_TIME.milliseconds)
       val ip = try {
         getIp()
       } catch (e: CancellationException) {
