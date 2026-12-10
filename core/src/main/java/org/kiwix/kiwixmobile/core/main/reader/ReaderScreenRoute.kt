@@ -25,6 +25,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.IBinder
+import android.util.AndroidRuntimeException
 import android.view.ActionMode
 import android.widget.Toast
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -119,7 +120,11 @@ fun ReaderScreenRoute(
   HandleFullScreenMode(uiState.shouldShowFullScreen, activity)
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onResume() }
   LaunchedEffect(Unit) {
-    viewModel.initialize(activity, alertDialogShower)
+    try {
+      viewModel.initialize(activity, alertDialogShower)
+    } catch (e: AndroidRuntimeException) {
+      viewModel.handleWebViewUnavailable(e)
+    }
     // Update the title when Compose is ready to fix the issue
     // where the user opens pages from history, notes, or bookmarks.
     viewModel.updateTitle()

@@ -22,6 +22,8 @@ import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
+import android.content.pm.PackageInfo
+import android.util.AndroidRuntimeException
 import android.view.ActionMode
 import android.view.Menu
 import android.view.ViewGroup
@@ -47,6 +49,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavOptions
+import androidx.webkit.WebViewCompat
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -71,6 +74,8 @@ import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.di.MainDispatcher
 import org.kiwix.kiwixmobile.core.di.ShowSearchSuggestionsSpellChecked
 import org.kiwix.kiwixmobile.core.extensions.browserIntent
+import org.kiwix.kiwixmobile.core.extensions.navigateToAppSettings
+import org.kiwix.kiwixmobile.core.extensions.navigateToPlayStore
 import org.kiwix.kiwixmobile.core.main.CoreMainActivity
 import org.kiwix.kiwixmobile.core.main.KIWIX_SUPPORT_URL
 import org.kiwix.kiwixmobile.core.main.KiwixWebView
@@ -146,6 +151,9 @@ const val TOC_SHOWING_WAITING_TIME = 500L
 const val SEARCH_ITEM_TITLE_KEY = "searchItemTitle"
 const val HIDE_TAB_SWITCHER_DELAY: Long = 300
 const val OPEN_HOME_SCREEN_DELAY: Long = 300
+
+/** Used to open the Play Store listing when no WebView provider is installed at all. */
+const val DEFAULT_WEBVIEW_PACKAGE_NAME = "com.google.android.webview"
 
 @Suppress("LongParameterList", "LargeClass")
 abstract class CoreReaderViewModel(
@@ -716,6 +724,8 @@ abstract class CoreReaderViewModel(
 
   @Volatile var isWebViewHistoryRestoring = false
   protected var zimReaderSource: ZimReaderSource? = null
+
+  @Volatile private var isWebViewUnavailableDialogShown = false
 
   /**
    * Returns true if user enables the backToTop setting from setting screen.
@@ -1552,7 +1562,12 @@ abstract class CoreReaderViewModel(
           newMainPageTab()
           hideTabSwitcher()
         }
-      }.onFailure { it.printStackTrace() }
+      }.onFailure {
+        if (it is AndroidRuntimeException) {
+          throw it
+        }
+        it.printStackTrace()
+      }
     }
   }
 
@@ -1765,8 +1780,12 @@ abstract class CoreReaderViewModel(
       }
 
       is ReaderWebViewManager.RestoreTabsResult.ErrorInRestoringTabs -> {
-        Log.w(TAG_KIWIX, "Kiwix shared preferences corrupted", result.throwable)
-        emitEffect(ReaderEffect.ShowToast(context.getString(string.could_not_restore_tabs)))
+        if (result.throwable is AndroidRuntimeException) {
+          handleWebViewUnavailable(result.throwable)
+        } else {
+          Log.w(TAG_KIWIX, "Kiwix shared preferences corrupted", result.throwable)
+          emitEffect(ReaderEffect.ShowToast(context.getString(string.could_not_restore_tabs)))
+        }
         onComplete.invoke()
       }
     }
@@ -2053,17 +2072,56 @@ abstract class CoreReaderViewModel(
   protected fun launchInViewModelScope(
     block: suspend CoroutineScope.() -> Unit
   ) {
-    viewModelScope.launch { block() }
+    viewModelScope.launch {
+      try {
+        block()
+      } catch (e: AndroidRuntimeException) {
+        handleWebViewUnavailable(e)
+      }
+    }
   }
 
   protected fun launchInMainScope(
     block: suspend CoroutineScope.() -> Unit
   ) {
-    viewModelScope.launch(mainDispatcher) { block() }
+    viewModelScope.launch(mainDispatcher) {
+      try {
+        block()
+      } catch (e: AndroidRuntimeException) {
+        handleWebViewUnavailable(e)
+      }
+    }
   }
+
+  internal fun handleWebViewUnavailable(throwable: AndroidRuntimeException) {
+    val webViewPackageInfo = currentWebViewPackageInfo()
+    if (webViewPackageInfo?.applicationInfo?.enabled == true) {
+      // Throw the exception again so if there is some other error occurs. We can tackle that.
+      throw throwable
+    }
+    if (isWebViewUnavailableDialogShown) return
+    isWebViewUnavailableDialogShown = true
+    Log.e(TAG_KIWIX, "WebView is not available on this device", throwable)
+    val webViewPackageName = webViewPackageInfo?.packageName
+    val dialogEffect = ReaderEffect.ShowKiwixDialog(
+      KiwixDialog.WebViewUnavailable(isWebViewPackageInstalled = webViewPackageName != null)
+    ) {
+      isWebViewUnavailableDialogShown = false
+      if (webViewPackageName != null) {
+        context.navigateToAppSettings(webViewPackageName)
+      } else {
+        context.navigateToPlayStore(DEFAULT_WEBVIEW_PACKAGE_NAME)
+      }
+    }
+    emitEffect(dialogEffect)
+  }
+
+  internal fun currentWebViewPackageInfo(): PackageInfo? =
+    WebViewCompat.getCurrentWebViewPackage(context)
 
   open fun onResume() {
     updateBottomToolbarVisibility()
+    isWebViewUnavailableDialogShown = false
     if (readAloudManager.tts == null) {
       readAloudManager.setUpTTS()
     }

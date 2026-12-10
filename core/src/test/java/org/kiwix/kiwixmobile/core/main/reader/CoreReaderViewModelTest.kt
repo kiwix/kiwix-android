@@ -21,7 +21,10 @@ package org.kiwix.kiwixmobile.core.main.reader
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.Application
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.net.Uri
+import android.util.AndroidRuntimeException
 import android.view.ActionMode
 import android.view.Menu
 import android.view.MenuInflater
@@ -31,6 +34,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.SnackbarResult
 import androidx.lifecycle.viewModelScope
+import androidx.webkit.WebViewCompat
 import app.cash.turbine.test
 import io.mockk.CapturingSlot
 import io.mockk.Runs
@@ -59,6 +63,7 @@ import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -67,6 +72,8 @@ import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.R.string
 import org.kiwix.kiwixmobile.core.base.BackPressActivityExtensions
 import org.kiwix.kiwixmobile.core.extensions.browserIntent
+import org.kiwix.kiwixmobile.core.extensions.navigateToAppSettings
+import org.kiwix.kiwixmobile.core.extensions.navigateToPlayStore
 import org.kiwix.kiwixmobile.core.main.CoreMainActivity
 import org.kiwix.kiwixmobile.core.main.KIWIX_SUPPORT_URL
 import org.kiwix.kiwixmobile.core.main.KiwixTextToSpeech
@@ -3190,6 +3197,103 @@ internal class CoreReaderViewModelTest {
 
     // hideBackToJob.cancel() called as well
     // Also sets documentParser, zimReaderSource, hideBackToTopJob to null
+  }
+
+  @Nested
+  inner class HandleWebViewUnavailable {
+    private fun webViewPackageInfo(packageName: String, enabled: Boolean): PackageInfo =
+      PackageInfo().apply {
+        this.packageName = packageName
+        applicationInfo = ApplicationInfo().apply { this.enabled = enabled }
+      }
+
+    @BeforeEach
+    fun setupMocks() {
+      mockkStatic(WebViewCompat::class)
+      mockkStatic("org.kiwix.kiwixmobile.core.extensions.ContextExtensionsKt")
+      every { context.navigateToAppSettings(any()) } just Runs
+      every { context.navigateToPlayStore(any()) } just Runs
+    }
+
+    @Test
+    fun whenWebViewIsActuallyEnabled_rethrowsTheOriginalException() {
+      every { WebViewCompat.getCurrentWebViewPackage(context) } returns
+        webViewPackageInfo("com.google.android.webview", enabled = true)
+
+      assertThrows(AndroidRuntimeException::class.java) {
+        viewModel.handleWebViewUnavailable(AndroidRuntimeException("boom"))
+      }
+    }
+
+    @Test
+    fun whenWebViewPackageIsMissing_showsInstallDialogAndNavigatesToPlayStoreOnClick() = runTest {
+      every { WebViewCompat.getCurrentWebViewPackage(context) } returns null
+
+      viewModel.effects.test {
+        viewModel.handleWebViewUnavailable(AndroidRuntimeException("missing"))
+
+        val effect = awaitItem() as ReaderEffect.ShowKiwixDialog
+        assertThat(effect.kiwixDialog)
+          .isEqualTo(KiwixDialog.WebViewUnavailable(isWebViewPackageInstalled = false))
+
+        effect.onClick.invoke()
+        verify { context.navigateToPlayStore(DEFAULT_WEBVIEW_PACKAGE_NAME) }
+
+        expectNoEvents()
+      }
+    }
+
+    @Test
+    fun whenWebViewPackageIsDisabled_showsSettingsDialogAndNavigatesToAppSettingsOnClick() =
+      runTest {
+        every { WebViewCompat.getCurrentWebViewPackage(context) } returns
+          webViewPackageInfo("com.google.android.webview", enabled = false)
+
+        viewModel.effects.test {
+          viewModel.handleWebViewUnavailable(AndroidRuntimeException("disabled"))
+
+          val effect = awaitItem() as ReaderEffect.ShowKiwixDialog
+          assertThat(effect.kiwixDialog)
+            .isEqualTo(KiwixDialog.WebViewUnavailable(isWebViewPackageInstalled = true))
+
+          effect.onClick.invoke()
+          verify { context.navigateToAppSettings("com.google.android.webview") }
+
+          expectNoEvents()
+        }
+      }
+
+    @Test
+    fun whenCalledAgainWhileDialogIsPending_doesNotEmitASecondDialog() = runTest {
+      every { WebViewCompat.getCurrentWebViewPackage(context) } returns null
+
+      viewModel.effects.test {
+        viewModel.handleWebViewUnavailable(AndroidRuntimeException("missing"))
+        awaitItem()
+
+        viewModel.handleWebViewUnavailable(AndroidRuntimeException("missing again"))
+
+        expectNoEvents()
+      }
+    }
+
+    @Test
+    fun whenOnResumeRunsAfterDialogShown_allowsTheDialogToBeShownAgain() = runTest {
+      every { WebViewCompat.getCurrentWebViewPackage(context) } returns null
+      every { readAloudManager.setUpTTS() } just Runs
+      coEvery { donationDialogHandler.attemptToShowDonationPopup() } just Runs
+
+      viewModel.effects.test {
+        viewModel.handleWebViewUnavailable(AndroidRuntimeException("missing"))
+        awaitItem()
+
+        viewModel.onResume()
+        advanceUntilIdle()
+
+        viewModel.handleWebViewUnavailable(AndroidRuntimeException("missing again"))
+        awaitItem()
+      }
+    }
   }
 
   private class TestCoreReaderViewModel(

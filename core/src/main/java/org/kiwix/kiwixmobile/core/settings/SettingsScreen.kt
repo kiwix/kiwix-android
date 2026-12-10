@@ -85,6 +85,7 @@ import com.google.accompanist.permissions.PermissionState
 import com.google.accompanist.permissions.rememberPermissionState
 import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.extensions.navigateToAppSettings
+import org.kiwix.kiwixmobile.core.extensions.navigateToPlayStore
 import org.kiwix.kiwixmobile.core.extensions.navigateToSettings
 import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.main.CoreMainActivity
@@ -239,7 +240,7 @@ private suspend fun handleSettingsAction(
     Action.NavigateToAppSettingsDialog ->
       showNavigateToAppSettingsDialog(viewModel, activity)
 
-    Action.RateApp -> activity.rateDialogHandler.goToRateApp()
+    Action.RateApp -> activity.navigateToPlayStore(activity.packageName)
   }
 }
 
