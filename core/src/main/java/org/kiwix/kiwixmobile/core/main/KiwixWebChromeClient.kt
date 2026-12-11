@@ -44,7 +44,7 @@ class KiwixWebChromeClient(
   ): Boolean {
     val acceptTypes = fileChooserParams.acceptTypes.orEmpty().filter { it.isNotBlank() }
     val isImageRequest = acceptTypes.isEmpty() ||
-      acceptTypes.any { it.trim().startsWith("image/", ignoreCase = true) || it.trim() == "*/*" }
+      acceptTypes.all { it.trim().startsWith("image/", ignoreCase = true) || it.trim() == "*/*" }
     if (!isImageRequest) return false
 
     callback.onShowImageChooser(fileChooserParams.isCaptureEnabled) { uri ->

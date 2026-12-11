@@ -158,6 +158,8 @@ fun Context.findActivity(): Activity? {
 fun Context.isAirplaneModeOn(): Boolean =
   Settings.Global.getInt(contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) != 0
 
+fun Context.fileProviderAuthority(): String = "$packageName.fileprovider"
+
 /**
  * Picks between a singular and plural string resource based on [count], instead of relying on
  * Android's `<plurals>`/CLDR quantity system, which requires every locale to define every

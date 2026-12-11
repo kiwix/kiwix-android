@@ -76,6 +76,7 @@ import org.kiwix.kiwixmobile.core.main.MainRepositoryActions
 import org.kiwix.kiwixmobile.core.main.reader.CoreReaderViewModel.ReaderAction
 import org.kiwix.kiwixmobile.core.main.reader.CoreReaderViewModel.ReaderEffect
 import org.kiwix.kiwixmobile.core.main.reader.helper.BookmarkManager
+import org.kiwix.kiwixmobile.core.main.reader.helper.CameraPhotoFileManager
 import org.kiwix.kiwixmobile.core.main.reader.helper.FindInPageManager
 import org.kiwix.kiwixmobile.core.main.reader.helper.PendingSearchItemManager
 import org.kiwix.kiwixmobile.core.main.reader.helper.ReadAloudManager
@@ -131,6 +132,7 @@ internal class CoreReaderViewModelTest {
   private val readerIntentManager = mockk<ReaderIntentManager>()
   private val pendingSearchItemManager = mockk<PendingSearchItemManager>()
   private val readerPageManager = mockk<ReaderPageManager>()
+  private val cameraPhotoFileManager = mockk<CameraPhotoFileManager>(relaxed = true)
   private val readAloudManager = mockk<ReadAloudManager>()
   private val donationDialogHandler = mockk<DonationDialogHandler>()
   private val findInPageManager = mockk<FindInPageManager>(relaxed = true)
@@ -192,6 +194,7 @@ internal class CoreReaderViewModelTest {
       readerIntentManager,
       pendingSearchItemManager,
       readerPageManager,
+      cameraPhotoFileManager,
       readAloudManager,
       donationDialogHandler,
       findInPageManager,
@@ -3198,6 +3201,16 @@ internal class CoreReaderViewModelTest {
     @BeforeEach
     fun setUpPackageName() {
       every { context.packageName } returns "org.kiwix.kiwixmobile"
+      every { cameraPhotoFileManager.validateSelectedUri(any(), any()) } answers {
+        val uri = firstArg<Uri?>()
+        val isCameraCapture = secondArg<Boolean>()
+        uri?.takeIf {
+          if (it.scheme != ContentResolver.SCHEME_CONTENT) return@takeIf false
+          val authority = it.authority?.substringAfterLast('@')
+          !authority.isNullOrBlank() &&
+            (isCameraCapture || !authority.equals("org.kiwix.kiwixmobile.fileprovider", ignoreCase = true))
+        }
+      }
     }
 
     private fun mockContentUri(authority: String): Uri = mockk<Uri> {
@@ -3226,12 +3239,9 @@ internal class CoreReaderViewModelTest {
 
     @Test
     fun onShowImageChooser_whenCaptureEnabled_emitsTakePhotoAndDeliversUriWithToast() = runTest {
-      val cacheDir = File.createTempFile("kiwix_test_cache", "").apply {
-        delete()
-        mkdirs()
-      }
+      val photoFile = File.createTempFile("kiwix_photo_test_", ".jpg")
       try {
-        every { context.cacheDir } returns cacheDir
+        coEvery { cameraPhotoFileManager.createTempPhotoFileOrNull() } returns photoFile
         every { context.getString(string.photo_captured) } returns "Photo captured"
         var receivedUri: Uri? = null
 
@@ -3240,9 +3250,7 @@ internal class CoreReaderViewModelTest {
           advanceUntilIdle()
 
           val effect = awaitItem() as ReaderEffect.TakePhoto
-          assertThat(effect.photoFile.parentFile).isEqualTo(cacheDir)
-          assertThat(effect.photoFile.name).startsWith("kiwix_photo_").endsWith(".jpg")
-          assertThat(effect.photoFile.exists()).isTrue()
+          assertThat(effect.photoFile).isEqualTo(photoFile)
 
           val capturedUri = mockContentUri(authority = "org.kiwix.kiwixmobile.fileprovider")
           viewModel.onImageSelected(capturedUri)
@@ -3252,7 +3260,7 @@ internal class CoreReaderViewModelTest {
           cancelAndIgnoreRemainingEvents()
         }
       } finally {
-        cacheDir.deleteRecursively()
+        photoFile.delete()
       }
     }
 
@@ -3359,20 +3367,15 @@ internal class CoreReaderViewModelTest {
 
     @Test
     fun onShowImageChooser_whenTempFileCreationFails_deliversNullWithoutToast() = runTest {
-      val invalidCacheDir = File.createTempFile("kiwix_invalid_cache", "")
-      try {
-        every { context.cacheDir } returns invalidCacheDir
-        var receivedUri: Uri? = mockk()
+      coEvery { cameraPhotoFileManager.createTempPhotoFileOrNull() } returns null
+      var receivedUri: Uri? = mockk()
 
-        viewModel.effects.test {
-          viewModel.onShowImageChooser(isCaptureEnabled = true) { receivedUri = it }
-          advanceUntilIdle()
+      viewModel.effects.test {
+        viewModel.onShowImageChooser(isCaptureEnabled = true) { receivedUri = it }
+        advanceUntilIdle()
 
-          assertThat(receivedUri).isNull()
-          expectNoEvents()
-        }
-      } finally {
-        invalidCacheDir.delete()
+        assertThat(receivedUri).isNull()
+        expectNoEvents()
       }
     }
 
@@ -3421,6 +3424,31 @@ internal class CoreReaderViewModelTest {
     }
 
     @Test
+    fun closeTab_whenImageSelectionPendingOnDifferentTab_doesNotClearPendingCallback() = runTest {
+      val spiedViewModel = spyk(viewModel)
+      val otherTabWebView = mockk<KiwixWebView>(relaxed = true)
+      every { readAloudManager.currentTtsIndex } returns -1
+      every { readerWebViewManager.closeTab(1) } returns otherTabWebView
+      every { spiedViewModel.openHomeScreen() } just Runs
+      val sentinelUri: Uri = mockk()
+      var receivedUri: Uri? = sentinelUri
+
+      spiedViewModel.effects.test {
+        // Pending image selection belongs to the current tab (mockWebView).
+        spiedViewModel.onShowImageChooser(isCaptureEnabled = false) { receivedUri = it }
+        assertThat(awaitItem()).isEqualTo(ReaderEffect.PickImage)
+
+        // Closing a different tab must not resolve the unrelated pending callback.
+        spiedViewModel.onAction(ReaderAction.CloseTab(1))
+        advanceUntilIdle()
+
+        assertThat(receivedUri).isEqualTo(sentinelUri)
+        assertThat(awaitItem()).isInstanceOf(ReaderEffect.ShowSnackbar::class.java)
+        expectNoEvents()
+      }
+    }
+
+    @Test
     fun onCleared_whenImageSelectionPending_deliversNullWithoutToast() = runTest {
       every { bookmarkManager.stopObserving() } just Runs
       every { pendingSearchItemManager.consume() } returns mockk()
@@ -3457,6 +3485,7 @@ internal class CoreReaderViewModelTest {
     readerIntentManager: ReaderIntentManager,
     pendingSearchItemManager: PendingSearchItemManager,
     readerPageManager: ReaderPageManager,
+    cameraPhotoFileManager: CameraPhotoFileManager,
     readAloudManager: ReadAloudManager,
     donationDialogHandler: DonationDialogHandler,
     findInPageManager: FindInPageManager,
@@ -3479,6 +3508,7 @@ internal class CoreReaderViewModelTest {
       readerIntentManager,
       pendingSearchItemManager,
       readerPageManager,
+      cameraPhotoFileManager,
       readAloudManager,
       donationDialogHandler,
       findInPageManager,

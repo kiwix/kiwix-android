@@ -112,5 +112,19 @@ internal class KiwixWebChromeClientTest {
       verify(exactly = 0) { callback.onShowImageChooser(any(), any()) }
       verify(exactly = 0) { filePathCallback.onReceiveValue(any()) }
     }
+
+    @Test
+    fun onShowFileChooser_whenAcceptTypesMixImageWithNonImage_returnsFalseWithoutInvokingCallback() {
+      val filePathCallback: ValueCallback<Array<Uri>> = mockk(relaxed = true)
+      val fileChooserParams: FileChooserParams = mockk {
+        every { acceptTypes } returns arrayOf("image/*", "application/pdf")
+      }
+
+      val handled = chromeClient.onShowFileChooser(webView, filePathCallback, fileChooserParams)
+
+      assertThat(handled).isFalse()
+      verify(exactly = 0) { callback.onShowImageChooser(any(), any()) }
+      verify(exactly = 0) { filePathCallback.onReceiveValue(any()) }
+    }
   }
 }
