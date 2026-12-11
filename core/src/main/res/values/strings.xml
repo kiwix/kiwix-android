@@ -471,4 +471,5 @@
   <string name="xiaomi_permission_required">This device requires shortcut permission to be granted before adding a shortcut to the home screen. Please grant the permission in settings.</string>
   <string name="photo_captured">Photo captured</string>
   <string name="image_selected">Image selected</string>
+  <string name="image_selection_expired">Couldn\'t attach the photo, please try again</string>
 </resources>

@@ -21,7 +21,6 @@ package org.kiwix.kiwixmobile.core.main.reader
 import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.Activity
 import android.app.Application
-import android.content.ContentResolver
 import android.content.Intent
 import android.net.Uri
 import android.view.ActionMode
@@ -81,6 +80,7 @@ import org.kiwix.kiwixmobile.core.main.WebViewCallback
 import org.kiwix.kiwixmobile.core.main.reader.RestoreOrigin.FromExternalLaunch
 import org.kiwix.kiwixmobile.core.main.reader.helper.BookmarkManager
 import org.kiwix.kiwixmobile.core.main.reader.helper.BookmarkManager.BookmarkSaveResult
+import org.kiwix.kiwixmobile.core.main.reader.helper.CameraPhotoFileManager
 import org.kiwix.kiwixmobile.core.main.reader.helper.FindInPageManager
 import org.kiwix.kiwixmobile.core.main.reader.helper.PendingSearchItemManager
 import org.kiwix.kiwixmobile.core.main.reader.helper.ReadAloudManager
@@ -141,7 +141,6 @@ import org.kiwix.kiwixmobile.core.utils.files.Log
 import org.kiwix.kiwixmobile.core.utils.titleToEntryPath
 import org.kiwix.kiwixmobile.core.utils.urlSuffixToParsableUrl
 import java.io.File
-import java.io.IOException
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -167,6 +166,7 @@ abstract class CoreReaderViewModel(
   private val readerIntentManager: ReaderIntentManager,
   val pendingSearchItemManager: PendingSearchItemManager,
   private val readerPageManager: ReaderPageManager,
+  private val cameraPhotoFileManager: CameraPhotoFileManager,
   private val readAloudManager: ReadAloudManager,
   private val donationDialogHandler: DonationDialogHandler,
   private val findInPageManager: FindInPageManager,
@@ -313,9 +313,15 @@ abstract class CoreReaderViewModel(
   private var hideBackToTopJob: Job? = null
   private var pdfJob: Job? = null
   private var actionMode: ActionMode? = null
-  private var pendingImageSelectionCallback: ((Uri?) -> Unit)? = null
-  private var isCameraCapture = false
-  private var cameraCaptureJob: Job? = null
+
+  private data class PendingImageSelection(
+    val callback: (Uri?) -> Unit,
+    val webView: KiwixWebView?,
+    val isCameraCapture: Boolean,
+    val cameraCaptureJob: Job? = null
+  )
+
+  private var pendingImageSelection: PendingImageSelection? = null
 
   val isAndroid13OrAbove = kiwixPermissionChecker.isAndroid13orAbove()
 
@@ -1296,48 +1302,47 @@ abstract class CoreReaderViewModel(
     isCaptureEnabled: Boolean,
     onImageSelected: (Uri?) -> Unit
   ) {
-    if (pendingImageSelectionCallback != null) {
+    if (pendingImageSelection != null) {
       onImageSelected(null)
       return
     }
-    pendingImageSelectionCallback = onImageSelected
-    isCameraCapture = isCaptureEnabled
+    pendingImageSelection = PendingImageSelection(
+      callback = onImageSelected,
+      webView = readerWebViewManager.getCurrentWebView(),
+      isCameraCapture = isCaptureEnabled
+    )
     if (!isCaptureEnabled) {
       emitEffect(ReaderEffect.PickImage)
       return
     }
-    cameraCaptureJob = viewModelScope.launch {
-      try {
-        val photoFile = withContext(ioDispatcher) {
-          File.createTempFile("kiwix_photo_", ".jpg", context.cacheDir)
-        }
-        emitEffect(ReaderEffect.TakePhoto(photoFile))
-      } catch (e: IOException) {
-        Log.e(TAG_KIWIX, "Failed to create temporary camera photo file", e)
+    val job = viewModelScope.launch {
+      val photoFile = cameraPhotoFileManager.createTempPhotoFileOrNull() ?: run {
         this@CoreReaderViewModel.onImageSelected(null)
+        return@launch
       }
+      if (!isActive) return@launch
+      emitEffect(ReaderEffect.TakePhoto(photoFile))
     }
+    pendingImageSelection = pendingImageSelection?.copy(cameraCaptureJob = job)
   }
 
-  fun onImageSelected(uri: Uri?) {
-    if (pendingImageSelectionCallback == null) return
-    cameraCaptureJob?.cancel()
-    cameraCaptureJob = null
+  /**
+   * Return `true` if pendingImageSelection is not null. Means the request is valid.
+   * Returns `false` if pendingImageSelection is null. Means the request is already canceled.
+   */
+  fun hasPendingImageSelection(): Boolean = pendingImageSelection != null
 
-    val appFileProviderAuthority = "${context.packageName}.fileprovider"
-    val validUri = uri?.takeIf {
-      if (it.scheme != ContentResolver.SCHEME_CONTENT) return@takeIf false
-      val authority = it.authority?.substringAfterLast('@')
-      !authority.isNullOrBlank() &&
-        (isCameraCapture || !authority.equals(appFileProviderAuthority, ignoreCase = true))
-    }
-    pendingImageSelectionCallback?.invoke(validUri)
-    pendingImageSelectionCallback = null
+  fun onImageSelected(uri: Uri?) {
+    val pending = pendingImageSelection ?: return
+    pendingImageSelection = null
+    pending.cameraCaptureJob?.cancel()
+
+    val validUri = cameraPhotoFileManager.validateSelectedUri(uri, pending.isCameraCapture)
+    pending.callback.invoke(validUri)
     if (validUri != null) {
-      val message = if (isCameraCapture) string.photo_captured else string.image_selected
+      val message = if (pending.isCameraCapture) string.photo_captured else string.image_selected
       emitEffect(ReaderEffect.ShowToast(context.getString(message)))
     }
-    isCameraCapture = false
   }
 
   private suspend fun updateBottomToolbarArrowsAlpha() {
@@ -1641,7 +1646,9 @@ abstract class CoreReaderViewModel(
       onReadAloudStop()
     }
     val removedTab = readerWebViewManager.closeTab(index) ?: return
-    onImageSelected(null)
+    if (removedTab === pendingImageSelection?.webView) {
+      onImageSelected(null)
+    }
     emitEffect(
       ReaderEffect.ShowSnackbar(
         message = context.getString(string.tab_closed),
@@ -1969,6 +1976,7 @@ abstract class CoreReaderViewModel(
     addAlertDialogToDialogHost(coreMainActivity, alertDialogShower)
     val appName = kiwixDataStore.appName.first()
     updateState { copy(appName = appName) }
+    launchInViewModelScope { cameraPhotoFileManager.cleanupStaleFiles() }
   }
 
   private fun clearObservers() {
@@ -2143,6 +2151,7 @@ abstract class CoreReaderViewModel(
     actionMode = null
     findInPageManager.stop()
     onImageSelected(null)
+    cameraPhotoFileManager.discardPendingCapture()
     super.onCleared()
   }
 

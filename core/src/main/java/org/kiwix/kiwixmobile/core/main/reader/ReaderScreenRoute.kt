@@ -63,6 +63,7 @@ import org.kiwix.kiwixmobile.core.R.string
 import org.kiwix.kiwixmobile.core.extensions.ActivityExtensions.safelyConsumeObservable
 import org.kiwix.kiwixmobile.core.extensions.enterFullscreen
 import org.kiwix.kiwixmobile.core.extensions.exitFullscreen
+import org.kiwix.kiwixmobile.core.extensions.fileProviderAuthority
 import org.kiwix.kiwixmobile.core.extensions.navigateToAppSettings
 import org.kiwix.kiwixmobile.core.extensions.snack
 import org.kiwix.kiwixmobile.core.extensions.startActivityWithContext
@@ -117,13 +118,13 @@ fun ReaderScreenRoute(
     null
   }
   val pickImageLauncher = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-    viewModel.onImageSelected(uri)
+    deliverPickedImage(viewModel, activity, uri)
   }
   var pendingPhotoUri by rememberSaveable { mutableStateOf<Uri?>(null) }
   val takePictureLauncher = rememberLauncherForActivityResult(TakePicture()) { success ->
     val capturedUri = if (success) pendingPhotoUri else null
     pendingPhotoUri = null
-    viewModel.onImageSelected(capturedUri)
+    deliverPickedImage(viewModel, activity, capturedUri)
   }
 
   DisposableEffect(Unit) {
@@ -353,6 +354,18 @@ private fun CollectEffect(
   }
 }
 
+private fun deliverPickedImage(
+  viewModel: CoreReaderViewModel,
+  activity: CoreMainActivity,
+  uri: Uri?
+) {
+  if (uri != null && !viewModel.hasPendingImageSelection()) {
+    activity.toast(string.image_selection_expired, Toast.LENGTH_SHORT)
+    return
+  }
+  viewModel.onImageSelected(uri)
+}
+
 private fun launchImagePicker(
   pickImageLauncher: ActivityResultLauncher<PickVisualMediaRequest>,
   onLaunchFailed: () -> Unit
@@ -375,7 +388,7 @@ private fun launchCameraCapture(
   val photoUri = try {
     FileProvider.getUriForFile(
       context,
-      "${context.packageName}.fileprovider",
+      context.fileProviderAuthority(),
       photoFile
     )
   } catch (e: IllegalArgumentException) {
@@ -429,7 +442,7 @@ private fun sharePdfFile(context: Context, pdfFile: File) {
   try {
     val uri = FileProvider.getUriForFile(
       context,
-      context.packageName + ".fileprovider",
+      context.fileProviderAuthority(),
       pdfFile
     )
     val shareIntent = Intent(Intent.ACTION_SEND).apply {
