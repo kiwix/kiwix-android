@@ -4,11 +4,11 @@ plugins {
 
 android {
   namespace = "org.kiwix.kiwixmobile.benchmark"
-  compileSdk = Config.compileSdk
+  compileSdk = Config.COMPILE_SDK
 
   defaultConfig {
-    minSdk = Config.minSdk
-    targetSdk = Config.targetSdk
+    minSdk = Config.MIN_SDK
+    targetSdk = Config.TARGET_SDK
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     testInstrumentationRunnerArguments["androidx.benchmark.suppressErrors"] = "EMULATOR"
@@ -18,6 +18,7 @@ android {
     encoding = "UTF-8"
     sourceCompatibility = Config.javaVersion
     targetCompatibility = Config.javaVersion
+    isCoreLibraryDesugaringEnabled = true
   }
 
   buildTypes {
@@ -39,6 +40,7 @@ dependencies {
   implementation(Libs.uiautomator)
   implementation(Libs.BENCHMARK_MACRO_JUNIT4)
   add("benchmarkImplementation", project(":playstoremodule"))
+  add("coreLibraryDesugaring", Libs.DESUGAR_JDK_LIBS)
 }
 
 androidComponents {

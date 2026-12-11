@@ -16,11 +16,76 @@ permissions:
 env:
   JAVA_VERSION: 21
   ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL: 720
+  GRADLE_OPTS: "-Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000 -Dorg.gradle.internal.network.retry.max.attempts=2 -Dorg.gradle.internal.network.retry.initial.backOff=2000 -Dorg.gradle.workers.max=2"
 
 jobs:
 
+  warm-gradle-cache:
+    name: Warm Gradle cache
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      # Validates gradlew/gradle-wrapper.jar against known-good checksums. Run once here rather
+      # than in every job: it's a property of the checked-out wrapper files, not of any build
+      # output, so it can't be affected by what's in the Gradle cache.
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v5
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      # A single cache entry shared by the whole workflow, keyed by the files that decide what
+      # goes into the Gradle Home: dependency versions and the Gradle wrapper version. Not keyed
+      # by job, matrix leg, branch, or commit, so every job below restores this exact same entry
+      # instead of each keeping its own. This step is the only one that can write it (the other
+      # jobs use `actions/cache/restore`, which is read-only); every job repeats the identical
+      # `key:` expression below rather than sharing one variable, because `hashFiles` can only be
+      # called at step level, not from the workflow- or job-level `env:` GitHub Actions supports.
+      # If the cache ever needs a hard reset for a reason this hash won't catch, bump `v1`.
+      - name: Restore shared Gradle cache
+        id: gradle-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
+
+      - name: Set up Android NDK
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27d
+          link-to-sdk: true
+
+      # Only runs on a cache miss (new dependency, version bump, or wrapper change). Builds every
+      # build type/variant across every module, plus androidTest and unit-test compile classpaths,
+      # so this one run resolves every dependency coordinate the rest of the workflow could ask
+      # for. `actions/cache` saves the populated paths above once this job finishes.
+      - name: Populate Gradle cache
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        env:
+          APK_BUILD: "true"
+        run: ./gradlew assemble assembleAndroidTest testDebugUnitTest testCustomexampleDebugUnitTest --build-cache
+
+      - name: Stop Gradle daemon
+        if: steps.gradle-cache.outputs.cache-hit != 'true'
+        run: ./gradlew --stop
+
   automated-tests:
     name: Automated tests
+    needs: warm-gradle-cache
     strategy:
       matrix:
         # Android 17 (api-level 37.0, google_apis) temporarily disabled, see #5284.
@@ -47,7 +112,18 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-          cache: 'gradle'
+
+      - name: Restore shared Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
 
       - name: Enable KVM
         run: |
@@ -55,37 +131,9 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: AVD cache
-        uses: actions/cache@v6
-        id: avd-cache
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-${{ matrix.api-level }}-${{ matrix.target }}
-
       - name: Create unit test coverage
         if: ${{ matrix.api-level==30 }}
         run: ./gradlew testDebugUnitTest testCustomexampleDebugUnitTest
-
-      - name: Create AVD and generate snapshot for caching
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ matrix.api-level }}
-          target: ${{ matrix.target }}
-          arch: ${{ (matrix.api-level >= 30) && 'x86_64' || 'x86' }}
-          profile: pixel_2
-          force-avd-creation: false
-          sdcard-path-or-size: 1024M
-          heap-size: 1024M
-          ram-size: 4096M
-          cores: 4
-          disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
-          script: |
-            trap 'killall -INT crashpad_handler 2>/dev/null || true' EXIT
-            echo "Generated AVD snapshot for caching."
 
       - name: Create instrumentation coverage
         uses: ./.github/actions/android-emulator-runner
@@ -106,8 +154,6 @@ jobs:
       - name: Run benchmarks
         if: ${{ matrix.api-level==30 }}
         uses: reactivecircus/android-emulator-runner@v2
-        env:
-          GRADLE_OPTS: "-Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000 -Dorg.gradle.internal.network.retry.max.attempts=6 -Dorg.gradle.internal.network.retry.initial.backOff=2000"
         with:
           api-level: 30
           target: ${{ matrix.target }}
@@ -116,7 +162,7 @@ jobs:
           ram-size: 3072M
           heap-size: 1024M
           cores: 4
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
           disable-animations: true
           force-avd-creation: false
           script: |
@@ -139,6 +185,7 @@ jobs:
 
   automated-tests-playstore:
     name: Automated tests for PlayStore variant
+    needs: warm-gradle-cache
     strategy:
       matrix:
         api-level: [ 25, 30, 33, 34, 35, 36 ]
@@ -167,41 +214,24 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-          cache: 'gradle'
+
+      - name: Restore shared Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
 
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-
-      - name: AVD cache
-        uses: actions/cache@v6
-        id: avd-cache
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-${{ matrix.api-level }}-${{ matrix.target }}
-
-      - name: Create AVD and generate snapshot for caching
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ matrix.api-level }}
-          target: ${{ matrix.target }}
-          arch: ${{ (matrix.api-level >= 30) && 'x86_64' || 'x86' }}
-          profile: pixel_2
-          force-avd-creation: false
-          sdcard-path-or-size: 1024M
-          heap-size: 1024M
-          ram-size: 4096M
-          cores: 4
-          disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
-          script: |
-            trap 'killall -INT crashpad_handler 2>/dev/null || true' EXIT
-            echo "Generated AVD snapshot for caching."
 
       - name: Create instrumentation coverage for PlayStore variant
         uses: ./.github/actions/android-emulator-runner
@@ -214,6 +244,7 @@ jobs:
 
   automated-tests-branded-apps:
     name: Automated tests for Branded app
+    needs: warm-gradle-cache
     strategy:
       matrix:
         # Android 17 (api-level 37.0, google_apis) temporarily disabled, see #5284.
@@ -240,41 +271,24 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-          cache: 'gradle'
+
+      - name: Restore shared Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
 
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-
-      - name: AVD cache
-        uses: actions/cache@v6
-        id: avd-cache
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-${{ matrix.api-level }}-${{ matrix.target }}
-
-      - name: Create AVD and generate snapshot for caching
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ matrix.api-level }}
-          target: ${{ matrix.target }}
-          arch: ${{ (matrix.api-level >= 30) && 'x86_64' || 'x86' }}
-          profile: pixel_2
-          force-avd-creation: false
-          sdcard-path-or-size: 1024M
-          heap-size: 1024M
-          ram-size: 4096M
-          cores: 4
-          disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
-          script: |
-            trap 'killall -INT crashpad_handler 2>/dev/null || true' EXIT
-            echo "Generated AVD snapshot for caching."
 
       - name: Test branded app
         uses: ./.github/actions/android-emulator-runner
@@ -287,6 +301,7 @@ jobs:
 
   automated-tests-on-tablet:
     name: Automated tests on Tablet
+    needs: warm-gradle-cache
     strategy:
       matrix:
         api-level: [ 25, 30, 33, 34, 35, 36 ]
@@ -315,41 +330,24 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
-          cache: 'gradle'
+
+      - name: Restore shared Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
 
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-
-      - name: AVD cache
-        uses: actions/cache@v6
-        id: avd-cache
-        with:
-          path: |
-            ~/.android/avd/*
-            ~/.android/adb*
-          key: avd-${{ matrix.api-level }}-${{ matrix.target }}
-
-      - name: Create AVD and generate snapshot for caching
-        if: steps.avd-cache.outputs.cache-hit != 'true'
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ matrix.api-level }}
-          target: ${{ matrix.target }}
-          arch: ${{ (matrix.api-level >= 30) && 'x86_64' || 'x86' }}
-          profile: pixel_c
-          force-avd-creation: false
-          sdcard-path-or-size: 1024M
-          heap-size: 1024M
-          ram-size: 4096M
-          cores: 4
-          disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
-          script: |
-            trap 'killall -INT crashpad_handler 2>/dev/null || true' EXIT
-            echo "Generated AVD snapshot for caching."
 
       - name: File Opening test on Tablet
         uses: ./.github/actions/android-emulator-runner
@@ -362,6 +360,7 @@ jobs:
 
   code-formatting-job:
     name: Code Formatting
+    needs: warm-gradle-cache
     runs-on: ubuntu-24.04
     continue-on-error: true
 
@@ -375,7 +374,18 @@ jobs:
         with:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: temurin
-          cache: 'gradle'
+
+      - name: Restore shared Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
 
       - name: Static Analysis
         run: ./gradlew ktlintCheck
@@ -389,6 +399,7 @@ jobs:
 
   detekt:
     name: Detekt
+    needs: warm-gradle-cache
     runs-on: ubuntu-24.04
     continue-on-error: true
 
@@ -402,7 +413,18 @@ jobs:
         with:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: temurin
-          cache: 'gradle'
+
+      - name: Restore shared Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
 
       - name: Static Analysis
         run: ./gradlew detektDebug detektCustomexampleDebug
@@ -415,6 +437,7 @@ jobs:
 
   lint:
     name: Lint
+    needs: warm-gradle-cache
     runs-on: ubuntu-24.04
     continue-on-error: true
     steps:
@@ -429,7 +452,18 @@ jobs:
         with:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: temurin
-          cache: 'gradle'
+
+      - name: Restore shared Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
 
       - name: Run Debug Lint
         run: ./gradlew app:lintDebug branded:lintCustomexampleDebug
@@ -443,6 +477,7 @@ jobs:
 
   assemble:
     name: Assemble
+    needs: warm-gradle-cache
     runs-on: ubuntu-24.04
     continue-on-error: true
 
@@ -456,6 +491,18 @@ jobs:
         with:
           java-version: ${{ env.JAVA_VERSION }}
           distribution: temurin
+
+      - name: Restore shared Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
 
       - name: Set up Android NDK
         uses: nttld/setup-ndk@v1

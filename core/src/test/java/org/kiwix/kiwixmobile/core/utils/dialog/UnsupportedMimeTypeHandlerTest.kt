@@ -19,6 +19,7 @@
 package org.kiwix.kiwixmobile.core.utils.dialog
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.core.content.FileProvider
 import io.mockk.coEvery
@@ -115,7 +116,7 @@ class UnsupportedMimeTypeHandlerTest {
     val savedFile = mockk<File>()
 
     showDialogWith(SaveResult.FileSaved(savedFile))
-    every { handler.intent.resolveActivity(any()) } returns null
+    every { activity.startActivity(handler.intent) } throws ActivityNotFoundException()
 
     openAction.captured.invoke()
     advanceUntilIdle()
@@ -141,7 +142,7 @@ class UnsupportedMimeTypeHandlerTest {
     val mediaUri = mockk<Uri>()
 
     showDialogWith(SaveResult.MediaSaved(mediaUri, "demo.pdf"))
-    every { handler.intent.resolveActivity(any()) } returns null
+    every { activity.startActivity(handler.intent) } throws ActivityNotFoundException()
 
     openAction.captured.invoke()
     advanceUntilIdle()

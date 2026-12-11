@@ -40,7 +40,7 @@ inputs:
   gradle-opts:
     description: Value for the GRADLE_OPTS environment variable during the emulator script
     required: false
-    default: "-Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000 -Dorg.gradle.internal.network.retry.max.attempts=6 -Dorg.gradle.internal.network.retry.initial.backOff=2000"
+    default: "-Dorg.gradle.internal.http.connectionTimeout=60000 -Dorg.gradle.internal.http.socketTimeout=60000 -Dorg.gradle.internal.network.retry.max.attempts=2 -Dorg.gradle.internal.network.retry.initial.backOff=2000 -Dorg.gradle.workers.max=2"
 
 runs:
   using: composite
@@ -54,6 +54,7 @@ runs:
       env:
         GRADLE_OPTS: ${{ inputs.gradle-opts }}
         ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL: 60
+        ANDROID_EMULATOR_SCRIPT: ${{ inputs.script }}
       with:
         api-level: ${{ inputs.api-level }}
         target: ${{ inputs.target }}
@@ -62,7 +63,7 @@ runs:
         ram-size: ${{ inputs.ram-size }}
         cores: ${{ inputs.cores }}
         heap-size: ${{ inputs.heap-size }}
-        emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
+        emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-metrics
         sdcard-path-or-size: 1024M
         disable-animations: true
         force-avd-creation: false
@@ -71,9 +72,15 @@ runs:
           # The emulator's crashpad_handler subprocess can survive `adb emu kill` and
           # hang the android-emulator-runner action's teardown
           # (https://github.com/ReactiveCircus/android-emulator-runner/issues/385).
-          # Kill it once this script exits, regardless of the test outcome.
-          trap 'killall -INT crashpad_handler 2>/dev/null || true' EXIT
-          bash -c '${{ inputs.script }}'
+          # Kill it after the emulator shutdown starts; it can otherwise keep
+          # the runner action waiting for the emulator process indefinitely.
+          trap '(sleep 30; while pgrep -x crashpad_handler >/dev/null 2>&1; do echo "crashpad_handler: still running, killing"; pkill -9 crashpad_handler || true; sleep 5; done; echo "crashpad_handler: gone") &' EXIT
+          bash -c "$ANDROID_EMULATOR_SCRIPT"
+
+    - name: Wait before attempt 2
+      if: steps.attempt-1.outcome == 'failure'
+      shell: bash
+      run: sleep 60
 
     - name: Emulator test - attempt 2
       id: attempt-2
@@ -83,6 +90,7 @@ runs:
       env:
         GRADLE_OPTS: ${{ inputs.gradle-opts }}
         ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL: 60
+        ANDROID_EMULATOR_SCRIPT: ${{ inputs.script }}
       with:
         api-level: ${{ inputs.api-level }}
         target: ${{ inputs.target }}
@@ -97,8 +105,13 @@ runs:
         force-avd-creation: true
         emulator-boot-timeout: 1200
         script: |
-          trap 'killall -INT crashpad_handler 2>/dev/null || true' EXIT
-          bash -c '${{ inputs.script }}'
+          trap '(sleep 30; while pgrep -x crashpad_handler >/dev/null 2>&1; do echo "crashpad_handler: still running, killing"; pkill -9 crashpad_handler || true; sleep 5; done; echo "crashpad_handler: gone") &' EXIT
+          bash -c "$ANDROID_EMULATOR_SCRIPT"
+
+    - name: Wait before attempt 3
+      if: steps.attempt-2.outcome == 'failure'
+      shell: bash
+      run: sleep 180
 
     - name: Emulator test - attempt 3
       id: attempt-3
@@ -107,6 +120,7 @@ runs:
       env:
         GRADLE_OPTS: ${{ inputs.gradle-opts }}
         ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL: 60
+        ANDROID_EMULATOR_SCRIPT: ${{ inputs.script }}
       with:
         api-level: ${{ inputs.api-level }}
         target: ${{ inputs.target }}
@@ -121,8 +135,8 @@ runs:
         force-avd-creation: true
         emulator-boot-timeout: 1200
         script: |
-          trap 'killall -INT crashpad_handler 2>/dev/null || true' EXIT
-          bash -c '${{ inputs.script }}'
+          trap '(sleep 30; while pgrep -x crashpad_handler >/dev/null 2>&1; do echo "crashpad_handler: still running, killing"; pkill -9 crashpad_handler || true; sleep 5; done; echo "crashpad_handler: gone") &' EXIT
+          bash -c "$ANDROID_EMULATOR_SCRIPT"
 
     # ---------------------------------------------------------
     # Final result
