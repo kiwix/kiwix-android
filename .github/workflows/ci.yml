@@ -23,6 +23,7 @@ jobs:
   warm-gradle-cache:
     name: Warm Gradle cache
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - name: Code checkout
         uses: actions/checkout@v7
@@ -97,6 +98,7 @@ jobs:
         shard: [ 0, 1, 2, 3, 4, 5 ]
       fail-fast: true
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@main
@@ -146,7 +148,7 @@ jobs:
 
       - name: Upload screenshot result
         uses: actions/upload-artifact@v6
-        if: failure()
+        if: failure() || cancelled()
         with:
           name: ${{ matrix.api-level }}-${{ matrix.shard }}
           path: screencap.png
@@ -170,6 +172,7 @@ jobs:
 
       - name: Run benchmarks
         if: ${{ matrix.api-level==30 && matrix.shard==0 }}
+        timeout-minutes: 10
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
@@ -191,6 +194,7 @@ jobs:
     name: Automated tests coverage report
     needs: [ warm-gradle-cache, automated-tests ]
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - name: Code checkout
         uses: actions/checkout@v7
@@ -253,6 +257,7 @@ jobs:
             target: google_apis
       fail-fast: true
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@main
@@ -310,6 +315,7 @@ jobs:
         target: [ default ]
       fail-fast: true
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@main
@@ -369,6 +375,7 @@ jobs:
             target: google_apis
       fail-fast: true
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@main
@@ -420,6 +427,7 @@ jobs:
     name: Code Formatting
     needs: warm-gradle-cache
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     continue-on-error: true
 
     steps:
@@ -459,6 +467,7 @@ jobs:
     name: Detekt
     needs: warm-gradle-cache
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     continue-on-error: true
 
     steps:
@@ -497,6 +506,7 @@ jobs:
     name: Lint
     needs: warm-gradle-cache
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     continue-on-error: true
     steps:
 
@@ -537,6 +547,7 @@ jobs:
     name: Assemble
     needs: warm-gradle-cache
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     continue-on-error: true
 
     steps:
