@@ -20,6 +20,7 @@ package org.kiwix.kiwixmobile.core.dao
 
 import android.os.Build
 import android.os.FileObserver
+import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -163,10 +164,12 @@ class LibkiwixBookOnDisk @Inject constructor(
     }
   }
 
-  private fun handleFileSystemEvent(watchDir: File, path: String, event: Int) {
+  @VisibleForTesting
+  internal fun handleFileSystemEvent(watchDir: File, path: String, event: Int) {
     fileSystemEventChannel.trySend {
       val file = File(watchDir, path)
-      when (event) {
+      // Events about a directory also carry the IN_ISDIR flag, so keep only the event type.
+      when (event and FileObserver.ALL_EVENTS) {
         FileObserver.CREATE -> if (file.isDirectory) watchDirectory(file)
         FileObserver.MOVED_TO -> handleMovedIn(file)
         FileObserver.CLOSE_WRITE -> addZimFileIfValid(file)
