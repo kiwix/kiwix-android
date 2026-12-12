@@ -52,6 +52,7 @@ import org.kiwix.kiwixmobile.core.main.reader.CoreReaderViewModel
 import org.kiwix.kiwixmobile.core.main.reader.ReaderMenuState
 import org.kiwix.kiwixmobile.core.main.reader.RestoreOrigin
 import org.kiwix.kiwixmobile.core.main.reader.helper.BookmarkManager
+import org.kiwix.kiwixmobile.core.main.reader.helper.CameraPhotoFileManager
 import org.kiwix.kiwixmobile.core.main.reader.helper.FindInPageManager
 import org.kiwix.kiwixmobile.core.main.reader.helper.PendingSearchItemManager
 import org.kiwix.kiwixmobile.core.main.reader.helper.ReadAloudManager
@@ -102,6 +103,7 @@ class BrandedReaderViewModel @Inject constructor(
   readerIntentManager: ReaderIntentManager,
   pendingSearchItemManager: PendingSearchItemManager,
   readerPageManager: ReaderPageManager,
+  cameraPhotoFileManager: CameraPhotoFileManager,
   readAloudManager: ReadAloudManager,
   donationDialogHandler: DonationDialogHandler,
   findInPageManager: FindInPageManager,
@@ -124,6 +126,7 @@ class BrandedReaderViewModel @Inject constructor(
     readerIntentManager,
     pendingSearchItemManager,
     readerPageManager,
+    cameraPhotoFileManager,
     readAloudManager,
     donationDialogHandler,
     findInPageManager,
