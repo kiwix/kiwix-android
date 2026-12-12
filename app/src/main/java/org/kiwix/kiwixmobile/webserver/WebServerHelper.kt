@@ -17,6 +17,7 @@
  */
 package org.kiwix.kiwixmobile.webserver
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.FlowPreview
@@ -40,7 +41,7 @@ import org.kiwix.kiwixmobile.core.utils.files.Log
 import org.kiwix.kiwixmobile.webserver.wifi_hotspot.IpAddressCallbacks
 import org.kiwix.kiwixmobile.webserver.wifi_hotspot.ServerStatus
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * WebServerHelper class is used to set up the suitable environment i.e. getting the
@@ -118,45 +119,52 @@ class WebServerHelper @Inject constructor(
   /**
    * Starts polling for a valid IP address using a [Flow].
    * - Polls every [FINDING_IP_ADDRESS_RETRY_TIME] milliseconds.
-   * - If a valid IP is found, invokes [IpAddressCallbacks.onIpAddressInvalid].
-   * - If no valid IP is found within [FINDING_IP_ADDRESS_TIMEOUT] seconds,
+   * - If a valid IP is found, invokes [IpAddressCallbacks.onIpAddressValid].
+   * - If no valid IP is found within [FINDING_IP_ADDRESS_TIMEOUT] milliseconds,
    * invokes [IpAddressCallbacks.onIpAddressInvalid].
-   * - Automatically cancels if [serviceScope] is cancelled (e.g. lifecycle aware).
+   * - Automatically cancels if [serviceScope] is canceled (e.g. lifecycle aware).
    */
   @OptIn(FlowPreview::class)
   fun pollForValidIpAddress(serviceScope: CoroutineScope) {
     serviceScope.launch(mainDispatcher) {
       ipPollingFlow()
-        .timeout(FINDING_IP_ADDRESS_TIMEOUT.seconds)
-        .catch {
-          Log.d(TAG, "Unable to turn on server", it)
+        .timeout(FINDING_IP_ADDRESS_TIMEOUT.milliseconds)
+        .catch { cause ->
+          Log.d(TAG, "Unable to turn on server", cause)
           ipAddressCallbacks.onIpAddressInvalid()
         }.collect {
           ipAddressCallbacks.onIpAddressValid()
           Log.d(TAG, "onSuccess:  $it")
         }
+    }.invokeOnCompletion { cause ->
+      if (cause is CancellationException) {
+        ipAddressCallbacks.onIpAddressInvalid()
+      }
     }
   }
 
   /**
-   * Creates a [Flow] that emits the current IP address every [FINDING_IP_ADDRESS_RETRY_TIME] milliseconds.
-   * - If the returned IP is not [INVALID_IP], the flow completes.
+   * Creates a [Flow] that polls for a valid IP address every [FINDING_IP_ADDRESS_RETRY_TIME] milliseconds.
+   * - Emits and completes once an IP other than [INVALID_IP] is returned.
    */
   @Suppress("TooGenericExceptionCaught")
   private fun ipPollingFlow(): Flow<String?> = flow {
     while (true) {
       // if ip address is not found wait for 1 second to again getting the ip address.
       // this is equivalent to our `rxJava` code.
-      delay(FINDING_IP_ADDRESS_RETRY_TIME)
+      delay(FINDING_IP_ADDRESS_RETRY_TIME.milliseconds)
       val ip = try {
         getIp()
+      } catch (e: CancellationException) {
+        throw e
       } catch (e: Exception) {
         Log.e(TAG, "Error getting IP address", e)
         INVALID_IP
       }
-      emit(ip)
-
-      if (ip != INVALID_IP) break
+      if (ip != INVALID_IP) {
+        emit(ip)
+        break
+      }
     }
   }.flowOn(ioDispatcher)
 
