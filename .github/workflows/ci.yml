@@ -85,7 +85,7 @@ jobs:
         run: ./gradlew --stop
 
   automated-tests:
-    name: Automated tests
+    name: UI, app (${{ matrix.api-level }}, ${{ matrix.shard }})
     needs: warm-gradle-cache
     strategy:
       matrix:
@@ -246,7 +246,7 @@ jobs:
             **/reports/
 
   automated-tests-playstore:
-    name: Automated tests for PlayStore variant
+    name: UI, playstore (${{ matrix.api-level }})
     needs: warm-gradle-cache
     strategy:
       matrix:
@@ -306,7 +306,7 @@ jobs:
           script: bash contrib/instrumentation-release.sh
 
   automated-tests-branded-apps:
-    name: Automated tests for Branded app
+    name: UI, branded (${{ matrix.api-level }})
     needs: warm-gradle-cache
     strategy:
       matrix:
@@ -364,7 +364,7 @@ jobs:
           script: bash contrib/instrumentation-brandedapps.sh
 
   automated-tests-on-tablet:
-    name: Automated tests on Tablet
+    name: UI, tablet (${{ matrix.api-level }})
     needs: warm-gradle-cache
     strategy:
       matrix:
