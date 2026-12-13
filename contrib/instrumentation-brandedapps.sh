@@ -61,7 +61,9 @@ if is_app_installed "$TEST_ORCHESTRATOR_PACKAGE"; then
 fi
 
 
-if ./gradlew connectedCustomexampleDebugAndroidTest; then
+source "$(dirname "${BASH_SOURCE[0]}")/stall_watchdog.sh"
+
+if run_gradle_with_stall_watchdog connectedCustomexampleDebugAndroidTest; then
   echo "connectedCustomexampleDebugAndroidTest succeeded" >&2
 else
   adb exec-out screencap -p >screencap.png

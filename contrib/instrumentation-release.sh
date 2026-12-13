@@ -62,7 +62,9 @@ if is_app_installed "$TEST_ORCHESTRATOR_PACKAGE"; then
   adb uninstall "${TEST_ORCHESTRATOR_PACKAGE}"
 fi
 
-if ./gradlew :app:connectedDebugAndroidTest -PtestingMinimizedBuild -Pandroid.testInstrumentationRunnerArguments.class="$TEST_CLASSES" -Dfile.encoding=UTF-8; then
+source "$(dirname "${BASH_SOURCE[0]}")/stall_watchdog.sh"
+
+if run_gradle_with_stall_watchdog :app:connectedDebugAndroidTest -PtestingMinimizedBuild -Pandroid.testInstrumentationRunnerArguments.class="$TEST_CLASSES" -Dfile.encoding=UTF-8; then
   echo "connectedDebugAndroidTest for release variant succeeded" >&2
 else
   adb exec-out screencap -p >screencap.png

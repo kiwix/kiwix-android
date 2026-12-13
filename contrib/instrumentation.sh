@@ -71,33 +71,11 @@ if [ "${NUM_SHARDS:-1}" -gt 1 ]; then
   )
 fi
 
-# A hung emulator (seen on API 25) never starts the tests after Gradle dispatches them. Kill Gradle
-# if no test run starts within 50 seconds of dispatch, so the action retries on a fresh emulator.
-stall_watchdog() {
-  local gradle_pid="$1" log="$2"
-  until grep -q "Running tests on devices" "$log"; do
-    kill -0 "$gradle_pid" 2>/dev/null || return 0
-    sleep 5
-  done
-  for _ in $(seq 10); do
-    adb logcat -d -s TestRunner:I | grep -q "run started" && return 0
-    kill -0 "$gradle_pid" 2>/dev/null || return 0
-    sleep 5
-  done
-  echo "No test run started within 50 seconds of dispatch; killing Gradle so the step retries" >&2
-  kill "$gradle_pid"
-}
+source "$(dirname "${BASH_SOURCE[0]}")/stall_watchdog.sh"
 
-gradle_log="$(mktemp)"
-./gradlew jacocoInstrumentationTestReport "${shard_args[@]}" > >(tee "$gradle_log") 2>&1 &
-gradle_pid=$!
-stall_watchdog "$gradle_pid" "$gradle_log" &
-watchdog_pid=$!
-if wait "$gradle_pid"; then
-  kill "$watchdog_pid" 2>/dev/null || true
+if run_gradle_with_stall_watchdog jacocoInstrumentationTestReport "${shard_args[@]}"; then
   echo "jacocoInstrumentationTestReport succeeded" >&2
 else
-  kill "$watchdog_pid" 2>/dev/null || true
   adb exec-out screencap -p >screencap.png
   exit 1
 fi

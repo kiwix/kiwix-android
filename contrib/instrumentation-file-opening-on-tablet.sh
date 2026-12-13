@@ -58,7 +58,9 @@ if is_app_installed "$TEST_ORCHESTRATOR_PACKAGE"; then
   adb uninstall "${TEST_ORCHESTRATOR_PACKAGE}"
 fi
 
-if ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.kiwix.kiwixmobile.localLibrary.OpeningFilesFromStorageTest -Dfile.encoding=UTF-8; then
+source "$(dirname "${BASH_SOURCE[0]}")/stall_watchdog.sh"
+
+if run_gradle_with_stall_watchdog :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.kiwix.kiwixmobile.localLibrary.OpeningFilesFromStorageTest -Dfile.encoding=UTF-8; then
   echo "connectedDebugAndroidTest for file opening in tablet succeeded" >&2
 else
   adb exec-out screencap -p >screencap.png
