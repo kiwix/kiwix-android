@@ -157,6 +157,37 @@ class LanguageViewModelTest {
     }
 
     @Test
+    fun whenSelectedOnlineContentLanguageIsEmpty_selectsAllDeviceLanguagesInPriorityOrder() =
+      runTest {
+        every { kiwixDataStore.selectedOnlineContentLanguage } returns MutableStateFlow("")
+        val configuration = mockk<Configuration>()
+        val localeList = mockk<LocaleList>()
+        val deviceLocales = listOf(Locale.GERMAN, Locale.ENGLISH, Locale.FRENCH)
+        every { localeList.size() } returns deviceLocales.size
+        deviceLocales.forEachIndexed { index, locale ->
+          every { localeList[index] } returns locale
+        }
+        every { configuration.locales } returns localeList
+        every { application.resources.configuration } returns configuration
+
+        val english = Language("eng", active = false, occurrencesOfLanguage = 50, id = 1)
+        val french = Language("fra", active = false, occurrencesOfLanguage = 30, id = 2)
+        val german = Language("deu", active = false, occurrencesOfLanguage = 40, id = 3)
+        val spanish = Language("spa", active = false, occurrencesOfLanguage = 20, id = 4)
+        coEvery {
+          observeLanguages(any(), any(), any())
+        } returns ObserveLanguages.Result.Success(listOf(english, french, german, spanish))
+
+        createViewModel()
+        advanceUntilIdle()
+
+        val content = languageViewModel.state.value as State.Content
+        val activeCodes = content.items.filter { it.active }.map { it.languageCode }
+        assertThat(activeCodes).containsExactlyInAnyOrder("eng", "fra", "deu")
+        assertThat(content.selectedLanguageOrder).containsExactly("deu", "eng", "fra")
+      }
+
+    @Test
     fun whenObserveLanguagesReturnsBlankLanguageCode_filtersItOut() = runTest {
       val blankLanguage = createLanguage(code = "")
       val english = createLanguage()

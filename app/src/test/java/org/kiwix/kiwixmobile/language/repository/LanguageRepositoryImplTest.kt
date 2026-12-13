@@ -18,6 +18,10 @@
 
 package org.kiwix.kiwixmobile.language.repository
 
+import android.content.Context
+import android.content.res.Configuration
+import android.content.res.Resources
+import android.os.LocaleList
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -35,12 +39,14 @@ import org.kiwix.kiwixmobile.core.data.remote.LanguageEntry
 import org.kiwix.kiwixmobile.core.data.remote.LanguageFeed
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.sharedFunctions.MainDispatcherRule
+import java.util.Locale
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LanguageRepositoryImplTest {
   @RegisterExtension
   val dispatcherRule = MainDispatcherRule()
 
+  private val context: Context = mockk(relaxed = true)
   private val kiwixService: KiwixService = mockk()
   private val kiwixDataStore: KiwixDataStore = mockk()
 
@@ -48,7 +54,9 @@ class LanguageRepositoryImplTest {
 
   @BeforeEach
   fun setup() {
+    every { kiwixDataStore.prefLanguage } returns flowOf("")
     repository = LanguageRepositoryImpl(
+      context = context,
       kiwixService = kiwixService,
       kiwixDataStore = kiwixDataStore,
       ioDispatcher = dispatcherRule.dispatcher
@@ -125,6 +133,54 @@ class LanguageRepositoryImplTest {
       // Second language is fra
       assertThat(languages[1].languageCode).isEqualTo("fra")
       assertThat(languages[1].active).isTrue()
+    }
+
+  @Test
+  fun `fetchLanguages marks all device languages active when selectedOnlineContentLanguage is empty`() =
+    runTest {
+      val configuration = mockk<Configuration>()
+      val localeList = mockk<LocaleList>()
+      val deviceLocales = listOf(Locale.ENGLISH, Locale.FRENCH, Locale.GERMAN)
+      every { localeList.size() } returns deviceLocales.size
+      deviceLocales.forEachIndexed { index, locale ->
+        every { localeList[index] } returns locale
+      }
+      every { configuration.locales } returns localeList
+      val resources = mockk<Resources>(relaxed = true)
+      every { resources.configuration } returns configuration
+      every { context.resources } returns resources
+
+      val languageFeed = LanguageFeed().apply {
+        entries = listOf(
+          LanguageEntry().apply {
+            languageCode = "eng"
+            count = 10
+          },
+          LanguageEntry().apply {
+            languageCode = "fra"
+            count = 5
+          },
+          LanguageEntry().apply {
+            languageCode = "deu"
+            count = 8
+          },
+          LanguageEntry().apply {
+            languageCode = "spa"
+            count = 12
+          }
+        )
+      }
+
+      coEvery { kiwixService.getLanguages() } returns languageFeed
+      every { kiwixDataStore.selectedOnlineContentLanguage } returns flowOf("")
+      every { kiwixDataStore.prefLanguage } returns flowOf("")
+
+      val result = repository.fetchLanguages().toList()
+      advanceUntilIdle()
+
+      assertThat(result).hasSize(1)
+      val activeCodes = result[0].filter { it.active }.map { it.languageCode }
+      assertThat(activeCodes).containsExactly("eng", "fra", "deu")
     }
 
   @Test

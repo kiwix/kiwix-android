@@ -136,4 +136,50 @@ class LocaleHelperTest {
     val locale = LocaleHelper.getSystemLocale(context)
     assertNotNull(locale)
   }
+
+  @Test
+  fun `getSystemLocales returns all configured device locales in order`() {
+    val mockedConfiguration = mockk<Configuration>()
+    val locales = mockLocaleList(Locale.ENGLISH, Locale.FRENCH, Locale.GERMAN)
+    every { resources.configuration } returns mockedConfiguration
+    every { mockedConfiguration.locales } returns locales
+
+    val result = LocaleHelper.getSystemLocales(context)
+
+    assertEquals(listOf(Locale.ENGLISH, Locale.FRENCH, Locale.GERMAN), result)
+  }
+
+  @Test
+  fun `getAppLocales returns all system locales when no per-app language is set`() = runTest {
+    val mockedConfiguration = mockk<Configuration>()
+    val locales = mockLocaleList(Locale.ENGLISH, Locale.FRENCH, Locale.GERMAN)
+    every { resources.configuration } returns mockedConfiguration
+    every { mockedConfiguration.locales } returns locales
+    every { kiwixDataStore.prefLanguage } returns flowOf("")
+
+    val result = LocaleHelper.getAppLocales(context, kiwixDataStore)
+
+    assertEquals(listOf(Locale.ENGLISH, Locale.FRENCH, Locale.GERMAN), result)
+  }
+
+  @Test
+  fun `getAppLanguageCodes returns deduplicated ISO3 codes in priority order`() = runTest {
+    val mockedConfiguration = mockk<Configuration>()
+    val locales = mockLocaleList(Locale.US, Locale.UK, Locale.FRENCH, Locale.GERMAN)
+    every { resources.configuration } returns mockedConfiguration
+    every { mockedConfiguration.locales } returns locales
+    every { kiwixDataStore.prefLanguage } returns flowOf("")
+
+    val result = LocaleHelper.getAppLanguageCodes(context, kiwixDataStore)
+
+    assertEquals(listOf("eng", "fra", "deu"), result)
+  }
+
+  private fun mockLocaleList(vararg locales: Locale): LocaleList =
+    mockk<LocaleList>().apply {
+      every { size() } returns locales.size
+      locales.forEachIndexed { index, locale ->
+        every { get(index) } returns locale
+      }
+    }
 }
