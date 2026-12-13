@@ -18,6 +18,9 @@
 #
 #
 
+source "$(dirname "${BASH_SOURCE[0]}")/stall_watchdog.sh"
+restart_adb_server
+
 # Enable Wi-Fi on the emulator
 adb shell svc wifi enable
 # Stop a crashing process from putting up a dialog that holds window focus, which fails
@@ -60,8 +63,6 @@ if is_app_installed "$TEST_ORCHESTRATOR_PACKAGE"; then
   adb uninstall "${TEST_ORCHESTRATOR_PACKAGE}"
 fi
 
-
-source "$(dirname "${BASH_SOURCE[0]}")/stall_watchdog.sh"
 
 if run_gradle_with_stall_watchdog connectedCustomexampleDebugAndroidTest; then
   echo "connectedCustomexampleDebugAndroidTest succeeded" >&2

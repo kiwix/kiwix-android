@@ -18,7 +18,36 @@
 #
 #
 
-# Source this file, then call `run_gradle_with_stall_watchdog <gradle args>` instead of `./gradlew`.
+# Source this file. Call `restart_adb_server` before the first adb command, and
+# `run_gradle_with_stall_watchdog <gradle args>` instead of `./gradlew`.
+
+# The emulator starts before any adb server exists, so the first adb call at boot fails with
+# "device offline". Start from a fresh server and wait until the emulator is connected.
+restart_adb_server() {
+  adb kill-server || true
+  adb start-server || true
+  timeout 60 adb wait-for-device || true
+}
+
+# Printed when a stall is detected, to show whether the host or the device is stuck.
+# Every command is bounded so the diagnostics cannot hang themselves.
+dump_stall_diagnostics() {
+  echo "::group::Stall diagnostics" >&2
+  echo "--- host adb and java processes" >&2
+  ps -eo pid,etime,args | grep -E '[a]db|[j]ava' | cut -c1-220 >&2 || true
+  echo "--- adb devices" >&2
+  timeout 10 adb devices -l >&2 || true
+  local pid
+  for pid in $(jcmd -l 2>/dev/null | grep -v JCmd | awk '{print $1}'); do
+    echo "--- thread dump of java process $pid" >&2
+    timeout 15 jcmd "$pid" Thread.print 2>&1 | head -150 >&2 || true
+  done
+  echo "--- device processes" >&2
+  timeout 15 adb shell ps >&2 || true
+  echo "--- device package manager and installd log" >&2
+  timeout 15 adb logcat -d -v time PackageManager:V installd:V '*:W' | tail -150 >&2 || true
+  echo "::endgroup::" >&2
+}
 
 # A hung emulator (seen on API 25) never starts the tests after Gradle dispatches them. Kill Gradle
 # if no test run starts within 50 seconds of dispatch, so the action retries on a fresh emulator.
@@ -29,11 +58,12 @@ stall_watchdog() {
     sleep 5
   done
   for _ in $(seq 10); do
-    adb logcat -d -s TestRunner:I | grep -q "run started" && return 0
+    timeout 10 adb logcat -d -s TestRunner:I | grep -q "run started" && return 0
     kill -0 "$gradle_pid" 2>/dev/null || return 0
     sleep 5
   done
-  echo "No test run started within 50 seconds of dispatch; killing Gradle so the step retries" >&2
+  echo "No test run started within 50 seconds of dispatch; collecting diagnostics, then killing Gradle so the step retries" >&2
+  dump_stall_diagnostics
   kill "$gradle_pid"
 }
 

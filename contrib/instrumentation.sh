@@ -18,6 +18,9 @@
 #
 #
 
+source "$(dirname "${BASH_SOURCE[0]}")/stall_watchdog.sh"
+restart_adb_server
+
 # Enable Wi-Fi on the emulator
 adb shell svc wifi enable
 # Stop a crashing process from putting up a dialog that holds window focus, which fails
@@ -70,8 +73,6 @@ if [ "${NUM_SHARDS:-1}" -gt 1 ]; then
     "-Pandroid.testInstrumentationRunnerArguments.shardIndex=${SHARD_INDEX:-0}"
   )
 fi
-
-source "$(dirname "${BASH_SOURCE[0]}")/stall_watchdog.sh"
 
 if run_gradle_with_stall_watchdog jacocoInstrumentationTestReport "${shard_args[@]}"; then
   echo "jacocoInstrumentationTestReport succeeded" >&2
