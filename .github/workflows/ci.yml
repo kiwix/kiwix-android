@@ -96,7 +96,7 @@ jobs:
         # shard boots its own emulator (~1 min setup), so more shards trade parallelism for
         # that fixed cost. Keep in sync with NUM_SHARDS below.
         shard: [ 0, 1, 2, 3, 4, 5 ]
-      fail-fast: true
+      fail-fast: false
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -255,7 +255,7 @@ jobs:
         include:
           - api-level: '37.0'
             target: google_apis
-      fail-fast: true
+      fail-fast: false
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -313,7 +313,7 @@ jobs:
         # Android 17 (api-level 37.0, google_apis) temporarily disabled, see #5284.
         api-level: [ 25, 30, 33, 34, 35, 36 ]
         target: [ default ]
-      fail-fast: true
+      fail-fast: false
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -373,7 +373,7 @@ jobs:
         include:
           - api-level: '37.0'
             target: google_apis
-      fail-fast: true
+      fail-fast: false
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
