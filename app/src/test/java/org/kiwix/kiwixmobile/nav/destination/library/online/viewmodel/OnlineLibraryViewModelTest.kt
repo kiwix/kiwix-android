@@ -136,7 +136,7 @@ class OnlineLibraryViewModelTest {
   fun setup() {
     every { connectivityObserver.networkStates } returns MutableStateFlow(NetworkState.NOT_CONNECTED)
     every { observeItems.invoke(any(), any(), any(), any()) } returns emptyFlow()
-    every { observeLibrary.invoke(any()) } returns flowOf(mockk(relaxed = true))
+    every { observeLibrary.invoke(any()) } returns emptyFlow()
     every { observeNetwork.invoke(any()) } returns emptyFlow()
     every { kiwixDataStore.selectedOnlineContentCategory } returns MutableStateFlow("")
     every { kiwixDataStore.selectedOnlineContentLanguage } returns MutableStateFlow("")
@@ -1437,6 +1437,35 @@ class OnlineLibraryViewModelTest {
       val tabs = viewModel.createTabs("ady,afr,eng")
       assertThat(tabs).hasSize(3)
       assertThat(tabs.map { it.languageCode }).containsExactly("ady", "afr", "eng")
+    }
+
+    @Test
+    fun `a filter change clears counts and ignores a late total from the previous search`() = runTest {
+      val input = OnlineLibraryViewModel.FiltersInput("books", "eng,fra", "water")
+      viewModel.handleFiltersChanged(input)
+      val request = viewModel.currentRequest
+      val count = OnlineLibraryViewModel.OnlineLibraryState.LanguageCount(request, "fra", 24)
+      viewModel.handleLibraryState(count)
+
+      assertEquals(24, viewModel.uiState.value.tabs.last().resultCount)
+      viewModel.handleFiltersChanged(input.copy(searchQuery = "fish"))
+      viewModel.handleLibraryState(count)
+
+      assertThat(viewModel.uiState.value.tabs.last().resultCount).isNull()
+      assertThat(viewModel.onlineLibraryRequest.replayCache.last().otherLanguagesToCount).containsExactly("fra")
+    }
+
+    @Test
+    fun `initial single-tab creation preserves totalResults received before tabs existed`() = runTest {
+      val initialRequest = OnlineLibraryViewModel.OnlineLibraryRequest("", "", "eng", false, 0)
+      viewModel.currentRequest = initialRequest
+      viewModel.handleLibraryState(
+        Success(books = emptyList(), totalPages = 3, request = initialRequest, totalResults = 128)
+      )
+
+      viewModel.handleFiltersChanged(OnlineLibraryViewModel.FiltersInput("", "eng", ""))
+
+      assertEquals(128, viewModel.uiState.value.tabs.single().resultCount)
     }
 
     @Test

@@ -116,7 +116,7 @@ fun TagsView(tags: List<KiwixTag>, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun TagChip(
+internal fun TagChip(
   text: String,
   containerColorLight: Color,
   containerColorDark: Color,
