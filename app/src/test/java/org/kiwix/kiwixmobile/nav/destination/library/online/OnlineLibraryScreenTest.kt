@@ -22,13 +22,20 @@ import android.os.Build
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -139,6 +146,33 @@ class OnlineLibraryScreenTest {
     composeTestRule
       .onNodeWithTag(SHOW_FETCHING_LIBRARY_LAYOUT_TESTING_TAG)
       .assertExists()
+      .assertIsDisplayed()
+      .assertContentDescriptionEquals("Loading...")
+
+    composeTestRule
+      .onNodeWithTag(CONTENT_LOADING_PROGRESS_BAR_TESTING_TAG)
+      .assertIsDisplayed()
+      .assert(
+        SemanticsMatcher.expectValue(
+          SemanticsProperties.ProgressBarRangeInfo,
+          ProgressBarRangeInfo.Indeterminate
+        )
+      )
+
+    composeTestRule
+      .onNodeWithText("Loading...")
+      .assertDoesNotExist()
+  }
+
+  @Test
+  fun `hides scanning progress bar when not scanning`() {
+    renderScreen(
+      createUiState(showScanningProgressBar = false, scanningProgressBarMessage = "Loading...")
+    )
+
+    composeTestRule
+      .onNodeWithTag(SHOW_FETCHING_LIBRARY_LAYOUT_TESTING_TAG)
+      .assertDoesNotExist()
   }
 
   @Test
