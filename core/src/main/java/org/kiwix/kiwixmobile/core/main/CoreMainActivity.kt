@@ -441,7 +441,6 @@ abstract class CoreMainActivity : BaseActivity() {
 
   protected fun handleDrawerOnNavigation() {
     closeNavigationDrawer()
-    disableLeftDrawer()
   }
 
   private fun cancelBackgroundTimeoutNotification() {
