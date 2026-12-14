@@ -42,7 +42,7 @@ const val CONTENT_LOADING_PROGRESS_BAR_TESTING_TAG = "contentLoadingProgressBar"
 fun ContentLoadingProgressBar(
   modifier: Modifier = Modifier,
   progressBarStyle: ProgressBarStyle = ProgressBarStyle.CIRCLE,
-  progress: Int = ZERO,
+  progress: Int? = ZERO,
   progressBarColor: Color = DenimBlue400,
   progressBarTrackColor: Color = MineShaftGray350,
   circularProgressBarStockWidth: Dp = ProgressIndicatorDefaults.CircularStrokeWidth,
@@ -60,25 +60,36 @@ fun ContentLoadingProgressBar(
     }
 
     ProgressBarStyle.HORIZONTAL -> {
-      LinearProgressIndicator(
-        modifier = Modifier
-          .semantics { testTag = CONTENT_LOADING_PROGRESS_BAR_TESTING_TAG }
-          .then(modifier)
-          .fillMaxWidth(),
-        progress = { progress.toFloat() / HUNDERED },
-        color = progressBarColor,
-        trackColor = progressBarTrackColor,
-        gapSize = ZERO.dp,
-        strokeCap = StrokeCap.Butt,
-        drawStopIndicator = {
-          drawStopIndicator(
-            drawScope = this,
-            stopSize = ZERO.dp,
-            color = progressBarTrackColor,
-            strokeCap = StrokeCap.Butt
-          )
-        }
-      )
+      val horizontalModifier = Modifier
+        .semantics { testTag = CONTENT_LOADING_PROGRESS_BAR_TESTING_TAG }
+        .then(modifier)
+        .fillMaxWidth()
+      if (progress == null) {
+        LinearProgressIndicator(
+          modifier = horizontalModifier,
+          color = progressBarColor,
+          trackColor = progressBarTrackColor,
+          gapSize = ZERO.dp,
+          strokeCap = StrokeCap.Butt
+        )
+      } else {
+        LinearProgressIndicator(
+          modifier = horizontalModifier,
+          progress = { progress.toFloat() / HUNDERED },
+          color = progressBarColor,
+          trackColor = progressBarTrackColor,
+          gapSize = ZERO.dp,
+          strokeCap = StrokeCap.Butt,
+          drawStopIndicator = {
+            drawStopIndicator(
+              drawScope = this,
+              stopSize = ZERO.dp,
+              color = progressBarTrackColor,
+              strokeCap = StrokeCap.Butt
+            )
+          }
+        )
+      }
     }
   }
 }
