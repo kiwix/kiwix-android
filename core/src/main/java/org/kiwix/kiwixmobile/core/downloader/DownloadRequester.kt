@@ -24,5 +24,6 @@ interface DownloadRequester {
   fun cancel(downloadId: Long)
   fun retryDownload(downloadId: Long)
   fun pauseResumeDownload(downloadId: Long, isPause: Boolean)
+  suspend fun resolveDownloadUrl(bookUrl: String?): String?
   fun startDownloadMonitorService()
 }

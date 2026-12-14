@@ -29,6 +29,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -365,6 +366,92 @@ class DownloadManagerRequesterTest {
       verify(exactly = 0) { downloadRoomDao.deleteDownloadByDownloadId(any<Long>()) }
       coVerify(exactly = 0) { downloadRoomDao.addIfDoesNotExist(any(), any(), any()) }
     }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun `retryDownload should preserve Room row when meta4 resolution throws CancellationException`() =
+    runTest {
+      createRequester()
+      val downloadId = 42L
+      val meta4Url = "https://download.kiwix.org/zim/test.zim.meta4"
+      val errorCallbackSlot = slot<Func<Error>>()
+      every {
+        fetch.retry(
+          id = downloadId.toInt(),
+          func = null,
+          func2 = capture(errorCallbackSlot)
+        )
+      } answers {
+        errorCallbackSlot.captured.call(Error.REQUEST_DOES_NOT_EXIST)
+        fetch
+      }
+      val staleEntity = mockk<DownloadRoomEntity>(relaxed = true)
+      every { staleEntity.url } returns meta4Url
+      every { downloadRoomDao.getEntityForDownloadId(downloadId) } returns staleEntity
+      coEvery { kiwixService.getMetaLinks(meta4Url) } throws CancellationException("Cancelled")
+
+      requester.retryDownload(downloadId)
+      advanceUntilIdle()
+
+      coVerify { kiwixService.getMetaLinks(meta4Url) }
+      verify(exactly = 0) { downloadRoomDao.deleteDownloadByDownloadId(any<Long>()) }
+      coVerify(exactly = 0) { downloadRoomDao.addIfDoesNotExist(any(), any(), any()) }
+    }
+
+  @Test
+  fun `resolveDownloadUrl should return null when bookUrl is null`() = runTest {
+    createRequester()
+
+    val result = requester.resolveDownloadUrl(null)
+
+    Assertions.assertNull(result)
+    coVerify(exactly = 0) { kiwixService.getMetaLinks(any()) }
+  }
+
+  @Test
+  fun `resolveDownloadUrl should return the url unchanged when it is not a meta4 link`() =
+    runTest {
+      createRequester()
+      val url = "https://download.kiwix.org/zim/test.zim"
+
+      val result = requester.resolveDownloadUrl(url)
+
+      Assertions.assertEquals(url, result)
+      coVerify(exactly = 0) { kiwixService.getMetaLinks(any()) }
+    }
+
+  @Test
+  fun `resolveDownloadUrl should resolve a meta4 url regardless of extension case`() = runTest {
+    createRequester()
+    val meta4Url = "https://download.kiwix.org/zim/test.zim.META4"
+    val resolvedUrl = "https://mirror.example.org/zim/test.zim"
+    val metaLink = mockk<MetaLinkNetworkEntity> {
+      every { relevantUrl } returns mockk {
+        every { value } returns resolvedUrl
+      }
+    }
+    coEvery { kiwixService.getMetaLinks(meta4Url) } returns metaLink
+
+    val result = requester.resolveDownloadUrl(meta4Url)
+
+    Assertions.assertEquals(resolvedUrl, result)
+  }
+
+  @Test
+  fun `resolveDownloadUrl should return null when relevantUrl value is null`() = runTest {
+    createRequester()
+    val meta4Url = "https://download.kiwix.org/zim/test.zim.meta4"
+    val metaLink = mockk<MetaLinkNetworkEntity> {
+      every { relevantUrl } returns mockk {
+        every { value } returns null
+      }
+    }
+    coEvery { kiwixService.getMetaLinks(meta4Url) } returns metaLink
+
+    val result = requester.resolveDownloadUrl(meta4Url)
+
+    Assertions.assertNull(result)
+  }
 
   @OptIn(ExperimentalCoroutinesApi::class)
   @Test

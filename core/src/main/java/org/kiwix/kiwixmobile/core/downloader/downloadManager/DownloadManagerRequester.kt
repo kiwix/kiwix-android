@@ -104,12 +104,12 @@ class DownloadManagerRequester @Inject constructor(
   }
 
   @Suppress("TooGenericExceptionCaught")
-  private suspend fun resolveDownloadUrl(url: String): String? {
-    if (!url.endsWith(".meta4", ignoreCase = true)) {
-      return url
+  override suspend fun resolveDownloadUrl(bookUrl: String?): String? {
+    if (bookUrl == null || !bookUrl.endsWith(".meta4", ignoreCase = true)) {
+      return bookUrl
     }
     return try {
-      kiwixService.getMetaLinks(url)?.relevantUrl?.value?.takeIf(String::isNotBlank)
+      kiwixService.getMetaLinks(bookUrl)?.relevantUrl?.value?.takeIf(String::isNotBlank)
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
