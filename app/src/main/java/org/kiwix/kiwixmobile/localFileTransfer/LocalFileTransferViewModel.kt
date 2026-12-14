@@ -385,7 +385,7 @@ class LocalFileTransferViewModel @Inject constructor(
 
   override fun onFileProgressChanged(itemIndex: Int, transferredBytes: Long, totalBytes: Long) {
     val percent = if (totalBytes > 0L) {
-      ((transferredBytes * MAX_PROGRESS) / totalBytes).toInt().coerceIn(0, MAX_PROGRESS)
+      (transferredBytes * MAX_PROGRESS / totalBytes).toInt().coerceIn(0, MAX_PROGRESS)
     } else {
       0
     }
