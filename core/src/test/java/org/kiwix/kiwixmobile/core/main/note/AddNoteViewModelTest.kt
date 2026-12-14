@@ -200,10 +200,127 @@ class AddNoteViewModelTest {
 
       with(viewModel.uiState.value) {
         assertEquals("", noteTextFieldValue.text)
+        assertFalse(noteEdited)
         assertFalse(isDeleteMenuButtonEnable)
         assertFalse(isShareMenuButtonEnable)
         assertFalse(isSaveMenuButtonEnable)
       }
+    }
+  }
+
+  @Test
+  fun `closeDialog emits dismiss effect after deleting an edited note`() = runTest {
+    initializeViewModel()
+    viewModel.onTextChanged(TextFieldValue("Edited"))
+    coEvery { noteRepository.deleteNote(noteMetadata) } returns true
+
+    viewModel.effects.test {
+      viewModel.deleteNote()
+      advanceUntilIdle()
+
+      assertEquals(
+        AddNoteViewModel.AddNoteEffect.ShowUndoDeleteSnackbar("Edited"),
+        awaitItem()
+      )
+
+      viewModel.closeDialog()
+
+      assertEquals(
+        AddNoteViewModel.AddNoteEffect.DismissDialog,
+        awaitItem()
+      )
+    }
+  }
+
+  @Test
+  fun `deleteNote failure preserves edited state and discard confirmation`() = runTest {
+    initializeViewModel()
+    viewModel.onTextChanged(TextFieldValue("Edited"))
+    coEvery { noteRepository.deleteNote(noteMetadata) } returns false
+
+    viewModel.effects.test {
+      viewModel.deleteNote()
+      advanceUntilIdle()
+
+      assertEquals(
+        AddNoteViewModel.AddNoteEffect.ShowToast(R.string.note_delete_unsuccessful),
+        awaitItem()
+      )
+      with(viewModel.uiState.value) {
+        assertEquals("Edited", noteTextFieldValue.text)
+        assertTrue(noteEdited)
+      }
+
+      viewModel.closeDialog()
+
+      assertEquals(
+        AddNoteViewModel.AddNoteEffect.ShowDiscardConfirmationDialog,
+        awaitItem()
+      )
+    }
+  }
+
+  @Test
+  fun `restoreNoteText after deleting note restores text and marks note edited`() = runTest {
+    initializeViewModel()
+    viewModel.onTextChanged(TextFieldValue("Edited"))
+    coEvery { noteRepository.deleteNote(noteMetadata) } returns true
+
+    viewModel.effects.test {
+      viewModel.deleteNote()
+      advanceUntilIdle()
+
+      assertEquals(
+        AddNoteViewModel.AddNoteEffect.ShowUndoDeleteSnackbar("Edited"),
+        awaitItem()
+      )
+
+      viewModel.restoreNoteText(TextFieldValue("Edited"))
+
+      with(viewModel.uiState.value) {
+        assertEquals("Edited", noteTextFieldValue.text)
+        assertTrue(noteEdited)
+        assertTrue(isSaveMenuButtonEnable)
+        assertTrue(isShareMenuButtonEnable)
+      }
+
+      viewModel.closeDialog()
+
+      assertEquals(
+        AddNoteViewModel.AddNoteEffect.ShowDiscardConfirmationDialog,
+        awaitItem()
+      )
+    }
+  }
+
+  @Test
+  fun `closeDialog emits dismiss effect after deleting an unedited existing note`() = runTest {
+    initializeViewModel()
+    every { noteMetadata.isZimFileExist } returns true
+    coEvery {
+      noteRepository.loadNote(noteMetadata)
+    } returns NoteFileContent(fileExists = true, text = "Existing Note")
+    coEvery { noteRepository.deleteNote(noteMetadata) } returns true
+
+    viewModel.setInitialNoteText()
+    advanceUntilIdle()
+
+    viewModel.effects.test {
+      viewModel.deleteNote()
+      advanceUntilIdle()
+
+      assertEquals(
+        AddNoteViewModel.AddNoteEffect.ShowUndoDeleteSnackbar("Existing Note"),
+        awaitItem()
+      )
+      assertFalse(viewModel.uiState.value.noteEdited)
+
+      viewModel.closeDialog()
+
+      assertEquals(
+        AddNoteViewModel.AddNoteEffect.DismissDialog,
+        awaitItem()
+      )
     }
   }
 

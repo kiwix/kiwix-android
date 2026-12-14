@@ -191,7 +191,12 @@ class AddNoteViewModel @Inject constructor(
         noteRepository.deleteNote(requireNoteMetadata())
       }
       if (noteDeleted) {
-        _uiState.update { it.copy(noteTextFieldValue = TextFieldValue("")) }
+        _uiState.update {
+          it.copy(
+            noteTextFieldValue = TextFieldValue(""),
+            noteEdited = false
+          )
+        }
         updateMenuState(saveEnabled = false, deleteEnabled = false, shareEnabled = false)
         sendEffect(ShowUndoDeleteSnackbar(editedNoteText))
       } else {
