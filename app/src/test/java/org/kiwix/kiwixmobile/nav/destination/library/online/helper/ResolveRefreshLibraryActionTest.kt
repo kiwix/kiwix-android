@@ -22,29 +22,24 @@ import android.net.ConnectivityManager
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.isNetworkAvailable
-import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.isWifi
-import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.NoInternetWithContent
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.NoInternetWithEmptyContent
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.Proceed
-import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.WifiOnlyBlocked
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ResolveRefreshLibraryActionTest {
-  private val kiwixDataStore: KiwixDataStore = mockk()
   private val connectivityManager: ConnectivityManager = mockk()
 
   private lateinit var resolver: ResolveRefreshLibraryAction
 
   @BeforeEach
   fun setup() {
-    resolver = ResolveRefreshLibraryAction(kiwixDataStore, connectivityManager)
+    resolver = ResolveRefreshLibraryAction(connectivityManager)
   }
 
   @Test
@@ -64,33 +59,18 @@ class ResolveRefreshLibraryActionTest {
   }
 
   @Test
-  fun `returns WifiOnlyBlocked when wifiOnly is true and not on wifi`() = runTest {
+  fun `returns Proceed when internet available and items exist`() = runTest {
     every { connectivityManager.isNetworkAvailable() } returns true
-    every { connectivityManager.isWifi() } returns false
-    every { kiwixDataStore.wifiOnly } returns MutableStateFlow(true)
-
-    val result = resolver(hasItems = true)
-    assertEquals(WifiOnlyBlocked, result)
-  }
-
-  @Test
-  fun `returns Proceed when internet available and no restrictions`() = runTest {
-    every { connectivityManager.isNetworkAvailable() } returns true
-    every { connectivityManager.isWifi() } returns true
-    every { kiwixDataStore.wifiOnly } returns MutableStateFlow(false)
 
     val result = resolver(hasItems = true)
     assertEquals(Proceed, result)
   }
 
   @Test
-  fun `returns Proceed when wifiOnly is true but device is on wifi`() = runTest {
+  fun `returns Proceed when internet available and no items`() = runTest {
     every { connectivityManager.isNetworkAvailable() } returns true
-    every { connectivityManager.isWifi() } returns true
-    every { kiwixDataStore.wifiOnly } returns MutableStateFlow(true)
 
     val result = resolver(hasItems = false)
-
     assertEquals(Proceed, result)
   }
 }

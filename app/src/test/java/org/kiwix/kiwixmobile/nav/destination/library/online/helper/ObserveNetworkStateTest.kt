@@ -30,48 +30,33 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.isWifi
-import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.core.zim_manager.NetworkState
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ObserveNetworkState.Result.MobileInternet
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ObserveNetworkState.Result.ShowNoInternetSnackBar
-import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ObserveNetworkState.Result.ShowWifiOnlyMessage
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ObserveNetworkState.Result.WifiAvailable
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ObserveNetworkStateTest {
   private val connectivityManager: ConnectivityManager = mockk()
-  private val kiwixDataStore: KiwixDataStore = mockk()
 
   private lateinit var observeNetworkState: ObserveNetworkState
 
   @BeforeEach
   fun setup() {
-    observeNetworkState = ObserveNetworkState(connectivityManager, kiwixDataStore)
+    observeNetworkState = ObserveNetworkState(connectivityManager)
   }
 
   @Test
   fun `when connected and wifi then emit WifiAvailable`() = runTest {
     every { connectivityManager.isWifi() } returns true
-    every { kiwixDataStore.wifiOnly } returns flowOf(true)
 
     val result = observeNetworkState(flowOf(NetworkState.CONNECTED)).first()
     assertThat(result).isEqualTo(WifiAvailable)
   }
 
   @Test
-  fun `when connected mobile and wifiOnly true then emit ShowWifiOnlyMessage`() = runTest {
+  fun `when connected on mobile network then emit MobileInternet`() = runTest {
     every { connectivityManager.isWifi() } returns false
-    every { kiwixDataStore.wifiOnly } returns flowOf(true)
-
-    val result = observeNetworkState(flowOf(NetworkState.CONNECTED)).first()
-
-    assertThat(result).isEqualTo(ShowWifiOnlyMessage)
-  }
-
-  @Test
-  fun `when connected mobile and wifiOnly false then emit MobileInternet`() = runTest {
-    every { connectivityManager.isWifi() } returns false
-    every { kiwixDataStore.wifiOnly } returns flowOf(false)
 
     val result = observeNetworkState(flowOf(NetworkState.CONNECTED)).first()
 
@@ -81,7 +66,6 @@ class ObserveNetworkStateTest {
   @Test
   fun `when not connected then emit ShowNoInternetSnackBar`() = runTest {
     every { connectivityManager.isWifi() } returns false
-    every { kiwixDataStore.wifiOnly } returns flowOf(false)
 
     val result = observeNetworkState(flowOf(NetworkState.NOT_CONNECTED)).first()
 
@@ -91,7 +75,6 @@ class ObserveNetworkStateTest {
   @Test
   fun `when airplane mode then emit ShowNoInternetSnackBar`() = runTest {
     every { connectivityManager.isWifi() } returns false
-    every { kiwixDataStore.wifiOnly } returns flowOf(false)
 
     val result = observeNetworkState(flowOf(NetworkState.AIRPLANE_MODE)).first()
 
@@ -101,7 +84,6 @@ class ObserveNetworkStateTest {
   @Test
   fun `emits correct sequence for multiple states`() = runTest {
     every { connectivityManager.isWifi() } returns false
-    every { kiwixDataStore.wifiOnly } returns flowOf(false)
 
     val results = observeNetworkState(
       flowOf(

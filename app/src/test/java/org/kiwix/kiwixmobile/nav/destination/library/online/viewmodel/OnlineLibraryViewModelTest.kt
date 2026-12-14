@@ -85,7 +85,6 @@ import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefres
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.NoInternetWithContent
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.NoInternetWithEmptyContent
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.Proceed
-import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.WifiOnlyBlocked
 import org.kiwix.kiwixmobile.nav.destination.library.online.usecase.OnlineLibraryTabsUseCase
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryRequest
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Idle
@@ -93,7 +92,6 @@ import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibr
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.NoInternetConnection
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Parsing
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Success
-import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.WifiOnlyException
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.UiEvent.NavigateToAppSettings
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.UiEvent.NavigateToSettings
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.UiEvent.RequestPermission
@@ -214,7 +212,7 @@ class OnlineLibraryViewModelTest {
   inner class RefreshScreen {
     @Test
     fun `given proceed action when refreshScreen then show scanning`() = runTest {
-      coEvery { refreshAction.invoke(any()) } returns Proceed
+      every { refreshAction.invoke(any()) } returns Proceed
 
       viewModel.refreshScreen(isExplicitRefresh = true)
 
@@ -232,7 +230,7 @@ class OnlineLibraryViewModelTest {
           "load the online library",
           "offline message"
         )
-        coEvery { refreshAction.invoke(any()) } returns NoInternetWithContent
+        every { refreshAction.invoke(any()) } returns NoInternetWithContent
         viewModel.uiEvents.test {
           viewModel.refreshScreen(true)
           advanceUntilIdle()
@@ -251,7 +249,7 @@ class OnlineLibraryViewModelTest {
           "load the online library",
           "airplane mode message"
         )
-        coEvery { refreshAction.invoke(any()) } returns NoInternetWithContent
+        every { refreshAction.invoke(any()) } returns NoInternetWithContent
         viewModel.uiEvents.test {
           viewModel.refreshScreen(true)
           advanceUntilIdle()
@@ -262,18 +260,6 @@ class OnlineLibraryViewModelTest {
       }
 
     @Test
-    fun `given wifi only restriction when refreshScreen then show wifi dialog`() = runTest {
-      coEvery { refreshAction.invoke(any()) } returns WifiOnlyBlocked
-      viewModel.uiEvents.test {
-        viewModel.refreshScreen(true)
-        advanceUntilIdle()
-        val dialog = awaitItem() as ShowDialog
-        assertTrue(dialog.dialog === KiwixDialog.YesNoDialog.WifiOnly)
-        cancelAndIgnoreRemainingEvents()
-      }
-    }
-
-    @Test
     fun `given no internet and empty content when refreshScreen then show offline message`() =
       runTest {
         stubOfflineMessage(
@@ -282,7 +268,7 @@ class OnlineLibraryViewModelTest {
           "load the online library",
           "offline message"
         )
-        coEvery { refreshAction.invoke(any()) } returns NoInternetWithEmptyContent
+        every { refreshAction.invoke(any()) } returns NoInternetWithEmptyContent
 
         viewModel.refreshScreen(true)
         advanceUntilIdle()
@@ -301,7 +287,7 @@ class OnlineLibraryViewModelTest {
           "load the online library",
           "airplane mode message"
         )
-        coEvery { refreshAction.invoke(any()) } returns NoInternetWithEmptyContent
+        every { refreshAction.invoke(any()) } returns NoInternetWithEmptyContent
 
         viewModel.refreshScreen(true)
         advanceUntilIdle()
@@ -784,21 +770,6 @@ class OnlineLibraryViewModelTest {
     }
 
     @Test
-    fun `when state is WifiOnlyException then stops loading and shows dialog`() = runTest {
-      viewModel.uiEvents.test {
-        viewModel.handleLibraryState(WifiOnlyException)
-
-        val state = viewModel.uiState.value
-        assertFalse(state.showScanningProgressBar)
-        assertFalse(state.isLoadingMore)
-
-        val dialog = awaitItem() as ShowDialog
-        assertTrue(dialog.dialog === KiwixDialog.YesNoDialog.WifiOnly)
-        cancelAndIgnoreRemainingEvents()
-      }
-    }
-
-    @Test
     fun `when state is NoInternetConnection then stops loading`() = runTest {
       viewModel.handleLibraryState(NoInternetConnection)
 
@@ -1165,15 +1136,6 @@ class OnlineLibraryViewModelTest {
       spyVm.handleNetworkState(ObserveNetworkState.Result.WifiAvailable)
 
       verify { spyVm.refreshScreen(false) }
-    }
-
-    @Test
-    fun `when ShowWifiOnlyMessage then updates UI`() = runTest {
-      viewModel.handleNetworkState(ObserveNetworkState.Result.ShowWifiOnlyMessage)
-
-      val state = viewModel.uiState.value
-      assertTrue(state.showNoContent)
-      assertFalse(state.showScanningProgressBar)
     }
 
     @Test
