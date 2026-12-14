@@ -30,7 +30,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,7 +42,6 @@ import com.google.accompanist.permissions.MultiplePermissionsState
 import com.google.accompanist.permissions.PermissionState
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.google.accompanist.permissions.rememberPermissionState
-import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.R.string
 import org.kiwix.kiwixmobile.core.extensions.handlePermissionRequest
 import org.kiwix.kiwixmobile.core.extensions.navigateToAppSettings
@@ -112,12 +111,13 @@ internal fun LocalFileTransferScreenRoute(
       state = uiState,
       actionMenuItems = actionMenuItems(viewModel::onSearchMenuClicked),
       onDeviceItemClick = viewModel::onDeviceSelected,
-      onShowCaseDisplayed = viewModel::onShowCaseDisplayed,
+      onTabSelected = viewModel::onTabSelected,
+      onScanClick = viewModel::onSearchMenuClicked,
+      onBooksSelected = viewModel::onBooksSelected,
+      onCancelTransferClick = viewModel::onCancelTransfer,
+      onDoneClick = navigateBack,
       navigationIcon = {
-        NavigationIcon(
-          iconItem = IconItem.Drawable(R.drawable.ic_close_white_24dp),
-          onClick = navigateBack
-        )
+        NavigationIcon(onClick = navigateBack)
       }
     )
     DialogHost(alertDialogShower)
@@ -128,8 +128,8 @@ internal fun LocalFileTransferScreenRoute(
 private fun actionMenuItems(onSearchMenuClicked: () -> Unit) = remember {
   listOf(
     ActionMenuItem(
-      IconItem.Vector(Icons.Default.Search),
-      string.search_label,
+      IconItem.Vector(Icons.Default.Refresh),
+      string.scan_for_devices,
       onSearchMenuClicked,
       testingTag = SEARCH_ICON_TESTING_TAG
     )

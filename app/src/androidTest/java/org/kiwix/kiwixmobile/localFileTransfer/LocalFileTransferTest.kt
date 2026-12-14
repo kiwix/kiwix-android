@@ -21,8 +21,6 @@ package org.kiwix.kiwixmobile.localFileTransfer
 import android.os.Build
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import leakcanary.LeakAssertions
@@ -84,53 +82,6 @@ class LocalFileTransferTest : BaseActivityTest() {
         }
       }
       LeakAssertions.assertNoLeaks()
-    }
-  }
-
-  @Test
-  fun showCaseFeature() {
-    shouldShowShowCaseFeatureToUser(true)
-    launchMainActivity {
-      kiwixMainActivity = it
-      it.navigate(KiwixDestination.Library.route)
-    }
-    StandardActions.closeDrawer(kiwixMainActivity as CoreMainActivity)
-    library {
-      assertGetZimNearbyDeviceDisplayed(composeTestRule)
-      clickFileTransferIcon(composeTestRule) {
-        assertClickNearbyDeviceMessageVisible(composeTestRule)
-        composeTestRule.onRoot().tryPerformAccessibilityChecks()
-        clickOnNextButton(composeTestRule)
-        assertDeviceNameMessageVisible(composeTestRule)
-        composeTestRule.onRoot().tryPerformAccessibilityChecks()
-        clickOnNextButton(composeTestRule)
-        assertNearbyDeviceListMessageVisible(composeTestRule)
-        composeTestRule.onRoot().tryPerformAccessibilityChecks()
-        clickOnNextButton(composeTestRule)
-        assertTransferZimFilesListMessageVisible(composeTestRule)
-        composeTestRule.onRoot().tryPerformAccessibilityChecks()
-        clickOnNextButton(composeTestRule)
-        pressBack()
-        assertGetZimNearbyDeviceDisplayed(composeTestRule)
-      }
-    }
-    LeakAssertions.assertNoLeaks()
-  }
-
-  @Test
-  fun testShowCaseFeatureShowOnce() {
-    shouldShowShowCaseFeatureToUser(false)
-    launchMainActivity {
-      kiwixMainActivity = it
-      it.navigate(KiwixDestination.Library.route)
-    }
-    StandardActions.closeDrawer(kiwixMainActivity as CoreMainActivity)
-    library {
-      // test show case view show once.
-      clickFileTransferIcon(composeTestRule) {
-        assertClickNearbyDeviceMessageNotVisible(composeTestRule)
-        composeTestRule.onRoot().tryPerformAccessibilityChecks()
-      }
     }
   }
 
