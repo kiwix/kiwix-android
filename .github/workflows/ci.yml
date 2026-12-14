@@ -222,12 +222,18 @@ jobs:
       - name: Create unit test coverage
         run: ./gradlew testDebugUnitTest testCustomexampleDebugUnitTest
 
-      - name: Download all shards' coverage data
+      - name: Merge the shards' coverage artifacts
+        uses: actions/upload-artifact/merge@v6
+        with:
+          name: Coverage data (all shards)
+          pattern: coverage-ec-shard-*
+          delete-merged: true
+
+      - name: Download the merged coverage data
         uses: actions/download-artifact@v7
         with:
-          pattern: coverage-ec-shard-*
+          name: Coverage data (all shards)
           path: app/build/outputs/code_coverage/debugAndroidTest/connected/
-          merge-multiple: true
 
       # createDebugCoverageReport needs a connected device; skip it, the .ec files are already here.
       - name: Generate merged coverage report
