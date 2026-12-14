@@ -26,6 +26,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -57,6 +58,7 @@ import org.kiwix.kiwixmobile.core.ui.models.ActionMenuItem
 import org.kiwix.kiwixmobile.core.ui.models.IconItem
 import org.kiwix.kiwixmobile.core.ui.theme.KiwixTheme
 import org.kiwix.kiwixmobile.core.utils.LanguageUtils
+import org.kiwix.kiwixmobile.core.utils.ZERO
 import org.kiwix.kiwixmobile.core.utils.dialog.AlertDialogShower
 import org.kiwix.kiwixmobile.core.utils.dialog.DialogHost
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.SelectionMode
@@ -112,6 +114,15 @@ fun LocalLibraryRoute(
   BackHandler(enabled = uiState.value.fileSelectListState.selectionMode == SelectionMode.MULTI) {
     localLibraryViewModel.finishMultiModeFinished()
   }
+  val baseListState = rememberLazyListState()
+  val listStates = remember(uiState.value.tabs) { mutableMapOf<Int, LazyListState>() }
+  val activeListState = if (uiState.value.tabs.size <= 1) {
+    baseListState
+  } else {
+    listStates.getOrPut(uiState.value.selectedTabIndex) {
+      if (uiState.value.selectedTabIndex == ZERO) baseListState else LazyListState()
+    }
+  }
   KiwixTheme {
     LocalLibraryScreen(
       state = uiState.value,
@@ -122,13 +133,14 @@ fun LocalLibraryRoute(
       ) {
         localLibraryViewModel.filePickerMenuButtonClick(filePickerLauncher)
       },
-      listState = rememberLazyListState(),
+      listState = activeListState,
       snackbarHostState = snackBarHostState,
       onRefresh = localLibraryViewModel::onSwipeRefresh,
       onDownloadButtonClick = localLibraryViewModel::onDownloadButtonClick,
       onClick = localLibraryViewModel::onBookItemClick,
       onLongClick = localLibraryViewModel::onBookItemLongClick,
       onMultiSelect = localLibraryViewModel::onMultiSelect,
+      onTabSelected = localLibraryViewModel::selectTab,
       bottomAppBarScrollBehaviour = mainActivity.bottomAppBarScrollBehaviour,
       onUserBackPressed = localLibraryViewModel::handleUserBackPressed,
       navHostController = navController,

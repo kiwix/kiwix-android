@@ -46,6 +46,7 @@ import org.kiwix.kiwixmobile.core.ui.components.SWIPE_REFRESH_TESTING_TAG
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem.BookOnDisk
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.SelectionMode
+import org.kiwix.kiwixmobile.nav.destination.library.LanguageTab
 import org.kiwix.kiwixmobile.ui.BookItemScreen.BOOK_ITEM_CHECKBOX_TESTING_TAG
 import org.kiwix.kiwixmobile.ui.BookItemScreen.BOOK_ITEM_TESTING_TAG
 import org.kiwix.kiwixmobile.zimManager.fileselectView.FileSelectListState
@@ -71,7 +72,9 @@ class LocalLibraryScreenTest {
     scanningProgress: Int = 0,
     noFileViewVisible: Boolean = false,
     noFileViewTitle: String = "",
-    noFileViewButtonText: String = ""
+    noFileViewButtonText: String = "",
+    tabs: List<LanguageTab> = emptyList(),
+    selectedTabIndex: Int = 0
   ): LocalLibraryViewModel.LocalLibraryUiState = LocalLibraryViewModel.LocalLibraryUiState(
     fileSelectListState = FileSelectListState(bookOnDiskListItems, selectionMode),
     scanning = LocalLibraryViewModel.ScanningState(isScanning, scanningProgress),
@@ -79,7 +82,9 @@ class LocalLibraryScreenTest {
       noFileViewTitle,
       noFileViewButtonText,
       noFileViewVisible
-    )
+    ),
+    tabs = tabs,
+    selectedTabIndex = selectedTabIndex
   )
 
   private fun renderScreen(
@@ -89,6 +94,7 @@ class LocalLibraryScreenTest {
     onClick: (BookOnDisk) -> Unit = {},
     onLongClick: (BookOnDisk) -> Unit = {},
     onMultiSelect: (BookOnDisk) -> Unit = {},
+    onTabSelected: (Int) -> Unit = {},
     listState: LazyListState? = null
   ) {
     composeTestRule.setContent {
@@ -101,6 +107,7 @@ class LocalLibraryScreenTest {
         onClick = onClick,
         onLongClick = onLongClick,
         onMultiSelect = onMultiSelect,
+        onTabSelected = onTabSelected,
         bottomAppBarScrollBehaviour = null,
         onUserBackPressed = { mockk(relaxed = true) },
         navHostController = rememberNavController(),
@@ -319,5 +326,52 @@ class LocalLibraryScreenTest {
     composeTestRule
       .onNodeWithContentDescription(context.getString(R.string.pref_back_to_top))
       .assertIsDisplayed()
+  }
+
+  @Test
+  fun localLibraryScreen_showsLanguageTabs_andClickingTabTriggersCallback() {
+    var selectedIndex = -1
+    val book = mockk<BookOnDisk>(relaxed = true)
+    val tabs = listOf(
+      LanguageTab("eng", "ENGLISH"),
+      LanguageTab("fra", "FRENCH")
+    )
+
+    renderScreen(
+      createTestState(
+        bookOnDiskListItems = listOf(book),
+        tabs = tabs,
+        selectedTabIndex = 0
+      ),
+      onTabSelected = { selectedIndex = it }
+    )
+
+    composeTestRule
+      .onNodeWithTag(LOCAL_LIBRARY_LANGUAGE_TABS_ROW_TESTING_TAG)
+      .assertIsDisplayed()
+    composeTestRule
+      .onNodeWithTag("${LOCAL_LIBRARY_LANGUAGE_TAB_TESTING_TAG_PREFIX}ENGLISH")
+      .assertIsDisplayed()
+    composeTestRule
+      .onNodeWithTag("${LOCAL_LIBRARY_LANGUAGE_TAB_TESTING_TAG_PREFIX}FRENCH")
+      .assertIsDisplayed()
+      .performClick()
+
+    assert(selectedIndex == 1)
+  }
+
+  @Test
+  fun localLibraryScreen_hidesLanguageTabs_whenTabsAreEmpty() {
+    val book = mockk<BookOnDisk>(relaxed = true)
+    renderScreen(
+      createTestState(
+        bookOnDiskListItems = listOf(book),
+        tabs = emptyList()
+      )
+    )
+
+    composeTestRule
+      .onNodeWithTag(LOCAL_LIBRARY_LANGUAGE_TABS_ROW_TESTING_TAG)
+      .assertDoesNotExist()
   }
 }

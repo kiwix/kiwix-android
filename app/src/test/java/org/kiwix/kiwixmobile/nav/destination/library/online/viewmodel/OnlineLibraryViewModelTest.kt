@@ -66,6 +66,7 @@ import org.kiwix.kiwixmobile.core.utils.dialog.KiwixDialog
 import org.kiwix.kiwixmobile.core.zim_manager.ConnectivityObserver
 import org.kiwix.kiwixmobile.core.zim_manager.NetworkState
 import org.kiwix.kiwixmobile.main.KiwixMainActivity
+import org.kiwix.kiwixmobile.nav.destination.library.LanguageTab
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ObserveNetworkState
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ObserveOnlineLibrary
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ObserveOnlineLibraryItems
@@ -1441,8 +1442,8 @@ class OnlineLibraryViewModelTest {
 
     @Test
     fun `selectTab restores cached books without emitting new request`() = runTest {
-      val tab1 = OnlineLibraryViewModel.LanguageTab("ady", "ADYGHE")
-      val tab2 = OnlineLibraryViewModel.LanguageTab("afr", "AFRIKAANS")
+      val tab1 = LanguageTab("ady", "ADYGHE")
+      val tab2 = LanguageTab("afr", "AFRIKAANS")
       viewModel.setUiStateForTest(
         viewModel.uiState.value.copy(
           tabs = listOf(tab1, tab2),
@@ -1476,8 +1477,8 @@ class OnlineLibraryViewModelTest {
 
     @Test
     fun `selectTab emits new request when tab data is not yet loaded`() = runTest {
-      val tab1 = OnlineLibraryViewModel.LanguageTab("ady", "ADYGHE")
-      val tab2 = OnlineLibraryViewModel.LanguageTab("afr", "AFRIKAANS")
+      val tab1 = LanguageTab("ady", "ADYGHE")
+      val tab2 = LanguageTab("afr", "AFRIKAANS")
       viewModel.tabDataMap["ady"] = OnlineLibraryViewModel.TabData(
         isLoadingMore = true
       )
@@ -1505,7 +1506,7 @@ class OnlineLibraryViewModelTest {
 
     @Test
     fun `selectTab ignores invalid tab index`() {
-      val tab1 = OnlineLibraryViewModel.LanguageTab("ady", "ADYGHE")
+      val tab1 = LanguageTab("ady", "ADYGHE")
       viewModel.setUiStateForTest(
         viewModel.uiState.value.copy(
           tabs = listOf(tab1),
@@ -1522,8 +1523,8 @@ class OnlineLibraryViewModelTest {
 
     @Test
     fun `independent pagination keeps other tabs untouched when loading more`() = runTest {
-      val tab1 = OnlineLibraryViewModel.LanguageTab("ady", "ADYGHE")
-      val tab2 = OnlineLibraryViewModel.LanguageTab("afr", "AFRIKAANS")
+      val tab1 = LanguageTab("ady", "ADYGHE")
+      val tab2 = LanguageTab("afr", "AFRIKAANS")
       viewModel.setUiStateForTest(
         viewModel.uiState.value.copy(
           tabs = listOf(tab1, tab2),
