@@ -28,10 +28,13 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineDispatcher
 import okhttp3.OkHttpClient
 import org.kiwix.kiwixmobile.core.BuildConfig
+import org.kiwix.kiwixmobile.core.dao.DownloadRoomDao
 import org.kiwix.kiwixmobile.core.data.remote.BasicAuthInterceptor
 import org.kiwix.kiwixmobile.core.data.remote.UserAgentInterceptor
+import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.downloader.DownloadRequester
 import org.kiwix.kiwixmobile.core.downloader.Downloader
 import org.kiwix.kiwixmobile.core.downloader.DownloaderImpl
@@ -59,6 +62,15 @@ abstract class DownloaderModule {
   abstract fun bindFetchNotificationManager(impl: FetchDownloadNotificationManager): FetchNotificationManager
 
   companion object {
+    @Provides
+    @Singleton
+    fun provideFetchDownloadNotificationManager(
+      @ApplicationContext context: Context,
+      downloadRoomDao: DownloadRoomDao,
+      @IoDispatcher ioDispatcher: CoroutineDispatcher
+    ): FetchDownloadNotificationManager =
+      FetchDownloadNotificationManager(context, downloadRoomDao, ioDispatcher)
+
     @Provides
     @Singleton
     fun provideFetch(fetchConfiguration: FetchConfiguration): Fetch =

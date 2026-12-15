@@ -43,6 +43,7 @@ import org.junit.runner.RunWith
 import org.kiwix.kiwixmobile.core.CoreApp
 import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.dao.DownloadRoomDao
+import org.kiwix.kiwixmobile.core.di.modules.DownloaderModule
 import org.kiwix.kiwixmobile.core.extensions.getCountString
 import org.kiwix.kiwixmobile.core.utils.ACTIVE_DOWNLOAD_GROUP_KEY
 import org.kiwix.kiwixmobile.core.utils.DOWNLOAD_NOTIFICATION_CHANNEL_ID
@@ -427,12 +428,14 @@ class FetchDownloadNotificationManagerTest {
   }
 
   @Test
-  fun `is a singleton so only one broadcast receiver is registered`() {
-    // DownloadMonitorService injects this class directly. Without the scope, each service start
-    // built a new instance, and each instance registered a receiver that was never removed.
-    assertTrue(
-      FetchDownloadNotificationManager::class.java.isAnnotationPresent(Singleton::class.java)
+  fun `is provided as a singleton so only one broadcast receiver is registered`() {
+    val provider = DownloaderModule.Companion::class.java.getDeclaredMethod(
+      "provideFetchDownloadNotificationManager",
+      Context::class.java,
+      DownloadRoomDao::class.java,
+      kotlinx.coroutines.CoroutineDispatcher::class.java
     )
+    assertTrue(provider.isAnnotationPresent(Singleton::class.java))
   }
 
   companion object {
