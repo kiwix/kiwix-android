@@ -76,7 +76,6 @@ import org.kiwix.kiwixmobile.core.utils.ZERO
 import org.kiwix.kiwixmobile.core.zim_manager.Byte
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicReference
-import javax.inject.Inject
 
 const val DOWNLOAD_NOTIFICATION_TITLE = "OPEN_ZIM_FILE"
 const val DOWNLOAD_NOTIFICATION_ID = "DOWNLOAD_NOTIFICATION_ID"
@@ -89,7 +88,7 @@ private val NOTIFICATION_REPLACED_OUTSIDE_UPDATE_STATUSES = setOf(
   Status.DELETED
 )
 
-class FetchDownloadNotificationManager @Inject constructor(
+class FetchDownloadNotificationManager(
   @param:ApplicationContext val context: Context,
   private val downloadRoomDao: DownloadRoomDao,
   @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher

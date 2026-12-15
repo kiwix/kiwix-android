@@ -43,6 +43,7 @@ import org.junit.runner.RunWith
 import org.kiwix.kiwixmobile.core.CoreApp
 import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.dao.DownloadRoomDao
+import org.kiwix.kiwixmobile.core.di.modules.DownloaderModule
 import org.kiwix.kiwixmobile.core.extensions.getCountString
 import org.kiwix.kiwixmobile.core.utils.ACTIVE_DOWNLOAD_GROUP_KEY
 import org.kiwix.kiwixmobile.core.utils.DOWNLOAD_NOTIFICATION_CHANNEL_ID
@@ -50,6 +51,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
+import javax.inject.Singleton
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -423,6 +425,17 @@ class FetchDownloadNotificationManagerTest {
 
     assertTrue(postSummary(first))
     assertTrue(postSummary(first, second))
+  }
+
+  @Test
+  fun `is provided as a singleton so only one broadcast receiver is registered`() {
+    val provider = DownloaderModule.Companion::class.java.getDeclaredMethod(
+      "provideFetchDownloadNotificationManager",
+      Context::class.java,
+      DownloadRoomDao::class.java,
+      kotlinx.coroutines.CoroutineDispatcher::class.java
+    )
+    assertTrue(provider.isAnnotationPresent(Singleton::class.java))
   }
 
   companion object {

@@ -39,7 +39,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -199,6 +198,16 @@ class DownloadMonitorService : Service() {
     }
   }
 
+  override fun onDestroy() {
+    updaterJob?.cancel()
+    scope?.cancel()
+    scope = null
+    unregisterNetworkCallback()
+    fetch.removeListener(fetchListener)
+    isDownloadMonitorServiceRunning = false
+    super.onDestroy()
+  }
+
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -244,7 +253,15 @@ class DownloadMonitorService : Service() {
    * from notifications. Keeping those notifications visible can be confusing.
    */
   private suspend fun showDownloadBackgroundLimitReachNotification() {
-    downloadRoomDao.getOngoingDownloads().forEach { downloadModel ->
+    val ongoingDownloads = runCatching {
+      // Separate runCatching so that it does not block the remaining operations.
+      // Such as showing the timeout notification and stopping the service.
+      downloadRoomDao.getOngoingDownloads()
+    }.getOrElse {
+      it.printStackTrace()
+      emptyList()
+    }
+    ongoingDownloads.forEach { downloadModel ->
       // Remove all ongoing notification along with paused notifications.
       // Also, pause the ongoing downloads.
       runCatching {
@@ -255,10 +272,12 @@ class DownloadMonitorService : Service() {
         notificationManager.cancel(downloadModel.downloadId.toInt())
       }.onFailure { it.printStackTrace() }
     }
-    notificationManager.notify(
-      DOWNLOAD_TIMEOUT_LIMIT_REACH_NOTIFICATION_ID,
-      buildTimeoutNotification()
-    )
+    runCatching {
+      notificationManager.notify(
+        DOWNLOAD_TIMEOUT_LIMIT_REACH_NOTIFICATION_ID,
+        buildTimeoutNotification()
+      )
+    }.onFailure { it.printStackTrace() }
     stopForegroundServiceForDownloads()
   }
 
@@ -610,17 +629,23 @@ class DownloadMonitorService : Service() {
     }
   }
 
-  @OptIn(ExperimentalCoroutinesApi::class)
+  /**
+   * Each step is wrapped in its own [runCatching] rather than one block around all three,
+   * so a failure in an earlier, less critical step (e.g. cancelling the notification) can't
+   * skip a later, more critical one. [stopSelf] in particular must still run even if the
+   * others fail, otherwise the service keeps running past its timeout and the system kills
+   * it with `ForegroundServiceDidNotStopInTimeException`.
+   */
   private fun stopForegroundServiceForDownloads() {
-    updaterJob?.cancel()
-    scope?.cancel()
-    scope = null
-    unregisterNetworkCallback()
-    fetch.removeListener(fetchListener)
-    notificationManager.cancel(ACTIVE_DOWNLOAD_NOTIFICATION_GROUP_ID)
-    stopForeground(STOP_FOREGROUND_REMOVE)
-    stopSelf()
-    isDownloadMonitorServiceRunning = false
+    runCatching {
+      notificationManager.cancel(ACTIVE_DOWNLOAD_NOTIFICATION_GROUP_ID)
+    }.onFailure { it.printStackTrace() }
+    runCatching {
+      stopForeground(STOP_FOREGROUND_REMOVE)
+    }.onFailure { it.printStackTrace() }
+    runCatching {
+      stopSelf()
+    }.onFailure { it.printStackTrace() }
   }
 
   companion object {
