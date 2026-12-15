@@ -55,6 +55,7 @@ class LibkiwixBookOnDiskTest {
       storageDeviceProvider,
       zimFileReaderFactory,
       Provider { mockk<DownloadRoomDao>(relaxed = true) },
+      mockk(relaxed = true),
       StandardTestDispatcher(testScheduler)
     )
   }

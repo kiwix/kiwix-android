@@ -64,11 +64,13 @@ abstract class KiwixModule {
     fun provideFat32Checker(
       kiwixDataStore: KiwixDataStore,
       mountPointProducer: MountPointProducer,
+      @ApplicationContext context: Context,
       @IoDispatcher ioDispatcher: CoroutineDispatcher
     ): Fat32Checker =
       Fat32Checker(
         kiwixDataStore,
         listOf(MountFileSystemChecker(mountPointProducer), FileWritingFileSystemChecker()),
+        context,
         ioDispatcher
       )
 

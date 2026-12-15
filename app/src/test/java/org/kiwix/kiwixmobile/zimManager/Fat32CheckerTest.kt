@@ -1,6 +1,8 @@
 package org.kiwix.kiwixmobile.zimManager
 
+import android.content.Context
 import android.os.Build
+import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import io.mockk.clearAllMocks
 import io.mockk.every
@@ -70,8 +72,12 @@ class Fat32CheckerTest {
       selectedStorage = MutableStateFlow(initialPath)
       every { kiwixDataStore.selectedStorage } returns selectedStorage
 
-      return Fat32Checker(kiwixDataStore, checkers, mainDispatcherRule.dispatcher)
-        .also { fat32Checker = it }
+      return Fat32Checker(
+        kiwixDataStore,
+        checkers,
+        ApplicationProvider.getApplicationContext<Context>(),
+        mainDispatcherRule.dispatcher
+      ).also { fat32Checker = it }
     }
   }
 
