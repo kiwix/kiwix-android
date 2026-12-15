@@ -22,6 +22,7 @@ import android.Manifest.permission.POST_NOTIFICATIONS
 import android.app.Activity
 import android.app.Application
 import android.content.Intent
+import android.net.Uri
 import android.view.ActionMode
 import android.view.Menu
 import android.view.ViewGroup
@@ -79,6 +80,7 @@ import org.kiwix.kiwixmobile.core.main.WebViewCallback
 import org.kiwix.kiwixmobile.core.main.reader.RestoreOrigin.FromExternalLaunch
 import org.kiwix.kiwixmobile.core.main.reader.helper.BookmarkManager
 import org.kiwix.kiwixmobile.core.main.reader.helper.BookmarkManager.BookmarkSaveResult
+import org.kiwix.kiwixmobile.core.main.reader.helper.CameraPhotoFileManager
 import org.kiwix.kiwixmobile.core.main.reader.helper.FindInPageManager
 import org.kiwix.kiwixmobile.core.main.reader.helper.PendingSearchItemManager
 import org.kiwix.kiwixmobile.core.main.reader.helper.ReadAloudManager
@@ -164,6 +166,7 @@ abstract class CoreReaderViewModel(
   private val readerIntentManager: ReaderIntentManager,
   val pendingSearchItemManager: PendingSearchItemManager,
   private val readerPageManager: ReaderPageManager,
+  private val cameraPhotoFileManager: CameraPhotoFileManager,
   private val readAloudManager: ReadAloudManager,
   private val donationDialogHandler: DonationDialogHandler,
   private val findInPageManager: FindInPageManager,
@@ -294,6 +297,9 @@ abstract class CoreReaderViewModel(
     data class SharePdfFile(val pdfFile: File) : ReaderEffect
     data object RequestNotificationPermission : ReaderEffect
     data object NavigateToAppSettings : ReaderEffect
+
+    data object PickImage : ReaderEffect
+    data class TakePhoto(val photoFile: File) : ReaderEffect
   }
 
   private val coroutineJobs: MutableList<Job> = mutableListOf()
@@ -307,6 +313,15 @@ abstract class CoreReaderViewModel(
   private var hideBackToTopJob: Job? = null
   private var pdfJob: Job? = null
   private var actionMode: ActionMode? = null
+
+  private data class PendingImageSelection(
+    val callback: (Uri?) -> Unit,
+    val webView: KiwixWebView?,
+    val isCameraCapture: Boolean,
+    val cameraCaptureJob: Job? = null
+  )
+
+  private var pendingImageSelection: PendingImageSelection? = null
 
   val isAndroid13OrAbove = kiwixPermissionChecker.isAndroid13orAbove()
 
@@ -1283,6 +1298,53 @@ abstract class CoreReaderViewModel(
     emitEffect(effect)
   }
 
+  override fun onShowImageChooser(
+    isCaptureEnabled: Boolean,
+    onImageSelected: (Uri?) -> Unit
+  ) {
+    if (pendingImageSelection != null) {
+      onImageSelected(null)
+      return
+    }
+    pendingImageSelection = PendingImageSelection(
+      callback = onImageSelected,
+      webView = readerWebViewManager.getCurrentWebView(),
+      isCameraCapture = isCaptureEnabled
+    )
+    if (!isCaptureEnabled) {
+      emitEffect(ReaderEffect.PickImage)
+      return
+    }
+    val job = viewModelScope.launch {
+      val photoFile = cameraPhotoFileManager.createTempPhotoFileOrNull() ?: run {
+        this@CoreReaderViewModel.onImageSelected(null)
+        return@launch
+      }
+      if (!isActive) return@launch
+      emitEffect(ReaderEffect.TakePhoto(photoFile))
+    }
+    pendingImageSelection = pendingImageSelection?.copy(cameraCaptureJob = job)
+  }
+
+  /**
+   * Return `true` if pendingImageSelection is not null. Means the request is valid.
+   * Returns `false` if pendingImageSelection is null. Means the request is already canceled.
+   */
+  fun hasPendingImageSelection(): Boolean = pendingImageSelection != null
+
+  fun onImageSelected(uri: Uri?) {
+    val pending = pendingImageSelection ?: return
+    pendingImageSelection = null
+    pending.cameraCaptureJob?.cancel()
+
+    val validUri = cameraPhotoFileManager.validateSelectedUri(uri, pending.isCameraCapture)
+    pending.callback.invoke(validUri)
+    if (validUri != null) {
+      val message = if (pending.isCameraCapture) string.photo_captured else string.image_selected
+      emitEffect(ReaderEffect.ShowToast(context.getString(message)))
+    }
+  }
+
   private suspend fun updateBottomToolbarArrowsAlpha() {
     launchInMainScope {
       val currentWebView = getCurrentWebView()
@@ -1308,6 +1370,7 @@ abstract class CoreReaderViewModel(
       // Destroy all existing WebViews before opening a new ZIM file.
       // Each WebView is associated with the currently opened archive, so they
       // must be recreated to avoid retaining references to the previous ZIM.
+      onImageSelected(null)
       readerWebViewManager.destroyAllTabs()
       val result =
         zimFileManager.openZimFileInReader(zimReaderSource, showSearchSuggestionsSpellChecked)
@@ -1583,6 +1646,9 @@ abstract class CoreReaderViewModel(
       onReadAloudStop()
     }
     val removedTab = readerWebViewManager.closeTab(index) ?: return
+    if (removedTab === pendingImageSelection?.webView) {
+      onImageSelected(null)
+    }
     emitEffect(
       ReaderEffect.ShowSnackbar(
         message = context.getString(string.tab_closed),
@@ -1619,6 +1685,7 @@ abstract class CoreReaderViewModel(
 
   private fun closeAllTabs() {
     onReadAloudStop()
+    onImageSelected(null)
     val tempState = readerWebViewManager.closeAllTabs()
     openHomeScreen()
     emitEffect(
@@ -1909,6 +1976,7 @@ abstract class CoreReaderViewModel(
     addAlertDialogToDialogHost(coreMainActivity, alertDialogShower)
     val appName = kiwixDataStore.appName.first()
     updateState { copy(appName = appName) }
+    launchInViewModelScope { cameraPhotoFileManager.cleanupStaleFiles() }
   }
 
   private fun clearObservers() {
@@ -2082,6 +2150,8 @@ abstract class CoreReaderViewModel(
     hideBackToTopJob = null
     actionMode = null
     findInPageManager.stop()
+    onImageSelected(null)
+    cameraPhotoFileManager.discardPendingCapture()
     super.onCleared()
   }
 
