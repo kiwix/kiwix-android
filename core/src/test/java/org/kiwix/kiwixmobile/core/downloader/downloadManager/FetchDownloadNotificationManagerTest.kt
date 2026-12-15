@@ -50,6 +50,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
+import javax.inject.Singleton
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -423,6 +424,15 @@ class FetchDownloadNotificationManagerTest {
 
     assertTrue(postSummary(first))
     assertTrue(postSummary(first, second))
+  }
+
+  @Test
+  fun `is a singleton so only one broadcast receiver is registered`() {
+    // DownloadMonitorService injects this class directly. Without the scope, each service start
+    // built a new instance, and each instance registered a receiver that was never removed.
+    assertTrue(
+      FetchDownloadNotificationManager::class.java.isAnnotationPresent(Singleton::class.java)
+    )
   }
 
   companion object {
