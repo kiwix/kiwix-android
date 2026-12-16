@@ -48,6 +48,7 @@ import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibr
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Loading
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.NoInternetConnection
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Success
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ObserveOnlineLibraryTest {
@@ -131,7 +132,7 @@ class ObserveOnlineLibraryTest {
 
     val slowFlow = flow {
       emit(Loading(false))
-      delay(1000)
+      delay(1000.milliseconds)
       emit(Success(request1, emptyList(), 1))
     }
 
@@ -153,7 +154,7 @@ class ObserveOnlineLibraryTest {
       observeOnlineLibrary(requestFlow).toList(results)
     }
     requestFlow.emit(request1)
-    advanceTimeBy(1)
+    advanceTimeBy(1.milliseconds)
     requestFlow.emit(request2)
 
     advanceUntilIdle()

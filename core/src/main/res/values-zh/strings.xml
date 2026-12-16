@@ -421,10 +421,8 @@
   <string name="all_files_permission_needed_message">为了访问设备上的所有 ZIM 文件，我们需要所有文件权限</string>
   <string name="allowed">允许</string>
   <string name="not_allowed">不允许</string>
-  <string name="denied_internet_permission_message">请启用 WiFi 来下载内容</string>
   <string name="system_unable_to_grant_permission_message">系统无法授予权限！</string>
   <string name="allow">允许</string>
-  <string name="swipe_down_for_library">下滑查看文库</string>
   <string name="reaching_remote_library">获取远程文库</string>
   <string name="parsing_remote_library">解析远程文库</string>
   <string name="starting_downloading_remote_library">正在加载在线文库</string>

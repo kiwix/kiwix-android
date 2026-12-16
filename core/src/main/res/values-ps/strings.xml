@@ -264,10 +264,8 @@
   <string name="all_files_permission_needed">ټولې دوتنې د اجازې اړتيا لري</string>
   <string name="allowed">پرېښلی</string>
   <string name="not_allowed">ناپرېښلی</string>
-  <string name="denied_internet_permission_message">د منځپانگې راکښته کولو لپاره مهرباني وکړئ وای فای چارن کړئ</string>
   <string name="system_unable_to_grant_permission_message">غونډال نشي کولی اجازه ورکړي!</string>
   <string name="allow">پرېښول</string>
-  <string name="swipe_down_for_library">کتابتون لپاره کښته لاړ شئ</string>
   <string name="reaching_remote_library">لرې‌پروت کتابتون ته رسېدل</string>
   <string name="parsing_remote_library">د لرې‌پروت کتابتون ارزول</string>
   <string name="starting_downloading_remote_library">پرليکه کتابتون بارېږي</string>

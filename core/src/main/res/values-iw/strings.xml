@@ -369,10 +369,8 @@
   <string name="all_files_permission_needed_message">כדי לגשת לכל קובצי ה־ZIM במכשיר, אנחנו זקוקים להרשאת כל הקבצים</string>
   <string name="allowed">מותר</string>
   <string name="not_allowed">אסור</string>
-  <string name="denied_internet_permission_message">נא להפעיל וייפיי כדי להוריד תוכן</string>
   <string name="system_unable_to_grant_permission_message">המערכת אינה יכולה לתת הרשאה!</string>
   <string name="allow">לאפשר</string>
-  <string name="swipe_down_for_library">יש להחליק למטה עבור ספרייה</string>
   <string name="reaching_remote_library">ניסיון להתחבר לספרייה מרוחקת</string>
   <string name="parsing_remote_library">פענוח ספרייה מרוחקת</string>
   <string name="starting_downloading_remote_library">הספרייה המקוונת נטענת</string>

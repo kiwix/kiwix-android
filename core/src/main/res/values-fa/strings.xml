@@ -395,10 +395,8 @@
   <string name="all_files_permission_needed_message">برای دسترسی به همهٔ پرونده‌های ZIM در دستگاه، به اجازهٔ دسترسی به همهٔ پرونده‌ها نیاز داریم</string>
   <string name="allowed">مجاز</string>
   <string name="not_allowed">مجاز نیست</string>
-  <string name="denied_internet_permission_message">لطفاً برای بارگیری محتوا، وای‌فای را فعال کنید</string>
   <string name="system_unable_to_grant_permission_message">سامانه نتوانست اجازهٔ دسترسی را صادر کند!</string>
   <string name="allow">اجازه‌دادن</string>
-  <string name="swipe_down_for_library">برای کتابخانه، انگشت خود را به پایین بکشید</string>
   <string name="reaching_remote_library">در حال اتصال به کتابخانهٔ راه‌دور</string>
   <string name="parsing_remote_library">در حال پردازش کتابخانهٔ راه‌دور</string>
   <string name="starting_downloading_remote_library">در حال بارگیری کتابخانهٔ آنلاین</string>

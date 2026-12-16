@@ -281,10 +281,8 @@
   <string name="all_files_permission_needed_message" fuzzy="true">ߖߐ߲߬ߛߊ߫ ߞߊ߬ ߛߋ߫ ߖ߭ߌߡ ߞߐߕߐ߮ ߟߎ߬ ߓߍ߯ ߟߊߛߐ߬ߘߐ߲߬ ߠߊ߫ ߞߍߟߊ߲ ߝߊ߲߭ ߓߍ߯ ߘߐ߫߸ ߊ߲ ߡߊ߬ߞߏ ߦߋ߫ ߞߐߕߐ߮ ߛߎ߯ߦߊ ߓߍ߯ ߟߊߘߌ߬ߢߍ߬ߟߌ ߟߊ߫</string>
   <string name="allowed">ߟߊߘߌ߬ߢߍ߬ߣߍ߲</string>
   <string name="not_allowed">ߟߊߘߌ߬ߢߍ߬ߓߊߟߌ</string>
-  <string name="denied_internet_permission_message">ߥߌߝߌ ߟߊߞߎߣߎ߲߫ ߖߊ߰ߣߌ߲߫ ߛߊ߫ ߞߊ߬ ߛߋ߫ ߞߣߐߘߐ ߓߍ߯ ߟߊߖߌ߰ ߟߴߌ ߞߎ߲߬</string>
   <string name="system_unable_to_grant_permission_message">ߘߌ߬ߢߍ߬ ߞߍߣߍ߲߫ ߣߍ߫ ߞߊ߲ߞߋ ߢߍ߫ ߖߡߊ߬ߙߌ߬ߟߌ ߘߐ߫߹</string>
   <string name="allow">ߊ߬ ߟߊߘߌ߬ߢߍ߬</string>
-  <string name="swipe_down_for_library">ߊ߬ ߕߏ߬ߙߏ߲߬ߘߏ߫ ߘߎ߰ߟߊ ߘߐ߫ ߛߓߍߘߊ ߢߍ߫</string>
   <string name="no_notes">ߦߟߌߣߐ߫ ߕߴߦߋ߲߬</string>
   <string name="notes_from_all_books">ߦߟߌߣߐ ߘߐߜߍ߫ ߞߊ߬ ߝߘߊ߫ ߞߊ߬ߝߊ ߟߎ߬ ߓߍ߯ ߟߊ߫</string>
   <string name="search_notes">ߞߐߕߐ߮ ߟߎ߬ ߢߌߣߌ߲߫</string>

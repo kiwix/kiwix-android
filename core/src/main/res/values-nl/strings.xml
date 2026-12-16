@@ -385,10 +385,8 @@
   <string name="all_files_permission_needed_message">Om toegang te krijgen tot alle ZIM-bestanden op het apparaat is de toestemming “Alle bestanden” nodig</string>
   <string name="allowed">Toegestaan</string>
   <string name="not_allowed">Niet toegestaan</string>
-  <string name="denied_internet_permission_message">Schakel WiFi in om inhoud te downloaden</string>
   <string name="system_unable_to_grant_permission_message">Systeem kan geen toestemming verlenen!</string>
   <string name="allow">Toestaan</string>
-  <string name="swipe_down_for_library">Veeg omlaag voor bibliotheek</string>
   <string name="reaching_remote_library">Met bibliotheek op afstand verbinden</string>
   <string name="parsing_remote_library">Bibliotheek op afstand verwerken</string>
   <string name="starting_downloading_remote_library">De online bibliotheek wordt geladen</string>

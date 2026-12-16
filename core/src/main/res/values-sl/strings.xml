@@ -367,10 +367,8 @@
   <string name="all_files_permission_needed_message">Za dostop do vseh datotek ZIM v napravi moramo imeti dovoljenje za vse datoteke</string>
   <string name="allowed">Dovoljeno</string>
   <string name="not_allowed">Ni dovoljeno</string>
-  <string name="denied_internet_permission_message">Za prenos vsebine omogočite Wi-Fi</string>
   <string name="system_unable_to_grant_permission_message">Sistem ne more podeliti dovoljenja!</string>
   <string name="allow">Dovoli</string>
-  <string name="swipe_down_for_library">Podrsajte navzdol za knjižnico</string>
   <string name="reaching_remote_library">Dostopanje do oddaljene knjižnice</string>
   <string name="parsing_remote_library">Razčlenjevanje oddaljene knjižnice</string>
   <string name="starting_downloading_remote_library" fuzzy="true">Začenjanje prenosa spletne knjižnice</string>

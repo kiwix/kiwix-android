@@ -281,7 +281,6 @@
   <string name="all_files_permission_needed_message">Ji bo em karibin bigihin temamê dosyeyên ZIMê yê di cîhaza te de divê Îzna Temamê Dosyeyan bidî me</string>
   <string name="allowed">Destûrdayî</string>
   <string name="not_allowed">Ne destûrdayî</string>
-  <string name="denied_internet_permission_message">Ji bo daxistina naverokê ji kerema xwe wîfiyê aktîv bike</string>
   <string name="system_unable_to_grant_permission_message">Sîstem nikare destûrê werbigire!</string>
   <string name="allow">Destûr bide</string>
   <string name="no_notes">Not tine</string>

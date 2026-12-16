@@ -296,10 +296,8 @@
   <string name="all_files_permission_needed_message" fuzzy="true">Domin samun damar duk fayilolin zim a cikin na’urar muna buƙatar samun Duk Izinin Fayiloli</string>
   <string name="allowed">An ba da izini</string>
   <string name="not_allowed">Ba a yarda ba</string>
-  <string name="denied_internet_permission_message">Da fatan za a kunna wifi don zazzage abun ciki</string>
   <string name="system_unable_to_grant_permission_message">Tsarin baya iya ba da izini!</string>
   <string name="allow">Izini</string>
-  <string name="swipe_down_for_library">Danna ƙasa don Laburare</string>
   <string name="no_notes">Babu Bayani</string>
   <string name="notes_from_all_books">Duba Tarihi Daga Duk Littattafai</string>
   <string name="search_notes">Binciken Bayanan kula</string>

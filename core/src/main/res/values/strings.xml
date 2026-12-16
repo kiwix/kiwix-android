@@ -197,7 +197,7 @@
   <string name="texttospeech_error">Unexpected error in Read Aloud. Please try again</string>
   <string name="next">Next</string>
   <string name="previous">Previous</string>
-  <string name="wifi_only_title">Allow downloading content via mobile network?</string>
+  <string name="wifi_only_title">Allow downloading books via mobile network?</string>
   <string name="wifi_only_msg">If you choose “Yes” you won\’t be warned in future. However, you can always change this in Settings</string>
   <string name="pref_wifi_only">Download books only via WiFi</string>
   <string name="pref_wifi_only_summary">Only download books when connected to WiFi</string>
@@ -398,11 +398,9 @@
   <string name="all_files_permission_needed_message">In order to access all the ZIM files across device we need to have All Files Permission</string>
   <string name="allowed">Allowed</string>
   <string name="not_allowed">Not allowed</string>
-  <string name="denied_internet_permission_message">Please enable wifi to download content</string>
   <string name="android_directory_seperator">/Android</string>
   <string name="system_unable_to_grant_permission_message">System unable to grant permission!</string>
   <string name="allow">Allow</string>
-  <string name="swipe_down_for_library">Swipe Down for Library</string>
   <string name="reaching_remote_library">Reaching remote library</string>
   <string name="parsing_remote_library">Parsing remote library</string>
   <string name="starting_downloading_remote_library">Loading online library</string>

@@ -281,7 +281,6 @@
   <string name="all_files_permission_needed_message" fuzzy="true">சாதனம் முழுவதும் உள்ள அனைத்து ஜிம் கோப்புகளையும் அணுக, எல்லா கோப்புகளுக்கும் அனுமதி இருக்க வேண்டும்</string>
   <string name="allowed">அனுமதிக்கப்படுகிறது</string>
   <string name="not_allowed">அனுமதி இல்லை</string>
-  <string name="denied_internet_permission_message">உள்ளடக்கத்தைப் பதிவிறக்க வைஃபையை இயக்கவும்</string>
   <string name="system_unable_to_grant_permission_message">அமைப்பு அனுமதி வழங்க முடியவில்லை!</string>
   <string name="allow">அனுமதிக்கவும்</string>
   <string name="no_notes">குறிப்புகள் இல்லை</string>

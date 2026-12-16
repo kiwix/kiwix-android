@@ -290,10 +290,8 @@
   <string name="all_files_permission_needed_message" fuzzy="true">పరికరంలో అన్ని జిమ్ ఫైల్‌లను యాక్సెస్ చేయడానికి మేము అన్ని ఫైల్‌ల అనుమతిని కలిగి ఉండాలి</string>
   <string name="allowed">అనుమతించబడింది</string>
   <string name="not_allowed">ప్రవేశము లేదు</string>
-  <string name="denied_internet_permission_message">దయచేసి కంటెంట్‌ని డౌన్‌లోడ్ చేయడానికి వైఫైని ప్రారంభించండి</string>
   <string name="system_unable_to_grant_permission_message">సిస్టమ్ అనుమతి ఇవ్వలేకపోయింది!</string>
   <string name="allow">అనుమతించు</string>
-  <string name="swipe_down_for_library">లైబ్రరీ కోసం క్రిందికి స్వైప్ చేయండి</string>
   <string name="no_notes">గమనికలు లేవు</string>
   <string name="notes_from_all_books">అన్ని పుస్తకాల నుండి గమనికలను వీక్షించండి</string>
   <string name="search_notes">గమనికలను శోధించండి</string>
