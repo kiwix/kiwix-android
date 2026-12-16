@@ -1,5 +1,6 @@
 package org.kiwix.kiwixmobile.zimManager
 
+import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
 import androidx.test.core.app.ApplicationProvider
@@ -9,7 +10,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
 import io.mockk.verify
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
@@ -34,7 +34,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(Enclosed::class)
 class Fat32CheckerTest {
   abstract class BaseTest {
@@ -72,10 +71,11 @@ class Fat32CheckerTest {
       selectedStorage = MutableStateFlow(initialPath)
       every { kiwixDataStore.selectedStorage } returns selectedStorage
 
+      val context = ApplicationProvider.getApplicationContext<Context>()
       return Fat32Checker(
         kiwixDataStore,
         checkers,
-        ApplicationProvider.getApplicationContext<Context>(),
+        context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager,
         mainDispatcherRule.dispatcher
       ).also { fat32Checker = it }
     }

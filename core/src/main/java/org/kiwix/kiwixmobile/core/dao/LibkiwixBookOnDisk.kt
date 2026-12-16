@@ -19,11 +19,9 @@
 package org.kiwix.kiwixmobile.core.dao
 
 import android.app.ActivityManager
-import android.content.Context
 import android.os.Build
 import android.os.FileObserver
 import androidx.annotation.VisibleForTesting
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -76,7 +74,7 @@ class LibkiwixBookOnDisk @Inject constructor(
   private val storageDeviceProvider: StorageDeviceProvider,
   private val zimFileReaderFactory: ZimFileReader.Factory,
   private val downloadRoomDaoProvider: Provider<DownloadRoomDao>,
-  @param:ApplicationContext private val context: Context,
+  private val activityManager: ActivityManager,
   @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
   private val initMutex = Mutex()
@@ -103,10 +101,6 @@ class LibkiwixBookOnDisk @Inject constructor(
   val bookRemoved: SharedFlow<Unit> = _bookRemoved.asSharedFlow()
 
   private val fileObservers = ConcurrentHashMap<String, FileObserver>()
-
-  private val activityManager: ActivityManager? by lazy {
-    context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-  }
 
   private val fileSystemEventChannel =
     Channel<suspend () -> Unit>(
@@ -154,19 +148,27 @@ class LibkiwixBookOnDisk @Inject constructor(
 
   @Suppress("ReturnCount")
   private fun isMemoryConstrained(): Boolean {
-    val manager = activityManager ?: return false
-    if (manager.isLowRamDevice) return true
+    if (activityManager.isLowRamDevice) return true
     // getMemoryInfo() is a binder call to the system process, so only poll it
     // periodically rather than on every single directory we consider watching.
     if (fileObservers.size % MEMORY_CHECK_INTERVAL != 0) return false
     return runCatching {
-      ActivityManager.MemoryInfo().also(manager::getMemoryInfo).lowMemory
+      ActivityManager.MemoryInfo().also(activityManager::getMemoryInfo).lowMemory
     }.getOrDefault(false)
   }
 
   private fun unwatchDirectory(directory: File) {
     val path = runCatching { directory.canonicalPath }.getOrDefault(directory.absolutePath)
-    fileObservers.remove(path)?.safeStopWatching()
+    val nestedPrefix = path + File.separator
+    fileObservers.keys
+      .filter { it == path || it.startsWith(nestedPrefix) }
+      .forEach { key -> fileObservers.remove(key)?.safeStopWatching() }
+  }
+
+  @VisibleForTesting
+  internal fun isWatchingDirectory(directory: File): Boolean {
+    val path = runCatching { directory.canonicalPath }.getOrDefault(directory.absolutePath)
+    return fileObservers.containsKey(path)
   }
 
   private fun createFileObserver(watchDir: File): FileObserver {

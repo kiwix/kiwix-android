@@ -18,7 +18,6 @@
 package org.kiwix.kiwixmobile.zimManager
 
 import android.app.ActivityManager
-import android.content.Context
 import android.os.Build
 import android.os.FileObserver
 import kotlinx.coroutines.CoroutineDispatcher
@@ -54,16 +53,12 @@ import kotlin.time.Duration.Companion.milliseconds
 class Fat32Checker constructor(
   kiwixDataStore: KiwixDataStore,
   private val fileSystemCheckers: List<FileSystemChecker>,
-  private val context: Context,
+  private val activityManager: ActivityManager,
   @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
   private val _fileSystemStates =
     MutableStateFlow<FileSystemState>(FileSystemState.DetectingFileSystem)
   val fileSystemStates: StateFlow<FileSystemState> = _fileSystemStates.asStateFlow()
-
-  private val activityManager: ActivityManager? by lazy {
-    context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-  }
 
   @Volatile private var fileObserver: FileObserver? = null
 
@@ -117,12 +112,10 @@ class Fat32Checker constructor(
     }
   }
 
-  private fun isMemoryConstrained(): Boolean {
-    val manager = activityManager ?: return false
-    return runCatching {
-      ActivityManager.MemoryInfo().also(manager::getMemoryInfo).lowMemory
+  private fun isMemoryConstrained(): Boolean =
+    runCatching {
+      ActivityManager.MemoryInfo().also(activityManager::getMemoryInfo).lowMemory
     }.getOrDefault(false)
-  }
 
   private fun scheduleMemoryRetry() {
     memoryRetryJob?.cancel()

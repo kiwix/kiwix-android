@@ -18,6 +18,7 @@
 
 package org.kiwix.kiwixmobile.di.modules
 
+import android.app.ActivityManager
 import android.content.Context
 import android.location.LocationManager
 import android.net.wifi.WifiManager
@@ -64,13 +65,13 @@ abstract class KiwixModule {
     fun provideFat32Checker(
       kiwixDataStore: KiwixDataStore,
       mountPointProducer: MountPointProducer,
-      @ApplicationContext context: Context,
+      activityManager: ActivityManager,
       @IoDispatcher ioDispatcher: CoroutineDispatcher
     ): Fat32Checker =
       Fat32Checker(
         kiwixDataStore,
         listOf(MountFileSystemChecker(mountPointProducer), FileWritingFileSystemChecker()),
-        context,
+        activityManager,
         ioDispatcher
       )
 

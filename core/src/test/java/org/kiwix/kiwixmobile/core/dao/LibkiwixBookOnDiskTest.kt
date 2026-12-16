@@ -27,12 +27,12 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.kiwix.kiwixmobile.core.reader.ZimFileReader
 import org.kiwix.kiwixmobile.core.utils.StorageDeviceProvider
 import java.io.File
-import javax.inject.Provider
 
 // inotify sets this flag on every event about a directory, and FileObserver passes it on.
 private const val IN_ISDIR = 0x40000000
@@ -54,7 +54,7 @@ class LibkiwixBookOnDiskTest {
       mockk(relaxed = true),
       storageDeviceProvider,
       zimFileReaderFactory,
-      Provider { mockk<DownloadRoomDao>(relaxed = true) },
+      { mockk<DownloadRoomDao>(relaxed = true) },
       mockk(relaxed = true),
       StandardTestDispatcher(testScheduler)
     )
@@ -87,4 +87,24 @@ class LibkiwixBookOnDiskTest {
       zimFileReaderFactory.create(match { it.file?.path == zimFile.path }, false)
     }
   }
+
+  @Test
+  fun `handleFileSystemEvent on a deleted directory also unwatches its subdirectories`() =
+    runTest {
+      val parentDir = File(appSpecificDir, "parent").apply { mkdirs() }
+      val childDir = File(parentDir, "child").apply { mkdirs() }
+
+      val libkiwixBookOnDisk = createLibkiwixBookOnDisk()
+      advanceUntilIdle()
+      // Both directories were discovered by the initial recursive scan.
+      assertThat(libkiwixBookOnDisk.isWatchingDirectory(parentDir)).isTrue()
+      assertThat(libkiwixBookOnDisk.isWatchingDirectory(childDir)).isTrue()
+
+      // Deleting "parent" only fires one event, for "parent" itself, not for "child".
+      libkiwixBookOnDisk.handleFileSystemEvent(appSpecificDir, "parent", FileObserver.DELETE)
+      advanceUntilIdle()
+
+      assertThat(libkiwixBookOnDisk.isWatchingDirectory(parentDir)).isFalse()
+      assertThat(libkiwixBookOnDisk.isWatchingDirectory(childDir)).isFalse()
+    }
 }

@@ -18,6 +18,8 @@
 
 package org.kiwix.kiwixmobile.page.bookmarks
 
+import android.app.ActivityManager
+import android.content.Context
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import io.mockk.mockk
@@ -30,7 +32,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.kiwix.kiwixmobile.BaseActivityTest
-import org.kiwix.kiwixmobile.core.dao.DownloadRoomDao
 import org.kiwix.kiwixmobile.core.dao.LibkiwixBookOnDisk
 import org.kiwix.kiwixmobile.core.dao.LibkiwixBookmarks
 import org.kiwix.kiwixmobile.core.page.bookmark.models.LibkiwixBookmarkItem
@@ -43,7 +44,6 @@ import org.kiwix.kiwixmobile.testutils.RetryRule
 import org.kiwix.libkiwix.Library
 import org.kiwix.libkiwix.Manager
 import java.io.File
-import javax.inject.Provider
 
 @HiltAndroidTest
 class ImportBookmarkTest : BaseActivityTest() {
@@ -118,7 +118,8 @@ class ImportBookmarkTest : BaseActivityTest() {
         kiwixDataStore,
         storageDeviceProvider,
         zimFileReaderFactory,
-        Provider<DownloadRoomDao> { mockk(relaxed = true) },
+        { mockk(relaxed = true) },
+        context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager,
         Dispatchers.IO
       )
     libkiwixBookmarks =
@@ -148,9 +149,9 @@ class ImportBookmarkTest : BaseActivityTest() {
       importBookmarks(tempBookmarkFile)
       actualDataAfterImporting = libkiwixBookmarks.bookmarks().first()
       assertEquals(3, actualDataAfterImporting.size)
-      assertEquals(actualDataAfterImporting[0].title, "Main Page")
-      assertEquals(actualDataAfterImporting[0].url, "https://kiwix.app/A/Main_Page")
-      assertEquals(actualDataAfterImporting[0].zimId, "1f88ab6f-c265-b3ff-8f49-b7f442950380")
+      assertEquals("Main Page", actualDataAfterImporting[0].title)
+      assertEquals("https://kiwix.app/A/Main_Page", actualDataAfterImporting[0].url)
+      assertEquals("1f88ab6f-c265-b3ff-8f49-b7f442950380", actualDataAfterImporting[0].zimId)
 
       // import duplicate bookmarks
       importBookmarks(tempBookmarkFile)
