@@ -252,7 +252,7 @@ private fun OnlineLibraryMainContent(
   navHostController: NavHostController,
   listState: LazyListState
 ) {
-  Column(
+  Box(
     modifier = Modifier
       .fillMaxSize()
       .padding(
@@ -262,22 +262,32 @@ private fun OnlineLibraryMainContent(
       )
   ) {
     OnBackPressed(onUserBackPressed, navHostController)
+    Column(modifier = Modifier.fillMaxSize()) {
+      if (uiState.tabs.isNotEmpty()) {
+        LanguageTabsRow(
+          tabs = uiState.tabs,
+          selectedTabIndex = uiState.selectedTabIndex,
+          onTabSelected = onlineLibraryViewModel::selectTab
+        )
+      }
 
-    if (uiState.tabs.isNotEmpty()) {
-      LanguageTabsRow(
-        tabs = uiState.tabs,
-        selectedTabIndex = uiState.selectedTabIndex,
-        onTabSelected = onlineLibraryViewModel::selectTab
-      )
+      SwipeRefreshLayout(
+        isRefreshing = uiState.isRefreshing && !uiState.showScanningProgressBar,
+        isEnabled = !uiState.showScanningProgressBar,
+        onRefresh = { onlineLibraryViewModel.refreshScreen(true) },
+        modifier = Modifier
+          .fillMaxWidth()
+          .weight(1f)
+      ) {
+        OnlineLibraryScreenContent(uiState, listState, onlineLibraryViewModel)
+      }
     }
-
-    SwipeRefreshLayout(
-      isRefreshing = uiState.isRefreshing && !uiState.showScanningProgressBar,
-      isEnabled = !uiState.showScanningProgressBar,
-      onRefresh = { onlineLibraryViewModel.refreshScreen(true) },
-      modifier = Modifier.fillMaxSize()
-    ) {
-      OnlineLibraryScreenContent(uiState, listState, onlineLibraryViewModel)
+    if (uiState.showScanningProgressBar) {
+      ShowFetchingLibraryLayout(
+        message = uiState.scanningProgressBarMessage,
+        progress = uiState.scanningProgress,
+        modifier = Modifier.align(Alignment.TopCenter)
+      )
     }
   }
 }
@@ -351,12 +361,6 @@ private fun OnlineLibraryScreenContent(
       NoContentView(uiState.noContentMessage)
     } else {
       OnlineLibraryList(uiState, lazyListState, onlineLibraryViewModel)
-    }
-    if (uiState.showScanningProgressBar) {
-      ShowFetchingLibraryLayout(
-        message = uiState.scanningProgressBarMessage,
-        modifier = Modifier.align(Alignment.TopCenter)
-      )
     }
   }
 }
@@ -510,6 +514,7 @@ private fun NoContentView(noContentMessage: String) {
 @Composable
 private fun ShowFetchingLibraryLayout(
   message: String,
+  progress: Int,
   modifier: Modifier = Modifier
 ) {
   Box(
@@ -524,7 +529,7 @@ private fun ShowFetchingLibraryLayout(
   ) {
     ContentLoadingProgressBar(
       progressBarStyle = ProgressBarStyle.HORIZONTAL,
-      progress = null
+      progress = progress
     )
   }
 }

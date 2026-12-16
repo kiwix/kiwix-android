@@ -24,6 +24,8 @@ import kotlinx.coroutines.withContext
 import org.kiwix.kiwixmobile.core.data.remote.KiwixService.Companion.OPDS_LIBRARY_ENDPOINT
 import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.entity.LibkiwixBook
+import org.kiwix.kiwixmobile.core.ui.components.ONE
+import org.kiwix.kiwixmobile.core.utils.HUNDERED
 import org.kiwix.kiwixmobile.core.utils.ZERO
 import org.kiwix.libkiwix.Library
 import org.kiwix.libkiwix.Manager
@@ -32,24 +34,42 @@ import org.xmlpull.v1.XmlPullParserFactory
 import java.io.StringReader
 import javax.inject.Inject
 
+private const val PARSING_OPDS_PROGRESS = 60
+private const val PARSING_BOOKS_START_PROGRESS = 75
+
 class OnlineLibraryManager @Inject constructor(
   @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
   var totalResult = ZERO
   suspend fun parseOPDSStreamAndGetBooks(
     content: String?,
-    urlHost: String
+    urlHost: String,
+    onProgress: suspend (Int) -> Unit = {}
   ): ArrayList<LibkiwixBook>? =
     runCatching {
       if (content == null) return@parseOPDSStreamAndGetBooks null
       totalResult = extractTotalResults(content)
+      onProgress(PARSING_OPDS_PROGRESS)
       val onlineBooksList = arrayListOf<LibkiwixBook>()
       val tempLibrary = Library()
       val tempManager = Manager(tempLibrary)
       tempManager.readOpds(content, urlHost)
-      tempLibrary.booksIds.forEach { bookId ->
+      onProgress(PARSING_BOOKS_START_PROGRESS)
+      val bookIds = tempLibrary.booksIds
+      val totalBooks = bookIds.size
+      var lastReportedProgress = PARSING_BOOKS_START_PROGRESS
+      bookIds.forEachIndexed { index, bookId ->
         val book = tempLibrary.getBookById(bookId)
         onlineBooksList.add(LibkiwixBook(book))
+        val progress = PARSING_BOOKS_START_PROGRESS +
+          ((index + ONE) * (HUNDERED - PARSING_BOOKS_START_PROGRESS)) / totalBooks
+        if (progress > lastReportedProgress) {
+          lastReportedProgress = progress
+          onProgress(progress.coerceAtMost(HUNDERED))
+        }
+      }
+      if (totalBooks == ZERO) {
+        onProgress(HUNDERED)
       }
       onlineBooksList
     }.onFailure {
