@@ -121,7 +121,9 @@ internal fun TagChip(
   containerColorLight: Color,
   containerColorDark: Color,
   contentColorLight: Color,
-  contentColorDark: Color
+  contentColorDark: Color,
+  maxLines: Int = Int.MAX_VALUE,
+  softWrap: Boolean = true
 ) {
   val isDark = isSystemInDarkTheme()
   Box(
@@ -134,7 +136,9 @@ internal fun TagChip(
     Text(
       text = text,
       style = MaterialTheme.typography.labelMedium,
-      color = if (isDark) contentColorDark else contentColorLight
+      color = if (isDark) contentColorDark else contentColorLight,
+      maxLines = maxLines,
+      softWrap = softWrap
     )
   }
 }
