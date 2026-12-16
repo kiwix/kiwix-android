@@ -108,7 +108,7 @@ class AddNoteViewModel @Inject constructor(
       }
       val textFieldValue =
         TextFieldValue(noteFileContent.text, TextRange(noteFileContent.text.length))
-      _uiState.update { it.copy(noteTextFieldValue = textFieldValue) }
+      _uiState.update { it.copy(noteTextFieldValue = textFieldValue, noteEdited = false) }
       updateMenuState(
         shareEnabled = noteFileContent.fileExists,
         deleteEnabled = noteFileContent.fileExists,

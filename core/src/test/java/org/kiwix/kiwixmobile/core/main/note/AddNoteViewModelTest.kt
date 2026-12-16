@@ -164,6 +164,28 @@ class AddNoteViewModelTest {
   }
 
   @Test
+  fun `setInitialNoteText resets stale noteEdited from a previous dialog session`() = runTest {
+    initializeViewModel()
+    every { noteMetadata.isZimFileExist } returns true
+    coEvery {
+      noteRepository.loadNote(noteMetadata)
+    } returns NoteFileContent(text = "Saved Note", fileExists = true)
+
+    viewModel.onTextChanged(TextFieldValue("Unsaved edit"))
+    assertTrue(viewModel.uiState.value.noteEdited)
+
+    viewModel.setInitialNoteText()
+    advanceUntilIdle()
+
+    assertFalse(viewModel.uiState.value.noteEdited)
+
+    viewModel.effects.test {
+      viewModel.closeDialog()
+      assertEquals(AddNoteViewModel.AddNoteEffect.DismissDialog, awaitItem())
+    }
+  }
+
+  @Test
   fun `setInitialNoteText handles missing note file`() = runTest {
     initializeViewModel()
     every { noteMetadata.isZimFileExist } returns false
