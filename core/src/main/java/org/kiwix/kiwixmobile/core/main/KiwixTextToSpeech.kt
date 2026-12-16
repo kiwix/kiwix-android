@@ -243,45 +243,76 @@ class KiwixTextToSpeech internal constructor(
    */
   @Suppress("DEPRECATION")
   fun readAloud(webView: WebView, showTtsLanguageDownloadDialog: () -> Unit) {
-    if (currentTTSTask?.paused == true) {
-      onSpeakingListener.onSpeakingEnded()
-      currentTTSTask = null
-    } else if (tts.isSpeaking) {
+    val task = currentTTSTask
+    if (task != null) {
+      if (!task.paused) {
+        if (tts.stop() == SUCCESS) {
+          tts.setOnUtteranceProgressListener(null)
+        }
+        currentTTSTask = null
+        onSpeakingListener.onSpeakingEnded()
+      } else {
+        onSpeakingListener.onSpeakingEnded()
+        currentTTSTask = null
+      }
+      return
+    }
+    if (tts.isSpeaking) {
       if (tts.stop() == SUCCESS) {
         tts.setOnUtteranceProgressListener(null)
         onSpeakingListener.onSpeakingEnded()
       }
+      return
+    }
+    val localeChoice = findSupportedLocale()
+    if (localeChoice == null) {
+      Log.d(
+        TAG_KIWIX,
+        "TextToSpeech: language not supported: ${zimReaderContainer.zimMainLanguage}"
+      )
+      context.toast(R.string.tts_lang_not_supported, Toast.LENGTH_LONG)
+      return
+    }
+    val (locale, availability) = localeChoice
+    tts.language = locale
+    if (availability == LANG_MISSING_DATA ||
+      getFeatures(tts).contains(Engine.KEY_FEATURE_NOT_INSTALLED)
+    ) {
+      // Show download dialog so user can install the missing voice pack
+      showTtsLanguageDownloadDialog.invoke()
     } else {
-      val locale = iSO3ToLocale(zimReaderContainer.zimMainLanguage)
-        ?: runCatching { Locale(zimReaderContainer.zimMainLanguage.orEmpty()) }.getOrNull()
-        ?: Locale.getDefault()
-      if (MULTILINGUAL_LANGUAGE_CODE == zimReaderContainer.zimMainLanguage) {
-        Log.d(TAG_KIWIX, "TextToSpeech: disabled " + zimReaderContainer.zimMainLanguage)
-        context.toast(R.string.tts_not_enabled, Toast.LENGTH_LONG)
-        return
-      }
-      val availability = tts.isLanguageAvailable(locale)
-      if (availability == LANG_NOT_SUPPORTED) {
-        Log.d(
-          TAG_KIWIX,
-          "TextToSpeech: language not supported: ${zimReaderContainer.zimMainLanguage}"
-        )
-        context.toast(R.string.tts_lang_not_supported, Toast.LENGTH_LONG)
-        return
-      }
-      tts.language = locale
-      if (availability == LANG_MISSING_DATA ||
-        getFeatures(tts).contains(Engine.KEY_FEATURE_NOT_INSTALLED)
-      ) {
-        // Show download dialog so user can install the missing voice pack
-        showTtsLanguageDownloadDialog.invoke()
-      } else {
-        if (requestAudioFocus()) {
-          initWebView(webView)
-          loadURL(webView)
-        }
+      if (requestAudioFocus()) {
+        initWebView(webView)
+        loadURL(webView)
       }
     }
+  }
+
+  private fun findSupportedLocale(): Pair<Locale, Int>? {
+    val candidates = mutableListOf<Locale>()
+    val zimLanguage = zimReaderContainer.zimMainLanguage
+    if (!zimLanguage.isNullOrBlank() && zimLanguage != MULTILINGUAL_LANGUAGE_CODE) {
+      iSO3ToLocale(zimLanguage)?.let(candidates::add)
+      runCatching { Locale(zimLanguage) }.getOrNull()?.let(candidates::add)
+    }
+    val defaultLocale = Locale.getDefault()
+    candidates.add(defaultLocale)
+    if (defaultLocale.language.equals("zh", ignoreCase = true) ||
+      candidates.any { it.language.equals("zh", ignoreCase = true) }
+    ) {
+      candidates.add(Locale.CHINA)
+      candidates.add(Locale.TAIWAN)
+      candidates.add(Locale.forLanguageTag("zh-HK"))
+      candidates.add(Locale.forLanguageTag("zh-SG"))
+    }
+    for (locale in candidates.distinctBy { it.toLanguageTag() }) {
+      val availability = runCatching { tts.isLanguageAvailable(locale) }
+        .getOrDefault(LANG_NOT_SUPPORTED)
+      if (availability != LANG_NOT_SUPPORTED) {
+        return locale to availability
+      }
+    }
+    return null
   }
 
   private fun getFeatures(tts: TextToSpeech?): Set<String> = tts?.voice?.features.orEmpty()
@@ -524,41 +555,56 @@ class KiwixTextToSpeech internal constructor(
         stop()
         return
       }
-      tts.speak(
-        pieces[currentPiece.getAndIncrement()],
-        TextToSpeech.QUEUE_FLUSH,
-        bundle,
-        bundle.getString(Engine.KEY_PARAM_UTTERANCE_ID)
-      )
+      val utteranceId = bundle.getString(Engine.KEY_PARAM_UTTERANCE_ID)
       tts.setOnUtteranceProgressListener(
         object : UtteranceProgressListener() {
-          @SuppressWarnings("EmptyFunctionBlock")
+          @Suppress("EmptyFunctionBlock")
           override fun onStart(s: String) {
             currentUtteranceStartMs = System.currentTimeMillis()
           }
 
           override fun onDone(s: String) {
             val line: Int = currentPiece.toInt()
-            if (line >= pieces.size && !paused) {
-              stop()
-            } else {
-              currentUtteranceStartMs = System.currentTimeMillis()
-              tts.speak(
-                pieces[currentPiece.getAndIncrement()],
-                TextToSpeech.QUEUE_ADD,
-                bundle,
-                bundle.getString(Engine.KEY_PARAM_UTTERANCE_ID)
-              )
+            if (line >= pieces.size) {
+              if (!paused) stop()
+              return
+            }
+            currentUtteranceStartMs = System.currentTimeMillis()
+            val result = tts.speak(
+              pieces[currentPiece.getAndIncrement()],
+              TextToSpeech.QUEUE_ADD,
+              bundle,
+              utteranceId
+            )
+            if (result != SUCCESS) {
+              onSpeakFailed("speak failed with $result")
             }
           }
 
           @Deprecated("Deprecated in Java")
           override fun onError(s: String) {
-            Log.e(TAG_KIWIX, "TextToSpeech Error: $s")
-            context.toast(R.string.texttospeech_error, Toast.LENGTH_SHORT)
+            onSpeakFailed(s)
           }
         }
       )
+      val result = tts.speak(
+        pieces[currentPiece.getAndIncrement()],
+        TextToSpeech.QUEUE_FLUSH,
+        bundle,
+        utteranceId
+      )
+      if (result != SUCCESS) {
+        onSpeakFailed("speak failed with $result")
+      }
+    }
+
+    private fun onSpeakFailed(detail: String) {
+      Log.e(TAG_KIWIX, "TextToSpeech Error: $detail")
+      paused = true
+      currentTTSTask = null
+      tts.setOnUtteranceProgressListener(null)
+      context.toast(R.string.texttospeech_error, Toast.LENGTH_SHORT)
+      onSpeakingListener.onSpeakingEnded()
     }
 
     fun stop() {
@@ -568,25 +614,9 @@ class KiwixTextToSpeech internal constructor(
   }
 
   private inner class TTSJavaScriptInterface {
-    @Suppress("unused", "MagicNumber", "NestedBlockDepth")
     @JavascriptInterface
     fun speakAloud(content: String) {
-      val rawSentences = content.split("(?<=[.?!;:\\n])\\s+".toRegex())
-        .filter(String::isNotBlank)
-        .map(String::trim)
-
-      val pieces = mutableListOf<String>()
-      for (sentence in rawSentences) {
-        if (sentence.length <= 120) {
-          pieces.add(sentence)
-        } else {
-          val subParts = sentence.split("(?<=[,])\\s+".toRegex())
-          for (part in subParts) {
-            if (part.isNotBlank()) pieces.add(part.trim())
-          }
-        }
-      }
-
+      val pieces = splitForSpeech(content)
       if (pieces.isNotEmpty()) {
         val task = TTSTask(pieces)
         currentTTSTask = task
@@ -598,5 +628,44 @@ class KiwixTextToSpeech internal constructor(
 
   companion object {
     private const val MULTILINGUAL_LANGUAGE_CODE = "mul"
+    private const val TTS_MAX_CHUNK_LENGTH = 300
+    private val TTS_SENTENCE_BOUNDARY =
+      Regex("(?<=[。！？；：])|(?<=[.!?;:])(?=\\s)|(?<=\\n)")
+
+    /**
+     * Splits text on Chinese and Latin sentence punctuation without requiring whitespace after it,
+     * then limits every utterance to a size most installed TTS engines accept.
+     */
+    internal fun splitForSpeech(content: String): List<String> {
+      val pieces = mutableListOf<String>()
+      val normalized = content.replace('\u00A0', ' ')
+      for (sentence in normalized.split(TTS_SENTENCE_BOUNDARY)) {
+        val text = sentence.trim()
+        if (text.isEmpty()) continue
+        var start = 0
+        while (start < text.length) {
+          var end = minOf(start + TTS_MAX_CHUNK_LENGTH, text.length)
+          if (end < text.length && end > start + 1 && text[end - 1].isHighSurrogate()) {
+            end -= 1
+          }
+          if (end < text.length) {
+            var cut = end
+            val minCut = start + (TTS_MAX_CHUNK_LENGTH / 2)
+            for (index in end - 1 downTo minCut) {
+              val ch = text[index]
+              if (ch == '，' || ch == '、' || ch == ',' || ch == '；' || ch == ';') {
+                cut = index + 1
+                break
+              }
+            }
+            end = cut
+          }
+          val piece = text.substring(start, end).trim()
+          if (piece.isNotEmpty()) pieces.add(piece)
+          start = end
+        }
+      }
+      return pieces
+    }
   }
 }
