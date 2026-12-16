@@ -48,6 +48,8 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,6 +87,7 @@ class OnlineLibraryScreenTest {
     searchQuery: String = "",
     isSearchActive: Boolean = false,
     scanningProgressBarMessage: String = "",
+    scanningProgress: Int = ZERO,
     showScanningProgressBar: Boolean = false,
     noContentMessage: String = "",
     showNoContent: Boolean = false,
@@ -97,6 +100,7 @@ class OnlineLibraryScreenTest {
     searchQuery = searchQuery,
     isSearchActive = isSearchActive,
     scanningProgressBarMessage = scanningProgressBarMessage,
+    scanningProgress = scanningProgress,
     showScanningProgressBar = showScanningProgressBar,
     noContentMessage = noContentMessage,
     showNoContent = showNoContent,
@@ -140,7 +144,11 @@ class OnlineLibraryScreenTest {
   @Test
   fun `shows loading when scanning`() {
     renderScreen(
-      createUiState(showScanningProgressBar = true, scanningProgressBarMessage = "Loading...")
+      createUiState(
+        showScanningProgressBar = true,
+        scanningProgressBarMessage = "Loading...",
+        scanningProgress = 60
+      )
     )
 
     composeTestRule
@@ -155,13 +163,39 @@ class OnlineLibraryScreenTest {
       .assert(
         SemanticsMatcher.expectValue(
           SemanticsProperties.ProgressBarRangeInfo,
-          ProgressBarRangeInfo.Indeterminate
+          ProgressBarRangeInfo(0.6f, 0f..1f)
         )
       )
 
     composeTestRule
       .onNodeWithText("Loading...")
       .assertDoesNotExist()
+  }
+
+  @Test
+  fun `shows loading without content description when scanning message is blank`() {
+    renderScreen(
+      createUiState(
+        showScanningProgressBar = true,
+        scanningProgressBarMessage = "",
+        scanningProgress = 30
+      )
+    )
+
+    composeTestRule
+      .onNodeWithTag(SHOW_FETCHING_LIBRARY_LAYOUT_TESTING_TAG)
+      .assertIsDisplayed()
+      .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+
+    composeTestRule
+      .onNodeWithTag(CONTENT_LOADING_PROGRESS_BAR_TESTING_TAG)
+      .assertIsDisplayed()
+      .assert(
+        SemanticsMatcher.expectValue(
+          SemanticsProperties.ProgressBarRangeInfo,
+          ProgressBarRangeInfo(0.3f, 0f..1f)
+        )
+      )
   }
 
   @Test
@@ -173,6 +207,32 @@ class OnlineLibraryScreenTest {
     composeTestRule
       .onNodeWithTag(SHOW_FETCHING_LIBRARY_LAYOUT_TESTING_TAG)
       .assertDoesNotExist()
+  }
+
+  @Test
+  fun `shows scanning progress bar above language tabs`() {
+    renderScreen(
+      createUiState(
+        showScanningProgressBar = true,
+        scanningProgress = 40,
+        tabs = listOf(OnlineLibraryViewModel.LanguageTab("en", "ENGLISH"))
+      )
+    )
+
+    val progressBounds = composeTestRule
+      .onNodeWithTag(SHOW_FETCHING_LIBRARY_LAYOUT_TESTING_TAG)
+      .assertIsDisplayed()
+      .fetchSemanticsNode()
+      .boundsInRoot
+
+    val tabsBounds = composeTestRule
+      .onNodeWithTag(LANGUAGE_TABS_ROW_TESTING_TAG)
+      .assertIsDisplayed()
+      .fetchSemanticsNode()
+      .boundsInRoot
+
+    assertEquals(tabsBounds.top, progressBounds.top, 0.5f)
+    assertTrue(progressBounds.bottom < tabsBounds.bottom)
   }
 
   @Test

@@ -61,6 +61,7 @@ import org.kiwix.kiwixmobile.core.entity.LibkiwixBook
 import org.kiwix.kiwixmobile.core.utils.BookUtils
 import org.kiwix.kiwixmobile.core.utils.KiwixPermissionChecker
 import org.kiwix.kiwixmobile.core.utils.StorageDeviceProvider
+import org.kiwix.kiwixmobile.core.utils.ZERO
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.core.utils.dialog.KiwixDialog
 import org.kiwix.kiwixmobile.core.zim_manager.ConnectivityObserver
@@ -771,6 +772,7 @@ class OnlineLibraryViewModelTest {
         viewModel.uiState.value.scanningProgressBarMessage
       )
       assertTrue(viewModel.uiState.value.showScanningProgressBar)
+      assertEquals(10, viewModel.uiState.value.scanningProgress)
       assertFalse(viewModel.uiState.value.isLoadingMore)
 
       // When loading load more items progressBar should not show.
@@ -780,16 +782,19 @@ class OnlineLibraryViewModelTest {
         viewModel.uiState.value.scanningProgressBarMessage
       )
       assertFalse(viewModel.uiState.value.showScanningProgressBar)
+      assertEquals(ZERO, viewModel.uiState.value.scanningProgress)
       assertTrue(viewModel.uiState.value.isLoadingMore)
     }
 
     @Test
     fun `when state is WifiOnlyException then stops loading and shows dialog`() = runTest {
+      viewModel.handleLibraryState(Loading(isLoadMore = false))
       viewModel.uiEvents.test {
         viewModel.handleLibraryState(WifiOnlyException)
 
         val state = viewModel.uiState.value
         assertFalse(state.showScanningProgressBar)
+        assertEquals(ZERO, state.scanningProgress)
         assertFalse(state.isLoadingMore)
 
         val dialog = awaitItem() as ShowDialog
@@ -800,10 +805,12 @@ class OnlineLibraryViewModelTest {
 
     @Test
     fun `when state is NoInternetConnection then stops loading`() = runTest {
+      viewModel.handleLibraryState(Loading(isLoadMore = false))
       viewModel.handleLibraryState(NoInternetConnection)
 
       val state = viewModel.uiState.value
       assertFalse(state.showScanningProgressBar)
+      assertEquals(ZERO, state.scanningProgress)
       assertFalse(state.isLoadingMore)
     }
 
@@ -812,6 +819,7 @@ class OnlineLibraryViewModelTest {
       viewModel.handleLibraryState(Loading(isLoadMore = false))
 
       assertTrue(viewModel.uiState.value.showScanningProgressBar)
+      assertEquals(30, viewModel.uiState.value.scanningProgress)
       assertFalse(viewModel.uiState.value.isLoadingMore)
       assertEquals(
         context.getString(R.string.reaching_remote_library),
@@ -825,6 +833,7 @@ class OnlineLibraryViewModelTest {
         viewModel.uiState.value.scanningProgressBarMessage
       )
       assertFalse(viewModel.uiState.value.showScanningProgressBar)
+      assertEquals(ZERO, viewModel.uiState.value.scanningProgress)
       assertTrue(viewModel.uiState.value.isLoadingMore)
     }
 
@@ -837,15 +846,21 @@ class OnlineLibraryViewModelTest {
         viewModel.uiState.value.scanningProgressBarMessage
       )
       assertTrue(viewModel.uiState.value.showScanningProgressBar)
+      assertEquals(50, viewModel.uiState.value.scanningProgress)
       assertFalse(viewModel.uiState.value.isLoadingMore)
 
+      viewModel.handleLibraryState(Parsing(false, progress = 85))
+      assertTrue(viewModel.uiState.value.showScanningProgressBar)
+      assertEquals(85, viewModel.uiState.value.scanningProgress)
+
       // When loading load more items progressBar should not show.
-      viewModel.handleLibraryState(Parsing(true))
+      viewModel.handleLibraryState(Parsing(true, progress = 85))
       assertEquals(
         context.getString(R.string.parsing_remote_library),
         viewModel.uiState.value.scanningProgressBarMessage
       )
       assertFalse(viewModel.uiState.value.showScanningProgressBar)
+      assertEquals(ZERO, viewModel.uiState.value.scanningProgress)
       assertTrue(viewModel.uiState.value.isLoadingMore)
     }
 
@@ -874,6 +889,8 @@ class OnlineLibraryViewModelTest {
       }
 
       assertFalse(viewModel.uiState.value.showNoContent)
+      assertFalse(viewModel.uiState.value.showScanningProgressBar)
+      assertEquals(ZERO, viewModel.uiState.value.scanningProgress)
     }
 
     @Test

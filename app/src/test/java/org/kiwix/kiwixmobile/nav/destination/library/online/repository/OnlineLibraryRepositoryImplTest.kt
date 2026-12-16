@@ -26,6 +26,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -80,6 +81,7 @@ class OnlineLibraryRepositoryImplTest {
     every { response.body() } returns "xml"
     coEvery {
       onlineLibraryManager.parseOPDSStreamAndGetBooks(
+        any(),
         any(),
         any()
       )
@@ -143,7 +145,7 @@ class OnlineLibraryRepositoryImplTest {
       .andThen(response)
 
     every { response.body() } returns "xml"
-    coEvery { onlineLibraryManager.parseOPDSStreamAndGetBooks(any(), any()) } returns arrayListOf()
+    coEvery { onlineLibraryManager.parseOPDSStreamAndGetBooks(any(), any(), any()) } returns arrayListOf()
     every { onlineLibraryManager.totalResult } returns 10
     every { onlineLibraryManager.calculateTotalPages(any(), any()) } returns 1
 
@@ -171,7 +173,7 @@ class OnlineLibraryRepositoryImplTest {
     } returns "url"
     coEvery { kiwixService.getLibraryPage(any()) } returns response
     every { response.body() } returns "xml"
-    coEvery { onlineLibraryManager.parseOPDSStreamAndGetBooks(any(), any()) } returns arrayListOf()
+    coEvery { onlineLibraryManager.parseOPDSStreamAndGetBooks(any(), any(), any()) } returns arrayListOf()
     every { onlineLibraryManager.totalResult } returns 10
     every { onlineLibraryManager.calculateTotalPages(any(), any()) } returns 1
 
@@ -199,7 +201,7 @@ class OnlineLibraryRepositoryImplTest {
     } returns "url"
     coEvery { kiwixService.getLibraryPage(any()) } returns response
     every { response.body() } returns null
-    coEvery { onlineLibraryManager.parseOPDSStreamAndGetBooks(any(), any()) } returns null
+    coEvery { onlineLibraryManager.parseOPDSStreamAndGetBooks(any(), any(), any()) } returns null
     every { onlineLibraryManager.totalResult } returns 0
     every { onlineLibraryManager.calculateTotalPages(any(), any()) } returns 0
 
@@ -229,5 +231,47 @@ class OnlineLibraryRepositoryImplTest {
     repository.fetchOnlineLibrary(request).toList()
 
     coVerify(exactly = FIVE) { kiwixService.getLibraryPage(any()) }
+  }
+
+  @Test
+  fun `emits updated Parsing progress reported by OnlineLibraryManager`() = runTest {
+    val request = OnlineLibraryRequest(page = 0, isLoadMoreItem = false)
+    val response = mockk<Response<String>>(relaxed = true)
+
+    every { onlineLibraryManager.getStartOffset(any(), any()) } returns 0
+    every {
+      onlineLibraryManager.buildLibraryUrl(
+        any(),
+        any(),
+        any(),
+        any(),
+        any(),
+        any()
+      )
+    } returns "url"
+    coEvery { kiwixService.getLibraryPage(any()) } returns response
+    every { response.body() } returns "xml"
+    coEvery {
+      onlineLibraryManager.parseOPDSStreamAndGetBooks(any(), any(), any())
+    } coAnswers {
+      thirdArg<suspend (Int) -> Unit>().invoke(80)
+      thirdArg<suspend (Int) -> Unit>().invoke(100)
+      arrayListOf()
+    }
+    every { onlineLibraryManager.totalResult } returns 10
+    every { onlineLibraryManager.calculateTotalPages(any(), any()) } returns 1
+
+    val result = repository.fetchOnlineLibrary(request).toList()
+
+    assertEquals(
+      listOf(
+        Loading(false),
+        Parsing(false, 50),
+        Parsing(false, 80),
+        Parsing(false, 100),
+        Success(request, emptyList(), 1)
+      ),
+      result
+    )
   }
 }
