@@ -510,6 +510,18 @@ sealed class KiwixDialog(
     android.R.string.cancel,
     customComposeView = customGetView
   )
+
+  data class WebViewUnavailable(val isWebViewPackageInstalled: Boolean) : KiwixDialog(
+    R.string.webview_unavailable_title,
+    R.string.webview_unavailable_message,
+    confirmButtonText = if (isWebViewPackageInstalled) {
+      R.string.go_to_settings_label
+    } else {
+      R.string.install_label
+    },
+    dismissButtonText = android.R.string.cancel,
+    cancelable = false
+  )
 }
 
 interface HasBodyFormatArgs {

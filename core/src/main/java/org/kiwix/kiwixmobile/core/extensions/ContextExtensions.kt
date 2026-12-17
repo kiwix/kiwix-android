@@ -32,6 +32,8 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
+import androidx.core.net.toUri
+import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.base.BaseBroadcastReceiver
 import org.kiwix.kiwixmobile.core.utils.TAG_KIWIX
 import org.kiwix.kiwixmobile.core.utils.files.Log
@@ -93,12 +95,29 @@ fun Context.navigateToSettings() {
   }
 }
 
-fun Context.navigateToAppSettings() {
+fun Context.navigateToAppSettings(targetPackageName: String = packageName) {
   startActivityWithContext(
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-      data = Uri.fromParts("package", packageName, null)
+      data = Uri.fromParts("package", targetPackageName, null)
     }
   )
+}
+
+/**
+ * Opens the Play Store listing for [targetPackageName], falling back to the browser
+ * when no Play Store app is installed to handle the `market://` scheme.
+ */
+fun Context.navigateToPlayStore(targetPackageName: String) {
+  val marketUri = "market://details?id=$targetPackageName".toUri()
+  val playStoreUri =
+    "http://play.google.com/store/apps/details?id=$targetPackageName".toUri()
+  val goToMarket = Intent(Intent.ACTION_VIEW, marketUri)
+  if (!startActivityWithContext(goToMarket)) {
+    startActivityWithContext(
+      Intent(Intent.ACTION_VIEW, playStoreUri),
+      R.string.no_play_store_application_installed
+    )
+  }
 }
 
 /**

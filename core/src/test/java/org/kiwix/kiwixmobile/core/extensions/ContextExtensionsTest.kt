@@ -203,4 +203,27 @@ class ContextExtensionsTest {
 
     assertThat(shadowOf(activity).nextStartedActivity).isNull()
   }
+
+  @Test
+  fun `navigateToPlayStore launches the market scheme when it can be handled`() {
+    activity.navigateToPlayStore("org.kiwix.kiwixmobile")
+    assertThat(shadowOf(activity).nextStartedActivity.data?.scheme).isEqualTo("market")
+  }
+
+  @Test
+  fun `navigateToPlayStore falls back to the web listing when the market scheme is refused`() {
+    val context = RefusingContext(activity, ActivityNotFoundException()) {
+      it.data?.scheme == "market"
+    }
+    context.navigateToPlayStore("org.kiwix.kiwixmobile")
+    assertThat(shadowOf(activity).nextStartedActivity.data?.scheme).isEqualTo("http")
+  }
+
+  @Test
+  fun `navigateToPlayStore shows an error message when neither listing can be opened`() {
+    val context = RefusingContext(activity, ActivityNotFoundException("No Activity found"))
+    context.navigateToPlayStore("org.kiwix.kiwixmobile")
+    assertThat(ShadowToast.getTextOfLatestToast())
+      .isEqualTo(activity.getString(R.string.no_play_store_application_installed))
+  }
 }
