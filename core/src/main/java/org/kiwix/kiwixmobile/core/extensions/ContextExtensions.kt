@@ -110,7 +110,7 @@ fun Context.navigateToAppSettings(targetPackageName: String = packageName) {
 fun Context.navigateToPlayStore(targetPackageName: String) {
   val marketUri = "market://details?id=$targetPackageName".toUri()
   val playStoreUri =
-    "http://play.google.com/store/apps/details?id=$targetPackageName".toUri()
+    "https://play.google.com/store/apps/details?id=$targetPackageName".toUri()
   val goToMarket = Intent(Intent.ACTION_VIEW, marketUri)
   if (!startActivityWithContext(goToMarket)) {
     startActivityWithContext(

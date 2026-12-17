@@ -3550,7 +3550,9 @@ internal class CoreReaderViewModelTest {
 
       viewModel.effects.test {
         viewModel.handleWebViewUnavailable(AndroidRuntimeException("missing"))
-        awaitItem()
+        val effect = awaitItem() as ReaderEffect.ShowKiwixDialog
+        assertThat(effect.kiwixDialog)
+          .isEqualTo(KiwixDialog.WebViewUnavailable(isWebViewPackageInstalled = false))
 
         viewModel.handleWebViewUnavailable(AndroidRuntimeException("missing again"))
 
@@ -3559,20 +3561,42 @@ internal class CoreReaderViewModelTest {
     }
 
     @Test
-    fun whenOnResumeRunsAfterDialogShown_allowsTheDialogToBeShownAgain() = runTest {
+    fun whenOnResumeRunsWhileDialogIsStillPending_doesNotAllowASecondDialog() = runTest {
       every { WebViewCompat.getCurrentWebViewPackage(context) } returns null
       every { readAloudManager.setUpTTS() } just Runs
       coEvery { donationDialogHandler.attemptToShowDonationPopup() } just Runs
 
       viewModel.effects.test {
         viewModel.handleWebViewUnavailable(AndroidRuntimeException("missing"))
-        awaitItem()
+        val effect = awaitItem() as ReaderEffect.ShowKiwixDialog
+        assertThat(effect.kiwixDialog)
+          .isEqualTo(KiwixDialog.WebViewUnavailable(isWebViewPackageInstalled = false))
 
         viewModel.onResume()
         advanceUntilIdle()
 
         viewModel.handleWebViewUnavailable(AndroidRuntimeException("missing again"))
-        awaitItem()
+
+        expectNoEvents()
+      }
+    }
+
+    @Test
+    fun whenDialogIsDismissed_allowsTheDialogToBeShownAgain() = runTest {
+      every { WebViewCompat.getCurrentWebViewPackage(context) } returns null
+
+      viewModel.effects.test {
+        viewModel.handleWebViewUnavailable(AndroidRuntimeException("missing"))
+        val effect = awaitItem() as ReaderEffect.ShowKiwixDialog
+        assertThat(effect.kiwixDialog)
+          .isEqualTo(KiwixDialog.WebViewUnavailable(isWebViewPackageInstalled = false))
+
+        effect.onDismiss.invoke()
+
+        viewModel.handleWebViewUnavailable(AndroidRuntimeException("missing again"))
+        val secondEffect = awaitItem() as ReaderEffect.ShowKiwixDialog
+        assertThat(secondEffect.kiwixDialog)
+          .isEqualTo(KiwixDialog.WebViewUnavailable(isWebViewPackageInstalled = false))
       }
     }
   }

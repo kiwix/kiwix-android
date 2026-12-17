@@ -216,7 +216,7 @@ class ContextExtensionsTest {
       it.data?.scheme == "market"
     }
     context.navigateToPlayStore("org.kiwix.kiwixmobile")
-    assertThat(shadowOf(activity).nextStartedActivity.data?.scheme).isEqualTo("http")
+    assertThat(shadowOf(activity).nextStartedActivity.data?.scheme).isEqualTo("https")
   }
 
   @Test

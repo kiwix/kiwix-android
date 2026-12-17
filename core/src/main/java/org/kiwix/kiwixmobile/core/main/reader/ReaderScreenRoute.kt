@@ -415,7 +415,7 @@ private fun showKiwixDialog(
   effect: ReaderEffect.ShowKiwixDialog,
   alertDialogShower: AlertDialogShower
 ) {
-  alertDialogShower.show(effect.kiwixDialog, effect.onClick)
+  alertDialogShower.show(effect.kiwixDialog, effect.onClick, effect.onDismiss)
 }
 
 private fun showAddNoteDialog(

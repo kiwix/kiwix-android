@@ -289,7 +289,11 @@ abstract class CoreReaderViewModel(
 
     data class ShowAddNoteDialog(val kiwixWebView: KiwixWebView?) : ReaderEffect
     data class ShowToast(val message: String) : ReaderEffect
-    data class ShowKiwixDialog(val kiwixDialog: KiwixDialog, val onClick: () -> Unit) : ReaderEffect
+    data class ShowKiwixDialog(
+      val kiwixDialog: KiwixDialog,
+      val onClick: () -> Unit,
+      val onDismiss: () -> Unit = {}
+    ) : ReaderEffect
     data class ShowNavigationHistoryDialog(val result: HistoryFound) : ReaderEffect
     data object ShowTTSLanguageDialog : ReaderEffect
     data object DisableLeftSideBar : ReaderEffect
@@ -1006,11 +1010,12 @@ abstract class CoreReaderViewModel(
     ) {
       // Show permission dialog first, then proceed to naming dialog after user grants permission
       ReaderEffect.ShowKiwixDialog(
-        KiwixDialog.XiaomiShortcutPermission
-      ) {
-        // "Open Settings" button — open MIUI permission editor
-        openMiuiPermissionEditor()
-      }
+        KiwixDialog.XiaomiShortcutPermission,
+        onClick = {
+          // "Open Settings" button — open MIUI permission editor
+          openMiuiPermissionEditor()
+        }
+      )
     } else {
       // Permission is granted (or not Xiaomi) — show the shortcut naming dialog
       val initialName = reader.title
@@ -1031,21 +1036,26 @@ abstract class CoreReaderViewModel(
           }
         }
       )
-      ReaderEffect.ShowKiwixDialog(dialog) {
-        launchInMainScope {
-          val pageUrl = getCurrentWebView().url
-          val result = withContext(ioDispatcher) {
-            addBookShortcut(
-              zimFileReader = reader,
-              pageUrl = pageUrl,
-              customName = nameState.value
-            )
-          }
-          if (result == ShortcutResult.NotSupported) {
-            emitEffect(ReaderEffect.ShowToast(context.getString(string.shortcut_disabled_message)))
+      ReaderEffect.ShowKiwixDialog(
+        dialog,
+        onClick = {
+          launchInMainScope {
+            val pageUrl = getCurrentWebView().url
+            val result = withContext(ioDispatcher) {
+              addBookShortcut(
+                zimFileReader = reader,
+                pageUrl = pageUrl,
+                customName = nameState.value
+              )
+            }
+            if (result == ShortcutResult.NotSupported) {
+              emitEffect(
+                ReaderEffect.ShowToast(context.getString(string.shortcut_disabled_message))
+              )
+            }
           }
         }
-      }
+      )
     }
     emitEffect(effect)
   }
@@ -1195,32 +1205,35 @@ abstract class CoreReaderViewModel(
   }
 
   protected open fun showOpenInNewTabDialog(url: String) {
-    val effect = ReaderEffect.ShowKiwixDialog(KiwixDialog.YesNoDialog.OpenInNewTab) {
-      launchInViewModelScope {
-        val openInBackground = kiwixDataStore.openNewTabInBackground.first()
-        val newTabConfig = newTabConfig(url = url, selectTab = !openInBackground)
-        readerWebViewManager.createNewTab(newTabConfig)
-          .also {
-            readerWebViewManager.addNewTabInTabsManager(it, newTabConfig)
-          }
-        if (openInBackground) {
-          emitEffect(
-            ReaderEffect.ShowSnackbar(
-              message = context.getString(string.new_tab_snack_bar),
-              actionLabel = context.getString(string.open),
-              actionClick = {
-                val tabsSize = readerWebViewManager.tabsSize()
-                if (tabsSize > 1) {
-                  launchInMainScope {
-                    selectTab(tabsSize - 1)
+    val effect = ReaderEffect.ShowKiwixDialog(
+      KiwixDialog.YesNoDialog.OpenInNewTab,
+      onClick = {
+        launchInViewModelScope {
+          val openInBackground = kiwixDataStore.openNewTabInBackground.first()
+          val newTabConfig = newTabConfig(url = url, selectTab = !openInBackground)
+          readerWebViewManager.createNewTab(newTabConfig)
+            .also {
+              readerWebViewManager.addNewTabInTabsManager(it, newTabConfig)
+            }
+          if (openInBackground) {
+            emitEffect(
+              ReaderEffect.ShowSnackbar(
+                message = context.getString(string.new_tab_snack_bar),
+                actionLabel = context.getString(string.open),
+                actionClick = {
+                  val tabsSize = readerWebViewManager.tabsSize()
+                  if (tabsSize > 1) {
+                    launchInMainScope {
+                      selectTab(tabsSize - 1)
+                    }
                   }
                 }
-              }
+              )
             )
-          )
+          }
         }
       }
-    }
+    )
     emitEffect(effect)
   }
 
@@ -1822,8 +1835,9 @@ abstract class CoreReaderViewModel(
       ReaderEffect.RequestNotificationPermission
     } else {
       ReaderEffect.ShowKiwixDialog(
-        KiwixDialog.NotificationPermissionDialog
-      ) { emitEffect(ReaderEffect.NavigateToAppSettings) }
+        KiwixDialog.NotificationPermissionDialog,
+        onClick = { emitEffect(ReaderEffect.NavigateToAppSettings) }
+      )
     }
     emitEffect(effect)
   }
@@ -2172,15 +2186,19 @@ abstract class CoreReaderViewModel(
     Log.e(TAG_KIWIX, "WebView is not available on this device", throwable)
     val webViewPackageName = webViewPackageInfo?.packageName
     val dialogEffect = ReaderEffect.ShowKiwixDialog(
-      KiwixDialog.WebViewUnavailable(isWebViewPackageInstalled = webViewPackageName != null)
-    ) {
-      isWebViewUnavailableDialogShown = false
-      if (webViewPackageName != null) {
-        context.navigateToAppSettings(webViewPackageName)
-      } else {
-        context.navigateToPlayStore(DEFAULT_WEBVIEW_PACKAGE_NAME)
+      KiwixDialog.WebViewUnavailable(isWebViewPackageInstalled = webViewPackageName != null),
+      onClick = {
+        isWebViewUnavailableDialogShown = false
+        if (webViewPackageName != null) {
+          context.navigateToAppSettings(webViewPackageName)
+        } else {
+          context.navigateToPlayStore(DEFAULT_WEBVIEW_PACKAGE_NAME)
+        }
+      },
+      onDismiss = {
+        isWebViewUnavailableDialogShown = false
       }
-    }
+    )
     emitEffect(dialogEffect)
   }
 
@@ -2189,7 +2207,6 @@ abstract class CoreReaderViewModel(
 
   open fun onResume() {
     updateBottomToolbarVisibility()
-    isWebViewUnavailableDialogShown = false
     if (readAloudManager.tts == null) {
       readAloudManager.setUpTTS()
     }
