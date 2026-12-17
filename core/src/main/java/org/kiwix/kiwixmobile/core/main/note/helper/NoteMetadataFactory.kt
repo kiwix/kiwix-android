@@ -82,7 +82,11 @@ class NoteMetadataFactory @Inject constructor(
   // Article names can contain dots (e.g. "U.S._Climate_Alliance"), so only strip the
   // ".html"/".htm" extension used by older ZIM files.
   private fun getArticleNameFromUrl(url: String): String =
-    url.substringAfterLast('/', "").removeSuffix(".html").removeSuffix(".htm")
+    url.substringBefore('#')
+      .substringBefore('?')
+      .substringAfterLast('/', "")
+      .removeSuffix(".html")
+      .removeSuffix(".htm")
 }
 
 data class NoteMetadata(
