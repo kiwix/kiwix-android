@@ -148,7 +148,6 @@ class LibkiwixBookOnDisk @Inject constructor(
 
   @Suppress("ReturnCount")
   private fun isMemoryConstrained(): Boolean {
-    if (activityManager.isLowRamDevice) return true
     // getMemoryInfo() is a binder call to the system process, so only poll it
     // periodically rather than on every single directory we consider watching.
     if (fileObservers.size % MEMORY_CHECK_INTERVAL != 0) return false
