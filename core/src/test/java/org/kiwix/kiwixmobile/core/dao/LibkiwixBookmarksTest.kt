@@ -24,11 +24,10 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -37,11 +36,14 @@ import org.junit.runner.RunWith
 import org.kiwix.kiwixmobile.core.BookTestWrapper
 import org.kiwix.kiwixmobile.core.page.bookmark.models.LibkiwixBookmarkItem
 import org.kiwix.kiwixmobile.core.reader.ZimFileReader
+import org.kiwix.kiwixmobile.core.reader.ZimReaderContainer
+import org.kiwix.kiwixmobile.core.reader.entryPath
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.libkiwix.Book
 import org.kiwix.libkiwix.Bookmark
 import org.kiwix.libkiwix.Library
 import org.kiwix.libkiwix.Manager
+import org.kiwix.libzim.Item
 import org.kiwix.sharedFunctions.TestApplication
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -111,19 +113,182 @@ class LibkiwixBookmarksTest {
     }
 
   @Test
-  fun `bookmark url of the article matches the article path`() {
-    assertTrue(isBookmarkOfPage("https://kiwix.app/Food_vs._fuel", "Food_vs._fuel"))
+  fun `bookmarks of different pages with the same title are not deleted`() =
+    runTest(testDispatcher) {
+      storeBookmarks(
+        bookmark(FIRST_BOOK_ID, FIRST_PAGE_URL, SAME_TITLE),
+        bookmark(FIRST_BOOK_ID, SECOND_PAGE_URL, SAME_TITLE)
+      )
+      val zimFileReader = zimFileReader(redirects = emptyMap())
+      // The entry found by this title is a third page, which is not bookmarked.
+      every { zimFileReader.getPageEntryPathFromTitle(SAME_TITLE) } returns "A/Third_page"
+
+      val bookmarkUrls =
+        brandedAppBookmarks(zimFileReader).getCurrentZimBookmarksUrl(zimFileReader)
+
+      assertEquals(listOf(FIRST_PAGE_URL, SECOND_PAGE_URL), bookmarkUrls)
+      verify(exactly = 0) { library.removeBookmark(any(), any()) }
+      verify(exactly = 0) { zimFileReader.dispose() }
+    }
+
+  @Test
+  fun `bookmark of a redirect is deleted when its article is bookmarked too`() =
+    runTest(testDispatcher) {
+      storeBookmarks(
+        bookmark(FIRST_BOOK_ID, REDIRECT_URL, SAME_TITLE),
+        bookmark(FIRST_BOOK_ID, FIRST_PAGE_URL, SAME_TITLE)
+      )
+      val zimFileReader = zimFileReader(redirects = mapOf(REDIRECT_URL to FIRST_PAGE_URL))
+
+      brandedAppBookmarks(zimFileReader).getCurrentZimBookmarksUrl(zimFileReader)
+
+      verify(exactly = 1) { library.removeBookmark(FIRST_BOOK_ID, REDIRECT_URL) }
+      verify(exactly = 0) { library.removeBookmark(FIRST_BOOK_ID, FIRST_PAGE_URL) }
+    }
+
+  @Test
+  fun `different pages with the same title are not duplicates`() {
+    val duplicates =
+      duplicateBookmarksOfSamePage(
+        listOf(bookmarkItem(FIRST_PAGE_URL), bookmarkItem(SECOND_PAGE_URL))
+      ) { it.entryPath }
+
+    assertEquals(emptyList<LibkiwixBookmarkItem>(), duplicates)
   }
 
   @Test
-  fun `bookmark url of a redirect does not match the article path`() {
-    assertFalse(isBookmarkOfPage("https://kiwix.app/Food_vs_fuel", "Food_vs._fuel"))
+  fun `redirect is a duplicate of the article it redirects to`() {
+    val redirect = bookmarkItem(REDIRECT_URL)
+    val article = bookmarkItem(FIRST_PAGE_URL)
+
+    val duplicates =
+      duplicateBookmarksOfSamePage(listOf(article, redirect)) {
+        (if (it == REDIRECT_URL) FIRST_PAGE_URL else it).entryPath
+      }
+
+    assertEquals(listOf(redirect), duplicates)
   }
 
   @Test
-  fun `encoded bookmark url matches the decoded article path`() {
-    assertTrue(isBookmarkOfPage("https://kiwix.app/A/C%C3%B4te_d%27Ivoire", "A/Côte_d'Ivoire"))
+  fun `only the first of two redirects to the same article is kept`() {
+    val firstRedirect = bookmarkItem(REDIRECT_URL)
+    val secondRedirect = bookmarkItem("https://kiwix.app/A/Other_redirect")
+
+    val duplicates =
+      duplicateBookmarksOfSamePage(listOf(firstRedirect, secondRedirect)) {
+        FIRST_PAGE_URL.entryPath
+      }
+
+    assertEquals(listOf(secondRedirect), duplicates)
   }
+
+  @Test
+  fun `encoded bookmark url of the article is kept`() {
+    val article = bookmarkItem("https://kiwix.app/A/C%C3%B4te_d%27Ivoire")
+    val redirect = bookmarkItem("https://kiwix.app/A/Ivory_Coast")
+
+    val duplicates =
+      duplicateBookmarksOfSamePage(listOf(redirect, article)) {
+        if (it == redirect.bookmarkUrl) "A/Côte_d'Ivoire" else it.entryPath
+      }
+
+    assertEquals(listOf(redirect), duplicates)
+  }
+
+  @Test
+  fun `different sections of the same page are not duplicates`() {
+    val duplicates =
+      duplicateBookmarksOfSamePage(
+        listOf(bookmarkItem("$FIRST_PAGE_URL#History"), bookmarkItem("$FIRST_PAGE_URL#Geography"))
+      ) { it.entryPath }
+
+    assertEquals(emptyList<LibkiwixBookmarkItem>(), duplicates)
+  }
+
+  @Test
+  fun `pages that differ only in an unencoded query are not duplicates`() {
+    val firstPage = bookmarkItem("https://kiwix.app/A/index.php?id=1")
+    val secondPage = bookmarkItem("https://kiwix.app/A/index.php?id=2")
+
+    val duplicates =
+      duplicateBookmarksOfSamePage(listOf(firstPage, secondPage)) {
+        it.substringAfter("https://kiwix.app/")
+      }
+
+    assertEquals(emptyList<LibkiwixBookmarkItem>(), duplicates)
+  }
+
+  @Test
+  fun `bookmark whose page is not found is not a duplicate`() {
+    val duplicates =
+      duplicateBookmarksOfSamePage(
+        listOf(bookmarkItem(FIRST_PAGE_URL), bookmarkItem(SECOND_PAGE_URL))
+      ) { null }
+
+    assertEquals(emptyList<LibkiwixBookmarkItem>(), duplicates)
+  }
+
+  @Test
+  fun `bookmark saved twice with the same url is deleted only once`() =
+    runTest(testDispatcher) {
+      storeBookmarks(
+        bookmark(FIRST_BOOK_ID, FIRST_PAGE_URL, SAME_TITLE),
+        bookmark(FIRST_BOOK_ID, FIRST_PAGE_URL, SAME_TITLE)
+      )
+      val zimFileReader = zimFileReader(redirects = emptyMap())
+
+      val bookmarkUrls =
+        brandedAppBookmarks(zimFileReader).getCurrentZimBookmarksUrl(zimFileReader)
+
+      assertEquals(listOf(FIRST_PAGE_URL), bookmarkUrls)
+      verify(exactly = 1) { library.removeBookmark(FIRST_BOOK_ID, FIRST_PAGE_URL) }
+    }
+
+  // Keeps the bookmarks in a list, so a deleted bookmark is gone the next time they are read.
+  private fun storeBookmarks(vararg bookmarks: Bookmark) {
+    val storedBookmarks = bookmarks.toMutableList()
+    every { library.getBookmarks(false) } answers { storedBookmarks.toTypedArray() }
+    // Like libkiwix, removes only the first matching bookmark.
+    every { library.removeBookmark(any(), any()) } answers {
+      val index =
+        storedBookmarks.indexOfFirst {
+          it.bookId == firstArg<String>() && it.url == secondArg<String>()
+        }
+      if (index >= 0) storedBookmarks.removeAt(index)
+      index >= 0
+    }
+  }
+
+  // Resolves a URL to the path of the page it loads, following [redirects] like the real reader.
+  private fun zimFileReader(redirects: Map<String, String>): ZimFileReader =
+    mockk(relaxed = true) {
+      every { id } returns FIRST_BOOK_ID
+      every { getItem(any()) } answers {
+        val url = redirects[firstArg()] ?: firstArg<String>()
+        PathItem(url.entryPath)
+      }
+    }
+
+  private fun brandedAppBookmarks(zimFileReader: ZimFileReader): LibkiwixBookmarks {
+    every { kiwixDataStore.isBrandedApp } returns flowOf(true)
+    val zimReaderContainer: ZimReaderContainer = mockk()
+    every { zimReaderContainer.zimFileReader } returns zimFileReader
+    return LibkiwixBookmarks(
+      library,
+      manager,
+      kiwixDataStore,
+      libkiwixBookOnDisk,
+      zimReaderContainer,
+      testDispatcher
+    )
+  }
+
+  private class PathItem(private val itemPath: String) : Item() {
+    override fun getPath(): String = itemPath
+  }
+
+  private fun bookmarkItem(bookmarkUrl: String) =
+    LibkiwixBookmarkItem(zimId = FIRST_BOOK_ID, bookmarkUrl = bookmarkUrl)
 
   private fun book(bookId: String): Book =
     BookTestWrapper(id = bookId, bookPath = temporaryFolder.root.resolve("$bookId.zim").path)
@@ -141,5 +306,9 @@ class LibkiwixBookmarksTest {
     private const val SECOND_BOOK_ID = "second-book-id"
     private const val SHARED_URL = "https://kiwix.app/A/Main_Page"
     private const val DELETED_URL = "https://kiwix.app/A/Other_Page"
+    private const val FIRST_PAGE_URL = "https://kiwix.app/A/First_page"
+    private const val SECOND_PAGE_URL = "https://kiwix.app/A/Second_page"
+    private const val REDIRECT_URL = "https://kiwix.app/A/Redirect_to_first_page"
+    private const val SAME_TITLE = "Same title"
   }
 }
