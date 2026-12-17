@@ -260,7 +260,6 @@ fun <T : Page, S : PageState<T>> PageScreen(
       }
     }
   ) { padding ->
-    val items = state.pageItems
     Box(
       modifier = Modifier
         .padding(
@@ -270,7 +269,7 @@ fun <T : Page, S : PageState<T>> PageScreen(
         )
         .fillMaxSize()
     ) {
-      if (items.isEmpty()) {
+      if (state.visiblePageItems.isEmpty()) {
         Text(
           text = noItemsString,
           style = MaterialTheme.typography.headlineSmall,

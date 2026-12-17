@@ -525,6 +525,35 @@ class PageScreenTest {
       .assertTextEquals(context.getString(R.string.time_yesterday))
   }
 
+  @Test
+  fun emptyState_displayed_whenFilteredByCurrentZimLeavesNoVisibleItems() {
+    renderPageScreen(
+      state = TestPageState(
+        pageItems = listOf(TestPage(zimId = "bookA", title = "Bookmark A")),
+        showAll = false,
+        currentZimId = "bookB"
+      ),
+      noItemsString = "No items"
+    )
+    composeTestRule.onNodeWithTag(NO_ITEMS_TEXT_TESTING_TAG)
+      .assertIsDisplayed()
+      .assertTextEquals("No items")
+  }
+
+  @Test
+  fun emptyState_displayed_whenSearchQueryMatchesNoItems() {
+    renderPageScreen(
+      state = TestPageState(
+        pageItems = createTestPages(2),
+        searchTerm = "nonexistent"
+      ),
+      noItemsString = "No items"
+    )
+    composeTestRule.onNodeWithTag(NO_ITEMS_TEXT_TESTING_TAG)
+      .assertIsDisplayed()
+      .assertTextEquals("No items")
+  }
+
   companion object {
     private const val ITEM_COUNT_THREE = 3
   }
