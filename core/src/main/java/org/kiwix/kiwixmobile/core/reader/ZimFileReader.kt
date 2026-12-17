@@ -37,6 +37,8 @@ import org.kiwix.kiwixmobile.core.utils.TAG_KIWIX
 import org.kiwix.kiwixmobile.core.utils.files.FileUtils
 import org.kiwix.kiwixmobile.core.utils.files.FileUtils.getSpellingDBDir
 import org.kiwix.kiwixmobile.core.utils.files.Log
+import org.kiwix.kiwixmobile.core.utils.withoutUrlFragment
+import org.kiwix.kiwixmobile.core.utils.withoutUrlQueryAndFragment
 import org.kiwix.libkiwix.JNIKiwixException
 import org.kiwix.libkiwix.SpellingsDB
 import org.kiwix.libzim.Archive
@@ -324,7 +326,7 @@ class ZimFileReader(
         actualPath
       }
     // Not a redirect: keep the URL as it is, so its own encoding is not changed.
-    if (redirectPath == actualPath) return url.substringBefore("#")
+    if (redirectPath == actualPath) return url.withoutUrlFragment()
     var redirectUrl = redirectPath.addContentPrefix
     if (url.contains("?")) {
       redirectUrl += extractQueryParam(url)
@@ -484,7 +486,7 @@ class ZimFileReader(
 
 // The ZIM entry path of a content URL: its path without the query and the fragment, decoded.
 internal val String.entryPath: String
-  get() = substringAfter(CONTENT_PREFIX).substringBefore("#").substringBefore("?").decodeUrl
+  get() = substringAfter(CONTENT_PREFIX).withoutUrlQueryAndFragment().decodeUrl
 
 private val percentEncodedBytes = Regex("(%[0-9A-Fa-f]{2})+")
 
