@@ -18,17 +18,13 @@
 package org.kiwix.kiwixmobile.core.utils.dialog
 
 import android.app.Activity
-import android.content.Intent
 import android.net.ConnectivityManager
-import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.getPackageInformation
 import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.isNetworkAvailable
 import org.kiwix.kiwixmobile.core.dao.LibkiwixBookOnDisk
-import org.kiwix.kiwixmobile.core.extensions.startActivityWithContext
 import org.kiwix.kiwixmobile.core.main.CoreMainActivity
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import javax.inject.Inject
@@ -52,29 +48,6 @@ class RateDialogHandler @Inject constructor(
         kiwixDataStore.setRateAppPromptShown()
         inAppReviewFlow.launch()
       }
-    }
-  }
-
-  /**
-   * Opens the Play Store page for the app when the user explicitly taps
-   * "Rate App" in Settings.
-   */
-  fun goToRateApp() {
-    val kiwixLocalMarketUri =
-      "market://details?id=${activity.packageName}".toUri()
-    val kiwixBrowserMarketUri =
-      "http://play.google.com/store/apps/details?id=${activity.packageName}".toUri()
-    val goToMarket = Intent(Intent.ACTION_VIEW, kiwixLocalMarketUri)
-    goToMarket.addFlags(
-      Intent.FLAG_ACTIVITY_NO_HISTORY or
-        Intent.FLAG_ACTIVITY_NEW_DOCUMENT or
-        Intent.FLAG_ACTIVITY_MULTIPLE_TASK
-    )
-    if (!activity.startActivityWithContext(goToMarket)) {
-      activity.startActivityWithContext(
-        Intent(Intent.ACTION_VIEW, kiwixBrowserMarketUri),
-        R.string.no_reader_application_installed
-      )
     }
   }
 
