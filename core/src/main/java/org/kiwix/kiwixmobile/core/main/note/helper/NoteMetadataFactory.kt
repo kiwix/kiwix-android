@@ -81,8 +81,14 @@ class NoteMetadataFactory @Inject constructor(
 
   // Article names can contain dots (e.g. "U.S._Climate_Alliance"), so only strip the
   // ".html"/".htm" extension used by older ZIM files.
+  // The "#fragment" and "?query" are dropped so that every section of an article
+  // (e.g. "Earth#Atmosphere" or "Earth#cite_note-1") uses the same note file.
   private fun getArticleNameFromUrl(url: String): String =
-    url.substringAfterLast('/', "").removeSuffix(".html").removeSuffix(".htm")
+    url.substringBefore('#')
+      .substringBefore('?')
+      .substringAfterLast('/', "")
+      .removeSuffix(".html")
+      .removeSuffix(".htm")
 }
 
 data class NoteMetadata(
