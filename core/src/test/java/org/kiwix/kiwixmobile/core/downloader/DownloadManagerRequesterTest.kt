@@ -23,11 +23,13 @@ import com.tonyodev.fetch2.Fetch
 import com.tonyodev.fetch2.NetworkType
 import com.tonyodev.fetch2.Request
 import com.tonyodev.fetch2core.Func
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -39,9 +41,12 @@ import org.junit.jupiter.api.extension.RegisterExtension
 import org.kiwix.kiwixmobile.core.CoreApp
 import org.kiwix.kiwixmobile.core.dao.DownloadRoomDao
 import org.kiwix.kiwixmobile.core.dao.entities.DownloadRoomEntity
+import org.kiwix.kiwixmobile.core.data.remote.KiwixService
 import org.kiwix.kiwixmobile.core.downloader.downloadManager.DownloadManagerRequester
 import org.kiwix.kiwixmobile.core.downloader.downloadManager.DownloadMonitorServiceManager
 import org.kiwix.kiwixmobile.core.downloader.model.DownloadRequest
+import org.kiwix.kiwixmobile.core.entity.LibkiwixBook
+import org.kiwix.kiwixmobile.core.entity.MetaLinkNetworkEntity
 import org.kiwix.kiwixmobile.core.main.CoreMainActivity
 import org.kiwix.kiwixmobile.core.utils.AUTO_RETRY_MAX_ATTEMPTS
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
@@ -55,6 +60,7 @@ class DownloadManagerRequesterTest {
   private lateinit var requester: DownloadManagerRequester
   private lateinit var mainActivity: CoreMainActivity
   private lateinit var downloadMonitorServiceManager: DownloadMonitorServiceManager
+  private lateinit var kiwixService: KiwixService
 
   @RegisterExtension
   @JvmField
@@ -68,6 +74,7 @@ class DownloadManagerRequesterTest {
     mainActivity = mockk(relaxed = true)
     context = mockk(relaxed = true)
     downloadMonitorServiceManager = mockk(relaxed = true)
+    kiwixService = mockk(relaxed = true)
     every { kiwixDataStore.selectedStorage } returns flowOf("/storage/emulated/0")
     every { kiwixDataStore.wifiOnly } returns flowOf(false)
   }
@@ -78,6 +85,7 @@ class DownloadManagerRequesterTest {
       kiwixDataStore,
       downloadRoomDao,
       downloadMonitorServiceManager,
+      kiwixService,
       mainDispatcherRule.dispatcher
     )
   }
@@ -164,6 +172,285 @@ class DownloadManagerRequesterTest {
     advanceUntilIdle()
     verify { downloadRoomDao.getEntityForDownloadId(downloadId) }
     verify { downloadRoomDao.deleteDownloadByDownloadId(downloadId) }
+    coVerify(exactly = 0) { kiwixService.getMetaLinks(any()) }
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun `retryDownload should resolve meta4 url and preserve book metadata when re-enqueueing stale download`() =
+    runTest {
+      createRequester()
+      val downloadId = 42L
+      val meta4Url = "https://download.kiwix.org/zim/test.zim.meta4"
+      val resolvedUrl = "https://mirror.example.org/zim/test.zim"
+      val errorCallbackSlot = slot<Func<Error>>()
+      every {
+        fetch.retry(
+          id = downloadId.toInt(),
+          func = null,
+          func2 = capture(errorCallbackSlot)
+        )
+      } answers {
+        errorCallbackSlot.captured.call(Error.REQUEST_DOES_NOT_EXIST)
+        fetch
+      }
+      val book = LibkiwixBook().apply {
+        id = "book-id"
+        title = "Test Book"
+        url = meta4Url
+      }
+      val staleEntity = DownloadRoomEntity(downloadId = downloadId, book = book)
+      val metaLink = mockk<MetaLinkNetworkEntity> {
+        every { relevantUrl } returns mockk {
+          every { value } returns resolvedUrl
+        }
+      }
+      every { downloadRoomDao.getEntityForDownloadId(downloadId) } returns staleEntity
+      coEvery { kiwixService.getMetaLinks(meta4Url) } returns metaLink
+
+      requester.retryDownload(downloadId)
+      advanceUntilIdle()
+
+      coVerify { kiwixService.getMetaLinks(meta4Url) }
+      verify { downloadRoomDao.deleteDownloadByDownloadId(downloadId) }
+      coVerify {
+        downloadRoomDao.addIfDoesNotExist(
+          eq(resolvedUrl),
+          match { it.id == "book-id" && it.title == "Test Book" && it.url == meta4Url },
+          requester
+        )
+      }
+    }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun `pauseResumeDownload should resolve meta4 url when resuming a stale download`() =
+    runTest {
+      createRequester()
+      val downloadId = 42L
+      val meta4Url = "https://download.kiwix.org/zim/test.zim.meta4"
+      val resolvedUrl = "https://mirror.example.org/zim/test.zim"
+      val errorCallbackSlot = slot<Func<Error>>()
+      every {
+        fetch.resume(
+          id = downloadId.toInt(),
+          func = null,
+          func2 = capture(errorCallbackSlot)
+        )
+      } answers {
+        errorCallbackSlot.captured.call(Error.REQUEST_DOES_NOT_EXIST)
+        fetch
+      }
+      val book = LibkiwixBook().apply {
+        id = "book-id"
+        title = "Test Book"
+        url = meta4Url
+      }
+      val staleEntity = DownloadRoomEntity(downloadId = downloadId, book = book)
+      val metaLink = mockk<MetaLinkNetworkEntity> {
+        every { relevantUrl } returns mockk {
+          every { value } returns resolvedUrl
+        }
+      }
+      every { downloadRoomDao.getEntityForDownloadId(downloadId) } returns staleEntity
+      coEvery { kiwixService.getMetaLinks(meta4Url) } returns metaLink
+
+      requester.pauseResumeDownload(downloadId, isPause = true)
+      advanceUntilIdle()
+
+      coVerify { kiwixService.getMetaLinks(meta4Url) }
+      verify { downloadRoomDao.deleteDownloadByDownloadId(downloadId) }
+      coVerify {
+        downloadRoomDao.addIfDoesNotExist(
+          eq(resolvedUrl),
+          match { it.id == "book-id" && it.title == "Test Book" && it.url == meta4Url },
+          requester
+        )
+      }
+    }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun `retryDownload should preserve Room row when meta4 resolution returns null`() =
+    runTest {
+      createRequester()
+      val downloadId = 42L
+      val meta4Url = "https://download.kiwix.org/zim/test.zim.meta4"
+      val errorCallbackSlot = slot<Func<Error>>()
+      every {
+        fetch.retry(
+          id = downloadId.toInt(),
+          func = null,
+          func2 = capture(errorCallbackSlot)
+        )
+      } answers {
+        errorCallbackSlot.captured.call(Error.REQUEST_DOES_NOT_EXIST)
+        fetch
+      }
+      val staleEntity = mockk<DownloadRoomEntity>(relaxed = true)
+      every { staleEntity.url } returns meta4Url
+      every { downloadRoomDao.getEntityForDownloadId(downloadId) } returns staleEntity
+      coEvery { kiwixService.getMetaLinks(meta4Url) } returns null
+
+      requester.retryDownload(downloadId)
+      advanceUntilIdle()
+
+      coVerify { kiwixService.getMetaLinks(meta4Url) }
+      verify(exactly = 0) { downloadRoomDao.deleteDownloadByDownloadId(any<Long>()) }
+      coVerify(exactly = 0) { downloadRoomDao.addIfDoesNotExist(any(), any(), any()) }
+    }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun `retryDownload should preserve Room row when meta4 resolution returns blank`() =
+    runTest {
+      createRequester()
+      val downloadId = 42L
+      val meta4Url = "https://download.kiwix.org/zim/test.zim.meta4"
+      val errorCallbackSlot = slot<Func<Error>>()
+      every {
+        fetch.retry(
+          id = downloadId.toInt(),
+          func = null,
+          func2 = capture(errorCallbackSlot)
+        )
+      } answers {
+        errorCallbackSlot.captured.call(Error.REQUEST_DOES_NOT_EXIST)
+        fetch
+      }
+      val staleEntity = mockk<DownloadRoomEntity>(relaxed = true)
+      every { staleEntity.url } returns meta4Url
+      val metaLink = mockk<MetaLinkNetworkEntity> {
+        every { relevantUrl } returns mockk {
+          every { value } returns "   "
+        }
+      }
+      every { downloadRoomDao.getEntityForDownloadId(downloadId) } returns staleEntity
+      coEvery { kiwixService.getMetaLinks(meta4Url) } returns metaLink
+
+      requester.retryDownload(downloadId)
+      advanceUntilIdle()
+
+      coVerify { kiwixService.getMetaLinks(meta4Url) }
+      verify(exactly = 0) { downloadRoomDao.deleteDownloadByDownloadId(any<Long>()) }
+      coVerify(exactly = 0) { downloadRoomDao.addIfDoesNotExist(any(), any(), any()) }
+    }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun `retryDownload should preserve Room row when meta4 resolution throws`() =
+    runTest {
+      createRequester()
+      val downloadId = 42L
+      val meta4Url = "https://download.kiwix.org/zim/test.zim.meta4"
+      val errorCallbackSlot = slot<Func<Error>>()
+      every {
+        fetch.retry(
+          id = downloadId.toInt(),
+          func = null,
+          func2 = capture(errorCallbackSlot)
+        )
+      } answers {
+        errorCallbackSlot.captured.call(Error.REQUEST_DOES_NOT_EXIST)
+        fetch
+      }
+      val staleEntity = mockk<DownloadRoomEntity>(relaxed = true)
+      every { staleEntity.url } returns meta4Url
+      every { downloadRoomDao.getEntityForDownloadId(downloadId) } returns staleEntity
+      coEvery { kiwixService.getMetaLinks(meta4Url) } throws RuntimeException("Network error")
+
+      requester.retryDownload(downloadId)
+      advanceUntilIdle()
+
+      coVerify { kiwixService.getMetaLinks(meta4Url) }
+      verify(exactly = 0) { downloadRoomDao.deleteDownloadByDownloadId(any<Long>()) }
+      coVerify(exactly = 0) { downloadRoomDao.addIfDoesNotExist(any(), any(), any()) }
+    }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun `retryDownload should preserve Room row when meta4 resolution throws CancellationException`() =
+    runTest {
+      createRequester()
+      val downloadId = 42L
+      val meta4Url = "https://download.kiwix.org/zim/test.zim.meta4"
+      val errorCallbackSlot = slot<Func<Error>>()
+      every {
+        fetch.retry(
+          id = downloadId.toInt(),
+          func = null,
+          func2 = capture(errorCallbackSlot)
+        )
+      } answers {
+        errorCallbackSlot.captured.call(Error.REQUEST_DOES_NOT_EXIST)
+        fetch
+      }
+      val staleEntity = mockk<DownloadRoomEntity>(relaxed = true)
+      every { staleEntity.url } returns meta4Url
+      every { downloadRoomDao.getEntityForDownloadId(downloadId) } returns staleEntity
+      coEvery { kiwixService.getMetaLinks(meta4Url) } throws CancellationException("Cancelled")
+
+      requester.retryDownload(downloadId)
+      advanceUntilIdle()
+
+      coVerify { kiwixService.getMetaLinks(meta4Url) }
+      verify(exactly = 0) { downloadRoomDao.deleteDownloadByDownloadId(any<Long>()) }
+      coVerify(exactly = 0) { downloadRoomDao.addIfDoesNotExist(any(), any(), any()) }
+    }
+
+  @Test
+  fun `resolveDownloadUrl should return null when bookUrl is null`() = runTest {
+    createRequester()
+
+    val result = requester.resolveDownloadUrl(null)
+
+    Assertions.assertNull(result)
+    coVerify(exactly = 0) { kiwixService.getMetaLinks(any()) }
+  }
+
+  @Test
+  fun `resolveDownloadUrl should return the url unchanged when it is not a meta4 link`() =
+    runTest {
+      createRequester()
+      val url = "https://download.kiwix.org/zim/test.zim"
+
+      val result = requester.resolveDownloadUrl(url)
+
+      Assertions.assertEquals(url, result)
+      coVerify(exactly = 0) { kiwixService.getMetaLinks(any()) }
+    }
+
+  @Test
+  fun `resolveDownloadUrl should resolve a meta4 url regardless of extension case`() = runTest {
+    createRequester()
+    val meta4Url = "https://download.kiwix.org/zim/test.zim.META4"
+    val resolvedUrl = "https://mirror.example.org/zim/test.zim"
+    val metaLink = mockk<MetaLinkNetworkEntity> {
+      every { relevantUrl } returns mockk {
+        every { value } returns resolvedUrl
+      }
+    }
+    coEvery { kiwixService.getMetaLinks(meta4Url) } returns metaLink
+
+    val result = requester.resolveDownloadUrl(meta4Url)
+
+    Assertions.assertEquals(resolvedUrl, result)
+  }
+
+  @Test
+  fun `resolveDownloadUrl should return null when relevantUrl value is null`() = runTest {
+    createRequester()
+    val meta4Url = "https://download.kiwix.org/zim/test.zim.meta4"
+    val metaLink = mockk<MetaLinkNetworkEntity> {
+      every { relevantUrl } returns mockk {
+        every { value } returns null
+      }
+    }
+    coEvery { kiwixService.getMetaLinks(meta4Url) } returns metaLink
+
+    val result = requester.resolveDownloadUrl(meta4Url)
+
+    Assertions.assertNull(result)
   }
 
   @OptIn(ExperimentalCoroutinesApi::class)
@@ -234,6 +521,7 @@ class DownloadManagerRequesterTest {
     verify { downloadRoomDao.getEntityForDownloadId(downloadId) }
     verify { downloadRoomDao.deleteDownloadByDownloadId(downloadId) }
     coVerify { downloadRoomDao.addIfDoesNotExist(eq(url), any(), requester) }
+    coVerify(exactly = 0) { kiwixService.getMetaLinks(any()) }
   }
 
   @OptIn(ExperimentalCoroutinesApi::class)

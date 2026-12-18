@@ -22,22 +22,19 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.kiwix.kiwixmobile.core.dao.DownloadRoomDao
-import org.kiwix.kiwixmobile.core.data.remote.KiwixService
 import org.kiwix.kiwixmobile.core.di.IoDispatcher
-import org.kiwix.kiwixmobile.core.di.OPDSKiwixService
 import org.kiwix.kiwixmobile.core.entity.LibkiwixBook
 import javax.inject.Inject
 
 class DownloaderImpl @Inject constructor(
   private val downloadRequester: DownloadRequester,
   private val downloadRoomDao: DownloadRoomDao,
-  @param:OPDSKiwixService private val kiwixService: KiwixService,
   @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : Downloader {
   override fun download(book: LibkiwixBook) {
     CoroutineScope(ioDispatcher).launch {
       runCatching {
-        urlProvider(book)?.let {
+        downloadRequester.resolveDownloadUrl(book.url)?.let {
           downloadRoomDao.addIfDoesNotExist(it, book, downloadRequester)
           downloadRequester.startDownloadMonitorService()
         }
@@ -46,14 +43,6 @@ class DownloaderImpl @Inject constructor(
       }
     }
   }
-
-  @Suppress("UnsafeCallOnNullableType")
-  private suspend fun urlProvider(book: LibkiwixBook): String? =
-    if (book.url?.endsWith("meta4") == true) {
-      kiwixService.getMetaLinks(book.url!!)?.relevantUrl?.value
-    } else {
-      book.url
-    }
 
   override fun cancelDownload(downloadId: Long) {
     downloadRequester.cancel(downloadId)
