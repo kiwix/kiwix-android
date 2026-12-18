@@ -21,12 +21,15 @@ import android.app.Application
 import android.os.Build
 import android.os.StrictMode
 import android.os.StrictMode.VmPolicy
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
 import dagger.hilt.android.EarlyEntryPoints
 import org.kiwix.kiwixmobile.core.di.CoreAppEntryPoint
 import org.kiwix.kiwixmobile.core.utils.files.FileLogger
 
 @Suppress("UnnecessaryAbstractClass")
-abstract class CoreApp : Application() {
+abstract class CoreApp : Application(), SingletonImageLoader.Factory {
   companion object {
     @JvmStatic
     lateinit var instance: CoreApp
@@ -56,6 +59,9 @@ abstract class CoreApp : Application() {
     fileLogger.writeLogFile(this)
     configureStrictMode()
   }
+
+  override fun newImageLoader(context: PlatformContext): ImageLoader =
+    EarlyEntryPoints.get(this, CoreAppEntryPoint::class.java).imageLoader()
 
   private fun configureStrictMode() {
     if (BuildConfig.DEBUG) {
