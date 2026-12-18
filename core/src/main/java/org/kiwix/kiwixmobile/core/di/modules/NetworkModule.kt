@@ -18,6 +18,8 @@
 package org.kiwix.kiwixmobile.core.di.modules
 
 import android.content.Context
+import coil3.ImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -73,6 +75,16 @@ class NetworkModule {
           level = if (BuildConfig.DEBUG) BASIC else NONE
         }
       )
+      .build()
+
+  @Provides
+  @Singleton
+  fun provideImageLoader(
+    @ApplicationContext context: Context,
+    okHttpClient: OkHttpClient
+  ): ImageLoader =
+    ImageLoader.Builder(context)
+      .components { add(OkHttpNetworkFetcherFactory(callFactory = okHttpClient)) }
       .build()
 
   @Provides

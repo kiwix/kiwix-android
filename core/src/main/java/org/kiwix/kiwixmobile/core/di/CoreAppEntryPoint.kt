@@ -18,6 +18,7 @@
 
 package org.kiwix.kiwixmobile.core.di
 
+import coil3.ImageLoader
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EarlyEntryPoint
 import dagger.hilt.components.SingletonComponent
@@ -46,4 +47,5 @@ internal interface CoreAppEntryPoint {
   fun themeConfig(): ThemeConfig
   fun jniInitialiser(): JNIInitialiser
   fun fileLogger(): FileLogger
+  fun imageLoader(): ImageLoader
 }
