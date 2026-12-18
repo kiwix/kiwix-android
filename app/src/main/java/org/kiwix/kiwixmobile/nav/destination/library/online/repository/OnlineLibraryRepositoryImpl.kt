@@ -39,6 +39,8 @@ import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibr
 import retrofit2.Response
 import javax.inject.Inject
 
+private const val PARSING_INITIAL_PROGRESS = 50
+
 class OnlineLibraryRepositoryImpl @Inject constructor(
   private val onlineLibraryManager: OnlineLibraryManager,
   @param:OPDSKiwixService private val kiwixService: KiwixService,
@@ -65,9 +67,11 @@ class OnlineLibraryRepositoryImpl @Inject constructor(
 
         val response = kiwixService.getLibraryPage(url)
         val base = response.getResolvedBaseUrl()
-        emit(Parsing(request.isLoadMoreItem))
+        emit(Parsing(request.isLoadMoreItem, PARSING_INITIAL_PROGRESS))
         val books = onlineLibraryManager
-          .parseOPDSStreamAndGetBooks(response.body(), base)
+          .parseOPDSStreamAndGetBooks(response.body(), base) { progress ->
+            emit(Parsing(request.isLoadMoreItem, progress))
+          }
           .orEmpty()
         val totalResult = onlineLibraryManager.totalResult
         val totalPages = onlineLibraryManager.calculateTotalPages(

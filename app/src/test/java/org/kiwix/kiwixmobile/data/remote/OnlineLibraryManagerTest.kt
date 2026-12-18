@@ -170,18 +170,26 @@ class OnlineLibraryManagerTest {
 
   @Test
   fun `parseOPDSStreamAndGetBooks returns null when content is null`() = runTest {
-    val result = onlineLibraryManager.parseOPDSStreamAndGetBooks(null, HOST)
+    val progressUpdates = mutableListOf<Int>()
+    val result = onlineLibraryManager.parseOPDSStreamAndGetBooks(null, HOST) {
+      progressUpdates.add(it)
+    }
 
     assertNull(result)
     assertEquals(ZERO, onlineLibraryManager.totalResult)
+    assertTrue(progressUpdates.isEmpty())
   }
 
   @Test
   fun `parseOPDSStreamAndGetBooks swallows malformed XML and returns null`() = runTest {
-    val result = onlineLibraryManager.parseOPDSStreamAndGetBooks("not valid xml <<<", HOST)
+    val progressUpdates = mutableListOf<Int>()
+    val result = onlineLibraryManager.parseOPDSStreamAndGetBooks("not valid xml <<<", HOST) {
+      progressUpdates.add(it)
+    }
 
     assertNull(result)
     assertEquals(ZERO, onlineLibraryManager.totalResult)
+    assertTrue(progressUpdates.isEmpty())
   }
 
   @Test
@@ -192,11 +200,15 @@ class OnlineLibraryManagerTest {
         <totalResults>5</totalResults>
       </feed>
     """.trimIndent()
+    val progressUpdates = mutableListOf<Int>()
 
-    val result = onlineLibraryManager.parseOPDSStreamAndGetBooks(xml, HOST)
+    val result = onlineLibraryManager.parseOPDSStreamAndGetBooks(xml, HOST) {
+      progressUpdates.add(it)
+    }
 
     assertNull(result)
     assertEquals(5, onlineLibraryManager.totalResult)
+    assertEquals(listOf(60), progressUpdates)
   }
 
   @Test
