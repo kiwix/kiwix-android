@@ -432,7 +432,6 @@ class KiwixMainActivity : CoreMainActivity() {
   override val aboutAppDrawerMenuItem: DrawerMenuItem? = null
 
   private fun openZimHostScreen() {
-    disableLeftDrawer()
     handleDrawerOnNavigation()
     navigate(KiwixDestination.ZimHost.route)
   }
