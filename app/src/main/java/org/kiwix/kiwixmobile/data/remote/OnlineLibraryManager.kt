@@ -18,6 +18,7 @@
 
 package org.kiwix.kiwixmobile.data.remote
 
+import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -47,7 +48,10 @@ class OnlineLibraryManager @Inject constructor(
       val tempLibrary = Library()
       val tempManager = Manager(tempLibrary)
       tempManager.readOpds(content, urlHost)
-      tempLibrary.booksIds.forEach { bookId ->
+      // libkiwix returns booksIds sorted by ID, which loses the order the server sent.
+      // Use the entry order from the feed instead, so books show in catalog order.
+      val loadedBookIds = tempLibrary.booksIds.toSet()
+      extractEntryIds(content).filter(loadedBookIds::contains).forEach { bookId ->
         val book = tempLibrary.getBookById(bookId)
         onlineBooksList.add(LibkiwixBook(book))
       }
@@ -131,5 +135,27 @@ class OnlineLibraryManager @Inject constructor(
       eventType = parser.next()
     }
     return@withContext ZERO
+  }
+
+  /**
+   * Returns the book IDs of the feed's entries, in the order the server sent them.
+   */
+  @VisibleForTesting
+  internal suspend fun extractEntryIds(xml: String): List<String> = withContext(ioDispatcher) {
+    val parser = XmlPullParserFactory.newInstance().newPullParser()
+    parser.setInput(StringReader(xml))
+    val entryIds = mutableListOf<String>()
+    var insideEntry = false
+    var eventType = parser.eventType
+    while (eventType != XmlPullParser.END_DOCUMENT) {
+      if (eventType == XmlPullParser.START_TAG && parser.name == "entry") {
+        insideEntry = true
+      } else if (insideEntry && eventType == XmlPullParser.START_TAG && parser.name == "id") {
+        entryIds.add(parser.nextText().removePrefix("urn:uuid:"))
+        insideEntry = false
+      }
+      eventType = parser.next()
+    }
+    return@withContext entryIds
   }
 }

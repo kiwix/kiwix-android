@@ -212,6 +212,21 @@ class OnlineLibraryManagerTest {
     assertEquals(ZERO, onlineLibraryManager.totalResult)
   }
 
+  @Test
+  fun `extractEntryIds keeps the order of the feed entries`() = runTest {
+    val xml = """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom">
+        <id>feed-id</id>
+        <entry><id>urn:uuid:c</id><author><name>Kiwix</name></author></entry>
+        <entry><id>urn:uuid:a</id></entry>
+        <entry><id>urn:uuid:b</id></entry>
+      </feed>
+    """.trimIndent()
+
+    assertEquals(listOf("c", "a", "b"), onlineLibraryManager.extractEntryIds(xml))
+  }
+
   private companion object {
     private const val HOST = "https://opds.library.kiwix.org"
   }
