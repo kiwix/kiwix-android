@@ -87,6 +87,7 @@ import org.kiwix.kiwixmobile.core.main.PAGE_URL_KEY
 import org.kiwix.kiwixmobile.core.main.ZIM_FILE_URI_KEY
 import org.kiwix.kiwixmobile.core.main.ZIM_HOST_DEEP_LINK_SCHEME
 import org.kiwix.kiwixmobile.core.reader.ZimFileReader.Companion.CONTENT_PREFIX
+import org.kiwix.kiwixmobile.core.ui.components.rememberSafeBottomAppBarState
 import org.kiwix.kiwixmobile.core.ui.theme.AppleRed
 import org.kiwix.kiwixmobile.core.utils.HUNDERED
 import org.kiwix.kiwixmobile.core.utils.LocaleHelper
@@ -166,7 +167,8 @@ class KiwixMainActivity : CoreMainActivity() {
       }
       leftDrawerState = rememberDrawerState(DrawerValue.Closed)
       uiCoroutineScope = rememberCoroutineScope()
-      bottomAppBarScrollBehaviour = BottomAppBarDefaults.exitAlwaysScrollBehavior()
+      bottomAppBarScrollBehaviour =
+        BottomAppBarDefaults.exitAlwaysScrollBehavior(state = rememberSafeBottomAppBarState())
       val startDestination = remember {
         if (runBlocking { kiwixDataStore.showIntro.first() } && !isIntroScreenNotVisible()) {
           KiwixDestination.Intro.route

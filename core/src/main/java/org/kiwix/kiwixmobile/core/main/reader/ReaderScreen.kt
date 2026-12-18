@@ -183,6 +183,7 @@ import org.kiwix.kiwixmobile.core.ui.components.KiwixWebViewWithAppBarScrolling
 import org.kiwix.kiwixmobile.core.ui.components.ONE
 import org.kiwix.kiwixmobile.core.ui.components.ProgressBarStyle
 import org.kiwix.kiwixmobile.core.ui.components.TWELVE
+import org.kiwix.kiwixmobile.core.ui.components.rememberSafeBottomAppBarState
 import org.kiwix.kiwixmobile.core.ui.models.ActionMenuItem
 import org.kiwix.kiwixmobile.core.ui.models.IconItem
 import org.kiwix.kiwixmobile.core.ui.models.IconItem.Drawable
@@ -263,7 +264,8 @@ fun ReaderScreen(
   // For managing the scroll event handling of webView.
   val shouldUpdateTopAppBarAndBottomAppBarOnScrolling = rememberSaveable { mutableStateOf(true) }
   val topAppBarScrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
-  val bottomAppBarScrollBehavior = BottomAppBarDefaults.exitAlwaysScrollBehavior()
+  val bottomAppBarScrollBehavior =
+    BottomAppBarDefaults.exitAlwaysScrollBehavior(state = rememberSafeBottomAppBarState())
   LaunchedEffect(bottomAppBarScrollBehavior.state.heightOffset) {
     mainActivityBottomAppBarScrollBehaviour?.state?.heightOffset =
       bottomAppBarScrollBehavior.state.heightOffset
