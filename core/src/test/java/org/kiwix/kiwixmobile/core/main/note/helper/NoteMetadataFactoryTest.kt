@@ -125,6 +125,20 @@ class NoteMetadataFactoryTest {
     )
   }
 
+  @Test
+  fun `create ignores url fragment and query in article note file name`() {
+    assertEquals("Earth", articleNoteFileNameFor("https://kiwix.app/A/Earth#Atmosphere"))
+    assertEquals("Earth", articleNoteFileNameFor("https://kiwix.app/A/Earth#cite_note-12"))
+    assertEquals("Earth", articleNoteFileNameFor("https://kiwix.app/A/Earth.html#Atmosphere"))
+    assertEquals("Earth", articleNoteFileNameFor("https://kiwix.app/A/Earth?lang=en"))
+    assertEquals("Earth", articleNoteFileNameFor("https://kiwix.app/A/Earth?lang=en#Atmosphere"))
+    assertEquals("Earth", articleNoteFileNameFor("https://kiwix.app/A/#Atmosphere"))
+    assertEquals(
+      "U.S._Earth",
+      articleNoteFileNameFor("https://kiwix.app/A/U.S._Earth#See_also")
+    )
+  }
+
   private fun articleNoteFileNameFor(url: String): String {
     every { zimReaderContainer.name } returns "wikipedia_en.zim"
     return factory.create(
