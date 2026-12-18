@@ -35,14 +35,13 @@ import javax.inject.Inject
 class OnlineLibraryManager @Inject constructor(
   @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
-  var totalResult = ZERO
-  suspend fun parseOPDSStreamAndGetBooks(
+  fun parseOPDSStreamAndGetBooks(
     content: String?,
     urlHost: String
   ): ArrayList<LibkiwixBook>? =
     runCatching {
       if (content == null) return@parseOPDSStreamAndGetBooks null
-      totalResult = extractTotalResults(content)
+
       val onlineBooksList = arrayListOf<LibkiwixBook>()
       val tempLibrary = Library()
       val tempManager = Manager(tempLibrary)
@@ -118,18 +117,19 @@ class OnlineLibraryManager @Inject constructor(
    */
   fun getStartOffset(pageIndex: Int, pageSize: Int): Int = pageIndex * pageSize
 
-  private suspend fun extractTotalResults(xml: String): Int = withContext(ioDispatcher) {
+  suspend fun extractTotalResults(xml: String): Int? = withContext(ioDispatcher) {
     val factory = XmlPullParserFactory.newInstance()
+    factory.isNamespaceAware = true
     val parser = factory.newPullParser()
     parser.setInput(StringReader(xml))
 
     var eventType = parser.eventType
     while (eventType != XmlPullParser.END_DOCUMENT) {
       if (eventType == XmlPullParser.START_TAG && parser.name == "totalResults") {
-        return@withContext parser.nextText().toIntOrNull() ?: ZERO
+        return@withContext parser.nextText().trim().toIntOrNull()?.takeIf { it >= ZERO }
       }
       eventType = parser.next()
     }
-    return@withContext ZERO
+    return@withContext null
   }
 }

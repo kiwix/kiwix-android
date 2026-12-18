@@ -18,6 +18,7 @@
 
 package org.kiwix.kiwixmobile.nav.destination.library.online
 
+import android.icu.text.CompactDecimalFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.slideInVertically
@@ -76,6 +77,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -103,6 +105,10 @@ import org.kiwix.kiwixmobile.core.ui.components.ONE
 import org.kiwix.kiwixmobile.core.ui.components.SwipeRefreshLayout
 import org.kiwix.kiwixmobile.core.ui.models.ActionMenuItem
 import org.kiwix.kiwixmobile.core.ui.theme.MineShaftGray700
+import org.kiwix.kiwixmobile.core.ui.theme.TagShortTextContainerDark
+import org.kiwix.kiwixmobile.core.ui.theme.TagShortTextContainerLight
+import org.kiwix.kiwixmobile.core.ui.theme.TagShortTextContentDark
+import org.kiwix.kiwixmobile.core.ui.theme.TagShortTextContentLight
 import org.kiwix.kiwixmobile.core.ui.theme.White
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.DOWNLOADING_LIBRARY_MESSAGE_TEXT_SIZE
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.DOWNLOADING_LIBRARY_PROGRESSBAR_SIZE
@@ -122,8 +128,10 @@ import org.kiwix.kiwixmobile.core.utils.FIVE
 import org.kiwix.kiwixmobile.core.utils.ZERO
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryUiState
+import org.kiwix.kiwixmobile.ui.TagChip
 import org.kiwix.kiwixmobile.zimManager.libraryView.LibraryListItem
 import org.kiwix.kiwixmobile.zimManager.libraryView.LibraryListItem.DividerItem
+import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 
 const val ONLINE_LIBRARY_SEARCH_VIEW_TESTING_TAG = "onlineLibrarySearchViewTestingTag"
@@ -200,6 +208,10 @@ fun LanguageTabsRow(
     minimumValue = ZERO,
     maximumValue = (tabs.size - ONE).coerceAtLeast(ZERO)
   )
+  val locale = LocalConfiguration.current.locales.get(ZERO) ?: Locale.getDefault()
+  val countFormatter = remember(locale) {
+    CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
+  }
   Box(modifier = modifier.fillMaxWidth()) {
     HorizontalDivider(
       modifier = Modifier
@@ -231,16 +243,7 @@ fun LanguageTabsRow(
           selected = isSelected,
           onClick = { onTabSelected(index) },
           text = {
-            Text(
-              text = tab.displayName,
-              style = MaterialTheme.typography.labelLarge,
-              fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-              color = if (isSelected) {
-                MaterialTheme.colorScheme.primary
-              } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-              }
-            )
+            LanguageTabLabel(tab, isSelected, countFormatter)
           },
           modifier = Modifier
             .height(FORTY_EIGHT_DP)
@@ -249,6 +252,42 @@ fun LanguageTabsRow(
             }
         )
       }
+    }
+  }
+}
+
+@Composable
+private fun LanguageTabLabel(
+  tab: OnlineLibraryViewModel.LanguageTab,
+  isSelected: Boolean,
+  countFormatter: CompactDecimalFormat
+) {
+  Row(
+    horizontalArrangement = Arrangement.spacedBy(EIGHT_DP),
+    verticalAlignment = Alignment.CenterVertically
+  ) {
+    Text(
+      text = tab.displayName,
+      style = MaterialTheme.typography.labelLarge,
+      fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+      color = if (isSelected) {
+        MaterialTheme.colorScheme.primary
+      } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+      },
+      maxLines = ONE,
+      softWrap = false
+    )
+    tab.resultCount?.let { count ->
+      TagChip(
+        text = countFormatter.format(count.toLong()),
+        containerColorLight = TagShortTextContainerLight,
+        containerColorDark = TagShortTextContainerDark,
+        contentColorLight = TagShortTextContentLight,
+        contentColorDark = TagShortTextContentDark,
+        maxLines = ONE,
+        softWrap = false
+      )
     }
   }
 }
