@@ -59,7 +59,8 @@ class OnlineLibraryTabsUseCaseTest {
     every { kiwixDataStore.prefLanguage } returns MutableStateFlow("")
     every { bookUtils.localeMap } returns mapOf(
       "eng" to Locale.ENGLISH,
-      "fra" to Locale.FRENCH
+      "fra" to Locale.FRENCH,
+      "deu" to Locale.GERMAN
     )
     useCase = OnlineLibraryTabsUseCase(context, kiwixDataStore, bookUtils)
   }
@@ -89,6 +90,50 @@ class OnlineLibraryTabsUseCaseTest {
 
       assertThat(useCase.createTabs("all").first().displayName).isEqualTo("Tüm diller")
       assertThat(useCase.createTabs("eng").first().displayName).isEqualTo("İngilizce")
+    }
+
+    @Test
+    fun `when language string is empty createTabs creates tabs for all device languages`() =
+      runTest {
+        mockDeviceLocales(Locale.ENGLISH, Locale.FRENCH, Locale.GERMAN)
+
+        val tabs = useCase.createTabs("")
+
+        assertThat(tabs.map { it.languageCode }).containsExactly("eng", "fra", "deu")
+        assertThat(tabs.map { it.displayName }).containsExactly("English", "French", "German")
+      }
+
+    @Test
+    fun `when language string is empty createTabs deduplicates same-language locales`() =
+      runTest {
+        mockDeviceLocales(Locale.US, Locale.UK, Locale.FRENCH)
+
+        val tabs = useCase.createTabs("")
+
+        assertThat(tabs.map { it.languageCode }).containsExactly("eng", "fra")
+      }
+
+    @Test
+    fun `resolveLanguageForRequest uses primary device language when configured is empty`() =
+      runTest {
+        mockDeviceLocales(Locale.GERMAN, Locale.ENGLISH, Locale.FRENCH)
+
+        val language = useCase.resolveLanguageForRequest(null, "")
+
+        assertThat(language).isEqualTo("deu")
+      }
+
+    private fun mockDeviceLocales(vararg locales: Locale) {
+      val configuration = mockk<Configuration>()
+      val localeList = mockk<LocaleList>()
+      every { localeList.size() } returns locales.size
+      locales.forEachIndexed { index, locale ->
+        every { localeList[index] } returns locale
+      }
+      every { configuration.locales } returns localeList
+      val resources = mockk<Resources>(relaxed = true)
+      every { resources.configuration } returns configuration
+      every { context.resources } returns resources
     }
   }
 

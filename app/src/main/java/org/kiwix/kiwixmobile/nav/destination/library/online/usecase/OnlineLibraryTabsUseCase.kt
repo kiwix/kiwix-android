@@ -70,14 +70,8 @@ class OnlineLibraryTabsUseCase @Inject constructor(
     val isLoadMore: Boolean
   )
 
-  private suspend fun getAppChosenLanguageCode(): String {
-    val appLocale = LocaleHelper.getAppLocale(context, kiwixDataStore)
-    return try {
-      appLocale.isO3Language.ifEmpty { appLocale.language }
-    } catch (_: Exception) {
-      appLocale.language
-    }
-  }
+  private suspend fun getAppChosenLanguageCodes(): List<String> =
+    LocaleHelper.getAppLanguageCodes(context, kiwixDataStore)
 
   private fun getDisplayLanguage(languageCode: String, appLocale: Locale): String {
     val mappedLocale = bookUtils.localeMap[languageCode] ?: languageCode.convertToLocal()
@@ -95,25 +89,16 @@ class OnlineLibraryTabsUseCase @Inject constructor(
       )
     }
     val languageCodes = languageString.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-    return if (languageCodes.isEmpty()) {
-      val appLang = getAppChosenLanguageCode()
-      if (appLang.isNotEmpty()) {
-        listOf(
-          LanguageTab(
-            languageCode = appLang,
-            displayName = getDisplayLanguage(appLang, appLocale)
-          )
+    val resolvedLanguageCodes = languageCodes.ifEmpty { getAppChosenLanguageCodes() }
+    return if (resolvedLanguageCodes.isEmpty()) {
+      listOf(
+        LanguageTab(
+          languageCode = null,
+          displayName = context.getString(R.string.all_languages)
         )
-      } else {
-        listOf(
-          LanguageTab(
-            languageCode = null,
-            displayName = context.getString(R.string.all_languages)
-          )
-        )
-      }
+      )
     } else {
-      languageCodes.map { code ->
+      resolvedLanguageCodes.map { code ->
         LanguageTab(
           languageCode = code,
           displayName = getDisplayLanguage(code, appLocale)
@@ -275,7 +260,7 @@ class OnlineLibraryTabsUseCase @Inject constructor(
       } else {
         configuredLanguage.split(",")
           .map { it.trim() }.firstOrNull { it.isNotBlank() }
-          ?: getAppChosenLanguageCode()
+          ?: getAppChosenLanguageCodes().firstOrNull().orEmpty()
       }
 
   fun clear() {
