@@ -27,6 +27,7 @@ import io.mockk.unmockkObject
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -122,6 +123,140 @@ class NoteMetadataFactoryTest {
     assertEquals(
       "U.S._Global_Change_Research_Program",
       articleNoteFileNameFor("https://kiwix.app/A/U.S._Global_Change_Research_Program")
+    )
+  }
+
+  @Test
+  fun `create names the note file after the whole article path`() {
+    // Flat paths keep the name they had before, with or without the "A/" namespace.
+    assertEquals("Earth", articleNoteFileNameFor("https://kiwix.app/Earth"))
+    assertEquals("Earth", articleNoteFileNameFor("https://kiwix.app/A/Earth"))
+    // zimit paths with folders and a trailing "/" get their own file each.
+    assertEquals(
+      "www.example.com%2Fabout%2F",
+      articleNoteFileNameFor("https://kiwix.app/www.example.com/about/")
+    )
+    assertEquals(
+      "www.example.com%2Fcontact%2F",
+      articleNoteFileNameFor("https://kiwix.app/www.example.com/contact/")
+    )
+    // Paths ending in the same part no longer share "index".
+    assertEquals(
+      "www.example.com%2Fblog%2Findex",
+      articleNoteFileNameFor("https://kiwix.app/www.example.com/blog/index.html")
+    )
+    assertEquals(
+      "www.example.com%2Fnews%2Findex",
+      articleNoteFileNameFor("https://kiwix.app/www.example.com/news/index.html")
+    )
+    // An article name with "/" in it stays one file.
+    assertEquals("AC%2FDC", articleNoteFileNameFor("https://kiwix.app/A/AC/DC"))
+    // Only a leading "A/" is the namespace.
+    assertEquals("B%2FA%2FC", articleNoteFileNameFor("https://kiwix.app/B/A/C"))
+  }
+
+  @Test
+  fun `create gives two pages with the same title their own note file`() {
+    // zimit ZIMs often give many pages the site name as <title>.
+    every { zimReaderContainer.name } returns "example_2026-10.zim"
+    val about = factory.create(
+      AddNoteDialogConfig(
+        articleTitle = "Example Site",
+        currentWebViewUrl = "https://kiwix.app/www.example.com/about/"
+      ),
+      zimReaderContainer
+    )
+    val contact = factory.create(
+      AddNoteDialogConfig(
+        articleTitle = "Example Site",
+        currentWebViewUrl = "https://kiwix.app/www.example.com/contact/"
+      ),
+      zimReaderContainer
+    )
+
+    assertEquals(about.zimNotesDirectory, contact.zimNotesDirectory)
+    assertNotEquals(about.articleNoteFileName, contact.articleNoteFileName)
+  }
+
+  @Test
+  fun `create puts notes of two flavours of a zim in their own folders`() {
+    fun notesDirectoryFor(zimFile: String): String {
+      val readerSource = mockk<ZimReaderSource>()
+      every { readerSource.toDatabase() } returns zimFile
+      every { zimReaderContainer.zimReaderSource } returns readerSource
+      every { zimReaderContainer.zimFileTitle } returns "Climate change"
+      return factory.create(
+        AddNoteDialogConfig(
+          articleTitle = "Earth",
+          currentWebViewUrl = "https://kiwix.app/Earth"
+        ),
+        zimReaderContainer
+      ).zimNotesDirectory
+    }
+
+    assertEquals(
+      "/notes/wikipedia_en_climate-change_mini_2026-10/",
+      notesDirectoryFor("/sdcard/wikipedia_en_climate-change_mini_2026-10.zim")
+    )
+    assertEquals(
+      "/notes/wikipedia_en_climate-change_nopic_2026-10/",
+      notesDirectoryFor("/sdcard/wikipedia_en_climate-change_nopic_2026-10.zim")
+    )
+  }
+
+  @Test
+  fun `create reads folder and name of a saved note from its file path`() {
+    mapOf(
+      // The article name also appears earlier in the path.
+      "/notes/wikipedia_en_all_maxi_2026-10/2026.txt" to
+        ("/notes/wikipedia_en_all_maxi_2026-10/" to "2026"),
+      "/notes/A_ZIM/A.txt" to ("/notes/A_ZIM/" to "A"),
+      "/storage/emulated/0/Download/Notes/wiki_0/0.txt" to
+        ("/storage/emulated/0/Download/Notes/wiki_0/" to "0"),
+      "/notes/kiwix/Kiwix.txt" to ("/notes/kiwix/" to "Kiwix"),
+      "/storage/Notes/Notes/Notes.txt" to ("/storage/Notes/Notes/" to "Notes"),
+      // Names with dots and with "%2F".
+      "/notes/wiki/U.S._Earth.txt" to ("/notes/wiki/" to "U.S._Earth"),
+      "/notes/example/www.example.com%2Fabout%2F.txt" to
+        ("/notes/example/" to "www.example.com%2Fabout%2F")
+    ).forEach { (noteFilePath, expected) ->
+      val metadata = factory.create(
+        AddNoteDialogConfig(noteListItem = savedNoteListItem(noteFilePath)),
+        zimReaderContainer
+      )
+      assertEquals(expected.first, metadata.zimNotesDirectory, noteFilePath)
+      assertEquals(expected.second, metadata.articleNoteFileName, noteFilePath)
+    }
+  }
+
+  @Test
+  fun `create keeps the article title after the first colon and space`() {
+    val metadata = factory.create(
+      AddNoteDialogConfig(
+        noteListItem = savedNoteListItem(
+          noteFilePath = "/notes/wiki/Batman.txt",
+          title = "Wikipedia: Batman: The Animated Series"
+        )
+      ),
+      zimReaderContainer
+    )
+
+    assertEquals("Batman: The Animated Series", metadata.articleTitle)
+  }
+
+  private fun savedNoteListItem(
+    noteFilePath: String,
+    title: String = "Wikipedia: Earth"
+  ): NoteListItem {
+    val readerSource = mockk<ZimReaderSource>()
+    every { readerSource.toDatabase() } returns "/sdcard/wikipedia_en.zim"
+    return NoteListItem(
+      zimId = "zim-id",
+      title = title,
+      zimReaderSource = readerSource,
+      url = "https://kiwix.app/A/Earth",
+      favicon = null,
+      noteFilePath = noteFilePath
     )
   }
 

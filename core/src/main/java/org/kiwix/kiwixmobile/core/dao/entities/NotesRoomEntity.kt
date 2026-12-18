@@ -25,7 +25,9 @@ import androidx.room.TypeConverters
 import org.kiwix.kiwixmobile.core.page.notes.models.NoteListItem
 import org.kiwix.kiwixmobile.core.reader.ZimReaderSource
 
-@Entity(indices = [Index(value = ["noteTitle"], unique = true)])
+// A note belongs to one article of one ZIM file, so it is identified by the ZIM ID and the
+// article URL. Two notes can have the same title, e.g. the same article in two flavours of a ZIM.
+@Entity(indices = [Index(value = ["zimId", "zimUrl"], unique = true)])
 data class NotesRoomEntity(
   @PrimaryKey(autoGenerate = true)
   var id: Long = 0L,
