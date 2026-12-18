@@ -153,15 +153,17 @@ class KiwixTextToSpeechTest {
   }
 
   @Test
-  fun `readAloud does not speak when language is multilingual`() {
+  fun `readAloud falls back to device locale when ZIM is multilingual`() {
     injectMockTts()
+    grantAudioFocus()
     every { tts.isSpeaking } returns false
     every { zimReaderContainer.zimMainLanguage } returns "mul"
+    every { tts.isLanguageAvailable(any()) } returns TextToSpeech.LANG_AVAILABLE
     kiwixTts.readAloud(webView) {
     }
-    verify(exactly = 0) { webView.loadUrl(any()) }
-    assertThat(ShadowToast.getTextOfLatestToast())
-      .isEqualTo(context.getString(R.string.tts_not_enabled))
+    verify {
+      webView.loadUrl(match { it.contains("body = document.getElementsByTagName") })
+    }
   }
 
   @Test
@@ -176,6 +178,22 @@ class KiwixTextToSpeechTest {
     verify(exactly = 0) { webView.loadUrl(any()) }
     assertThat(ShadowToast.getTextOfLatestToast())
       .isEqualTo(context.getString(R.string.tts_lang_not_supported))
+  }
+
+  @Test
+  fun `readAloud stops an existing active task instead of starting another`() {
+    injectMockTts()
+    val task = kiwixTts.TTSTask(listOf("Hello"))
+    task.paused = false
+    kiwixTts.currentTTSTask = task
+    every { tts.stop() } returns SUCCESS
+
+    kiwixTts.readAloud(webView) {
+    }
+
+    assertThat(kiwixTts.currentTTSTask).isNull()
+    verify { tts.stop() }
+    verify(exactly = 0) { webView.loadUrl(any()) }
   }
 
   @Test
@@ -383,6 +401,31 @@ class KiwixTextToSpeechTest {
   }
 
   @Test
+  fun `splitForSpeech splits on Chinese punctuation without spaces`() {
+    val pieces = KiwixTextToSpeech.splitForSpeech("第一句。第二句！第三句？")
+
+    assertThat(pieces).containsExactly("第一句。", "第二句！", "第三句？")
+  }
+
+  @Test
+  fun `splitForSpeech keeps Latin sentences and decimals intact`() {
+    val pieces = KiwixTextToSpeech.splitForSpeech("Version 3.14 is here. Next sentence")
+
+    assertThat(pieces).containsExactly("Version 3.14 is here.", "Next sentence")
+  }
+
+  @Test
+  fun `splitForSpeech limits each Chinese piece to 300 characters`() {
+    val text = "字".repeat(1000)
+
+    val pieces = KiwixTextToSpeech.splitForSpeech(text)
+
+    assertThat(pieces).isNotEmpty()
+    assertThat(pieces.all { it.length <= 300 }).isTrue()
+    assertThat(pieces.joinToString("")).isEqualTo(text)
+  }
+
+  @Test
   fun `task continues speaking next piece on done`() {
     injectMockTts()
 
@@ -414,6 +457,17 @@ class KiwixTextToSpeechTest {
 
     assertThat(ShadowToast.getTextOfLatestToast())
       .isEqualTo(context.getString(R.string.texttospeech_error))
+  }
+
+  @Test
+  fun `speak failure clears current task`() {
+    injectMockTts()
+    every { tts.speak(eq("Hello"), any(), any(), any()) } returns TextToSpeech.ERROR
+
+    invokeSpeakAloud("Hello")
+
+    assertThat(kiwixTts.currentTTSTask).isNull()
+    verify { speakingListener.onSpeakingEnded() }
   }
 
   @Test
