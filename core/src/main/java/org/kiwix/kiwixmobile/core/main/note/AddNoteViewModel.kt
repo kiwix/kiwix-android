@@ -108,7 +108,7 @@ class AddNoteViewModel @Inject constructor(
       }
       val textFieldValue =
         TextFieldValue(noteFileContent.text, TextRange(noteFileContent.text.length))
-      _uiState.update { it.copy(noteTextFieldValue = textFieldValue) }
+      _uiState.update { it.copy(noteTextFieldValue = textFieldValue, noteEdited = false) }
       updateMenuState(
         shareEnabled = noteFileContent.fileExists,
         deleteEnabled = noteFileContent.fileExists,
@@ -191,7 +191,12 @@ class AddNoteViewModel @Inject constructor(
         noteRepository.deleteNote(requireNoteMetadata())
       }
       if (noteDeleted) {
-        _uiState.update { it.copy(noteTextFieldValue = TextFieldValue("")) }
+        _uiState.update {
+          it.copy(
+            noteTextFieldValue = TextFieldValue(""),
+            noteEdited = false
+          )
+        }
         updateMenuState(saveEnabled = false, deleteEnabled = false, shareEnabled = false)
         sendEffect(ShowUndoDeleteSnackbar(editedNoteText))
       } else {
