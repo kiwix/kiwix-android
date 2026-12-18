@@ -17,12 +17,15 @@
  */
 package org.kiwix.kiwixmobile.zimManager
 
+import android.app.ActivityManager
 import android.os.Build
 import android.os.FileObserver
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +38,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
+import org.kiwix.kiwixmobile.core.utils.files.Log
 import org.kiwix.kiwixmobile.core.utils.safeStopWatching
 import org.kiwix.kiwixmobile.core.utils.startWatchingWithRetry
 import org.kiwix.kiwixmobile.zimManager.Fat32Checker.FileSystemState.CanWrite4GbFile
@@ -44,10 +48,12 @@ import org.kiwix.kiwixmobile.zimManager.FileSystemCapability.CANNOT_WRITE_4GB
 import org.kiwix.kiwixmobile.zimManager.FileSystemCapability.CAN_WRITE_4GB
 import org.kiwix.kiwixmobile.zimManager.FileSystemCapability.INCONCLUSIVE
 import java.io.File
+import kotlin.time.Duration.Companion.milliseconds
 
 class Fat32Checker constructor(
   kiwixDataStore: KiwixDataStore,
   private val fileSystemCheckers: List<FileSystemChecker>,
+  private val activityManager: ActivityManager,
   @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
   private val _fileSystemStates =
@@ -55,6 +61,8 @@ class Fat32Checker constructor(
   val fileSystemStates: StateFlow<FileSystemState> = _fileSystemStates.asStateFlow()
 
   @Volatile private var fileObserver: FileObserver? = null
+
+  @Volatile private var memoryRetryJob: Job? = null
 
   @Volatile private var isDisposed = false
   private val requestCheckSystemFileType = MutableSharedFlow<Unit>(replay = 1).apply {
@@ -86,14 +94,34 @@ class Fat32Checker constructor(
     fileObserverMutex.withLock {
       fileObserver?.safeStopWatching()
       fileObserver = null
-      if (storageFile == null || isDisposed) return@replaceFileObserver
-      val observer = createFileObserver(storageFile)
-      if (!observer.startWatchingWithRetry()) return@replaceFileObserver
+      if (storageFile == null || isDisposed) return@withLock
+      if (isMemoryConstrained()) {
+        Log.w(TAG, "Skipping file observer creation, device is low on memory; will retry")
+        scheduleMemoryRetry()
+        return@withLock
+      }
+      val observer = runCatching { createFileObserver(storageFile) }
+        .onFailure { Log.e(TAG, "Failed to create file observer", it) }
+        .getOrNull() ?: return@withLock
+      if (!observer.startWatchingWithRetry()) return@withLock
       fileObserver = observer
       if (isDisposed) {
         observer.safeStopWatching()
         fileObserver = null
       }
+    }
+  }
+
+  private fun isMemoryConstrained(): Boolean =
+    runCatching {
+      ActivityManager.MemoryInfo().also(activityManager::getMemoryInfo).lowMemory
+    }.getOrDefault(false)
+
+  private fun scheduleMemoryRetry() {
+    memoryRetryJob?.cancel()
+    memoryRetryJob = scope.launch {
+      delay(MEMORY_RETRY_DELAY_MS.milliseconds)
+      requestCheckSystemFileType.tryEmit(Unit)
     }
   }
 
@@ -145,6 +173,8 @@ class Fat32Checker constructor(
 
   companion object {
     const val FOUR_GIGABYTES_IN_BYTES = 4L * 1024L * 1024L * 1024L
+    private const val TAG = "Fat32Checker"
+    private const val MEMORY_RETRY_DELAY_MS = 20_000L
     private val fileObserverMutex = Mutex()
   }
 

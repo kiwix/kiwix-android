@@ -23,8 +23,11 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.runs
 import io.mockk.verify
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
 
 class FileObserverUtilsTest {
@@ -71,5 +74,34 @@ class FileObserverUtilsTest {
 
     assertThat(observer.startWatchingWithRetry()).isTrue()
     verify(exactly = 1) { observer.startWatching() }
+  }
+
+  @Test
+  fun `startWatchingWithRetry fails fast without retrying on an unexpected error`() = runTest {
+    val observer: FileObserver = mockk()
+    every { observer.startWatching() } throws OutOfMemoryError()
+
+    assertThat(observer.startWatchingWithRetry(attempts = 3)).isFalse()
+    verify(exactly = 1) { observer.startWatching() }
+  }
+
+  @Test
+  fun `startWatchingWithRetry rethrows CancellationException instead of swallowing it`() {
+    val observer: FileObserver = mockk()
+    every { observer.startWatching() } throws CancellationException()
+
+    assertThatThrownBy {
+      runBlocking { observer.startWatchingWithRetry() }
+    }.isInstanceOf(CancellationException::class.java)
+    verify(exactly = 1) { observer.startWatching() }
+  }
+
+  @Test
+  fun `safeStopWatching swallows an unexpected error without retrying`() {
+    val observer: FileObserver = mockk()
+    every { observer.stopWatching() } throws OutOfMemoryError()
+
+    observer.safeStopWatching(attempts = 3)
+    verify(exactly = 1) { observer.stopWatching() }
   }
 }

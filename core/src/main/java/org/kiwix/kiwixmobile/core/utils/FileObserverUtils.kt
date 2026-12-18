@@ -18,11 +18,14 @@
 package org.kiwix.kiwixmobile.core.utils
 
 import android.os.FileObserver
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import org.kiwix.kiwixmobile.core.utils.files.Log
 import kotlin.time.Duration.Companion.milliseconds
 
 const val FILE_OBSERVER_RETRY_ATTEMPTS = 5
 const val FILE_OBSERVER_RETRY_DELAY_MS = 500L
+private const val TAG = "FileObserverUtils"
 
 suspend fun FileObserver.startWatchingWithRetry(
   attempts: Int = FILE_OBSERVER_RETRY_ATTEMPTS,
@@ -34,6 +37,11 @@ suspend fun FileObserver.startWatchingWithRetry(
       return@startWatchingWithRetry true
     } catch (_: ConcurrentModificationException) {
       if (attempt < attempts - 1) delay(retryDelayMs.milliseconds)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (ignore: Throwable) {
+      Log.e(TAG, "Failed to start watching", ignore)
+      return@startWatchingWithRetry false
     }
   }
   return false
@@ -46,6 +54,9 @@ fun FileObserver.safeStopWatching(attempts: Int = FILE_OBSERVER_RETRY_ATTEMPTS) 
       return@safeStopWatching
     } catch (_: ConcurrentModificationException) {
       Thread.yield()
+    } catch (ignore: Throwable) {
+      Log.e(TAG, "Failed to stop watching", ignore)
+      return@safeStopWatching
     }
   }
 }

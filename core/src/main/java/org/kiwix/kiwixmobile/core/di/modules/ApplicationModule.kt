@@ -17,6 +17,7 @@
  */
 package org.kiwix.kiwixmobile.core.di.modules
 
+import android.app.ActivityManager
 import android.app.NotificationManager
 import android.content.Context
 import android.net.ConnectivityManager
@@ -62,4 +63,9 @@ class ApplicationModule {
   @Singleton
   fun provideConnectivityManager(@ApplicationContext context: Context): ConnectivityManager =
     context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+
+  @Provides
+  @Singleton
+  fun provideActivityManager(@ApplicationContext context: Context): ActivityManager =
+    context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
 }

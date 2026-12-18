@@ -18,8 +18,10 @@
 
 package org.kiwix.kiwixmobile.core.dao
 
+import android.app.ActivityManager
 import android.os.Build
 import android.os.FileObserver
+import androidx.annotation.VisibleForTesting
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -72,6 +74,7 @@ class LibkiwixBookOnDisk @Inject constructor(
   private val storageDeviceProvider: StorageDeviceProvider,
   private val zimFileReaderFactory: ZimFileReader.Factory,
   private val downloadRoomDaoProvider: Provider<DownloadRoomDao>,
+  private val activityManager: ActivityManager,
   @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
   private val initMutex = Mutex()
@@ -121,6 +124,7 @@ class LibkiwixBookOnDisk @Inject constructor(
       .asSequence()
       .flatMap { rootDir -> rootDir.walkTopDown().filter(File::isDirectory) }
       .distinctBy(File::getAbsolutePath)
+      .takeWhile { !isMemoryConstrained() }
 
     directoriesToWatch.forEach { watchDirectory(it) }
   }
@@ -128,6 +132,10 @@ class LibkiwixBookOnDisk @Inject constructor(
   private suspend fun watchDirectory(directory: File) {
     val path = runCatching { directory.canonicalPath }.getOrDefault(directory.absolutePath)
     if (fileObservers.containsKey(path)) return
+    if (isMemoryConstrained()) {
+      Log.w(TAG, "Skipping $path, device is low on memory")
+      return
+    }
     runCatching {
       val observer = createFileObserver(directory)
       if (fileObservers.putIfAbsent(path, observer) == null &&
@@ -138,9 +146,28 @@ class LibkiwixBookOnDisk @Inject constructor(
     }.onFailure { it.printStackTrace() }
   }
 
+  @Suppress("ReturnCount")
+  private fun isMemoryConstrained(): Boolean {
+    // getMemoryInfo() is a binder call to the system process, so only poll it
+    // periodically rather than on every single directory we consider watching.
+    if (fileObservers.size % MEMORY_CHECK_INTERVAL != 0) return false
+    return runCatching {
+      ActivityManager.MemoryInfo().also(activityManager::getMemoryInfo).lowMemory
+    }.getOrDefault(false)
+  }
+
   private fun unwatchDirectory(directory: File) {
     val path = runCatching { directory.canonicalPath }.getOrDefault(directory.absolutePath)
-    fileObservers.remove(path)?.safeStopWatching()
+    val nestedPrefix = path + File.separator
+    fileObservers.keys
+      .filter { it == path || it.startsWith(nestedPrefix) }
+      .forEach { key -> fileObservers.remove(key)?.safeStopWatching() }
+  }
+
+  @VisibleForTesting
+  internal fun isWatchingDirectory(directory: File): Boolean {
+    val path = runCatching { directory.canonicalPath }.getOrDefault(directory.absolutePath)
+    return fileObservers.containsKey(path)
   }
 
   private fun createFileObserver(watchDir: File): FileObserver {
@@ -163,10 +190,12 @@ class LibkiwixBookOnDisk @Inject constructor(
     }
   }
 
-  private fun handleFileSystemEvent(watchDir: File, path: String, event: Int) {
+  @VisibleForTesting
+  internal fun handleFileSystemEvent(watchDir: File, path: String, event: Int) {
     fileSystemEventChannel.trySend {
       val file = File(watchDir, path)
-      when (event) {
+      // Events about a directory also carry the IN_ISDIR flag, so keep only the event type.
+      when (event and FileObserver.ALL_EVENTS) {
         FileObserver.CREATE -> if (file.isDirectory) watchDirectory(file)
         FileObserver.MOVED_TO -> handleMovedIn(file)
         FileObserver.CLOSE_WRITE -> addZimFileIfValid(file)
@@ -180,7 +209,9 @@ class LibkiwixBookOnDisk @Inject constructor(
 
   private suspend fun handleMovedIn(file: File) {
     if (file.isDirectory) {
-      file.walkTopDown().filter(File::isDirectory).forEach { watchDirectory(it) }
+      file.walkTopDown().filter(File::isDirectory)
+        .takeWhile { !isMemoryConstrained() }
+        .forEach { watchDirectory(it) }
       file.walkTopDown().filter { isZimFile(it.name) }.forEach { addBookFromFile(it) }
     } else {
       addZimFileIfValid(file)
@@ -426,5 +457,6 @@ class LibkiwixBookOnDisk @Inject constructor(
 
   companion object {
     private const val FILE_SYSTEM_EVENT_BUFFER_CAPACITY = 64
+    private const val MEMORY_CHECK_INTERVAL = 20
   }
 }
