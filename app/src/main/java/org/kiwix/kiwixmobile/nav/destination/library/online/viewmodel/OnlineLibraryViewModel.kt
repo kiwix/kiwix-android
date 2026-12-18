@@ -69,6 +69,7 @@ import org.kiwix.kiwixmobile.core.utils.files.Log
 import org.kiwix.kiwixmobile.core.zim_manager.ConnectivityObserver
 import org.kiwix.kiwixmobile.core.zim_manager.offlineMessage
 import org.kiwix.kiwixmobile.main.KiwixMainActivity
+import org.kiwix.kiwixmobile.nav.destination.library.LanguageTab
 import org.kiwix.kiwixmobile.nav.destination.library.StorageSelectDialogConfig
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ObserveNetworkState
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ObserveOnlineLibrary
@@ -173,11 +174,6 @@ class OnlineLibraryViewModel @Inject constructor(
     object NoInternetConnection : OnlineLibraryState()
     data class Parsing(val isLoadMore: Boolean) : OnlineLibraryState()
   }
-
-  data class LanguageTab(
-    val languageCode: String? = null,
-    val displayName: String = ""
-  )
 
   data class TabData(
     val books: List<LibkiwixBook> = emptyList(),

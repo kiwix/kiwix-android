@@ -50,6 +50,7 @@ import org.kiwix.kiwixmobile.core.ui.components.CONTENT_LOADING_PROGRESS_BAR_TES
 import org.kiwix.kiwixmobile.core.ui.components.SWIPE_REFRESH_TESTING_TAG
 import org.kiwix.kiwixmobile.core.ui.models.ActionMenuItem
 import org.kiwix.kiwixmobile.core.utils.ZERO
+import org.kiwix.kiwixmobile.nav.destination.library.LanguageTab
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryUiState
 import org.kiwix.kiwixmobile.zimManager.libraryView.AvailableSpaceCalculator
@@ -81,7 +82,7 @@ class OnlineLibraryScreenTest {
     showScanningProgressBar: Boolean = false,
     noContentMessage: String = "",
     showNoContent: Boolean = false,
-    tabs: List<OnlineLibraryViewModel.LanguageTab> = emptyList(),
+    tabs: List<LanguageTab> = emptyList(),
     selectedTabIndex: Int = 0
   ): OnlineLibraryUiState = OnlineLibraryUiState(
     items = items,
@@ -459,8 +460,8 @@ class OnlineLibraryScreenTest {
   fun `shows language tabs when multiple tabs exist and clicking tab selects it`() {
     val viewModel = createMockViewModel()
     val tabs = listOf(
-      OnlineLibraryViewModel.LanguageTab("en", "ENGLISH"),
-      OnlineLibraryViewModel.LanguageTab("es", "SPANISH")
+      LanguageTab("en", "ENGLISH"),
+      LanguageTab("es", "SPANISH")
     )
 
     renderScreen(createUiState(tabs = tabs), viewModel = viewModel)
@@ -483,7 +484,7 @@ class OnlineLibraryScreenTest {
 
   @Test
   fun `shows language tabs when single tab exists`() {
-    val tabs = listOf(OnlineLibraryViewModel.LanguageTab(null, "ALL"))
+    val tabs = listOf(LanguageTab(null, "ALL"))
 
     renderScreen(createUiState(tabs = tabs))
 

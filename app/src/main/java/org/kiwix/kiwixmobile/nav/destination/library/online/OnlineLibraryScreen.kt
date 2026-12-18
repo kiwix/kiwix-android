@@ -51,15 +51,10 @@ import androidx.compose.material3.BottomAppBarScrollBehavior
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -74,14 +69,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavHostController
@@ -99,7 +92,6 @@ import org.kiwix.kiwixmobile.core.ui.components.KiwixAppBar
 import org.kiwix.kiwixmobile.core.ui.components.KiwixFloatingActionButton
 import org.kiwix.kiwixmobile.core.ui.components.KiwixSearchView
 import org.kiwix.kiwixmobile.core.ui.components.KiwixSnackbarHost
-import org.kiwix.kiwixmobile.core.ui.components.ONE
 import org.kiwix.kiwixmobile.core.ui.components.SwipeRefreshLayout
 import org.kiwix.kiwixmobile.core.ui.models.ActionMenuItem
 import org.kiwix.kiwixmobile.core.ui.theme.MineShaftGray700
@@ -110,16 +102,15 @@ import org.kiwix.kiwixmobile.core.utils.ComposeDimens.DOWNLOADING_LIBRARY_PROGRE
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.DOWNLOADING_LIBRARY_PROGRESS_CARD_VIEW_DEFAULT_MARGIN
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.DOWNLOADING_LIBRARY_PROGRESS_CARD_VIEW_WIDTH
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.EIGHT_DP
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.FORTY_EIGHT_DP
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.NO_ITEMS_AVAILABLE_IMAGE_HEIGHT
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.NO_ITEMS_AVAILABLE_IMAGE_WIDTH
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.ONE_DP
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.SIXTEEN_DP
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.SIX_DP
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.THREE_DP
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.TWENTY_FOUR_DP
 import org.kiwix.kiwixmobile.core.utils.FIVE
 import org.kiwix.kiwixmobile.core.utils.ZERO
+import org.kiwix.kiwixmobile.nav.destination.library.LanguageTab
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryUiState
 import org.kiwix.kiwixmobile.zimManager.libraryView.LibraryListItem
@@ -191,66 +182,19 @@ fun OnlineLibraryScreen(
 
 @Composable
 fun LanguageTabsRow(
-  tabs: List<OnlineLibraryViewModel.LanguageTab>,
+  tabs: List<LanguageTab>,
   selectedTabIndex: Int,
   onTabSelected: (Int) -> Unit,
   modifier: Modifier = Modifier
 ) {
-  val safeIndex = selectedTabIndex.coerceIn(
-    minimumValue = ZERO,
-    maximumValue = (tabs.size - ONE).coerceAtLeast(ZERO)
+  org.kiwix.kiwixmobile.nav.destination.library.LanguageTabsRow(
+    tabs = tabs,
+    selectedTabIndex = selectedTabIndex,
+    onTabSelected = onTabSelected,
+    modifier = modifier,
+    rowTestTag = LANGUAGE_TABS_ROW_TESTING_TAG,
+    tabTestTagPrefix = LANGUAGE_TAB_TESTING_TAG_PREFIX
   )
-  Box(modifier = modifier.fillMaxWidth()) {
-    HorizontalDivider(
-      modifier = Modifier
-        .fillMaxWidth()
-        .align(Alignment.BottomCenter),
-      color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-      thickness = ONE_DP
-    )
-    ScrollableTabRow(
-      selectedTabIndex = safeIndex,
-      edgePadding = SIXTEEN_DP,
-      containerColor = Color.Transparent,
-      divider = {},
-      indicator = { tabPositions ->
-        tabPositions.getOrNull(safeIndex)?.let { position ->
-          TabRowDefaults.SecondaryIndicator(
-            Modifier.tabIndicatorOffset(position),
-            color = MaterialTheme.colorScheme.primary
-          )
-        }
-      },
-      modifier = Modifier
-        .fillMaxWidth()
-        .semantics { testTag = LANGUAGE_TABS_ROW_TESTING_TAG }
-    ) {
-      tabs.forEachIndexed { index, tab ->
-        val isSelected = index == safeIndex
-        Tab(
-          selected = isSelected,
-          onClick = { onTabSelected(index) },
-          text = {
-            Text(
-              text = tab.displayName,
-              style = MaterialTheme.typography.labelLarge,
-              fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-              color = if (isSelected) {
-                MaterialTheme.colorScheme.primary
-              } else {
-                MaterialTheme.colorScheme.onSurfaceVariant
-              }
-            )
-          },
-          modifier = Modifier
-            .height(FORTY_EIGHT_DP)
-            .semantics {
-              testTag = "$LANGUAGE_TAB_TESTING_TAG_PREFIX${tab.displayName}"
-            }
-        )
-      }
-    }
-  }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
