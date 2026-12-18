@@ -39,17 +39,24 @@ abstract class NotesRoomDao : PageDao {
   abstract fun notesAsEntity(): Flow<List<NotesRoomEntity>>
 
   fun notes(): Flow<List<Page>> =
-    notesAsEntity().map {
-      it.map { notesEntity ->
-        notesEntity.zimFilePath?.let { filePath ->
-          // set zimReaderSource for previously saved notes
-          fromDatabaseValue(filePath)?.let { zimReaderSource ->
-            notesEntity.zimReaderSource = zimReaderSource
-          }
-        }
-        NoteListItem(notesEntity)
+    notesAsEntity().map { it.map(::toNoteListItem) }
+
+  @Query("SELECT * FROM NotesRoomEntity WHERE zimId = :zimId AND zimUrl = :zimUrl LIMIT 1")
+  abstract fun noteAsEntity(zimId: String, zimUrl: String): NotesRoomEntity?
+
+  /** The saved note of the article [zimUrl] in the ZIM file [zimId], if there is one. */
+  fun note(zimId: String, zimUrl: String): NoteListItem? =
+    noteAsEntity(zimId, zimUrl)?.let(::toNoteListItem)
+
+  private fun toNoteListItem(notesEntity: NotesRoomEntity): NoteListItem {
+    notesEntity.zimFilePath?.let { filePath ->
+      // set zimReaderSource for previously saved notes
+      fromDatabaseValue(filePath)?.let { zimReaderSource ->
+        notesEntity.zimReaderSource = zimReaderSource
       }
     }
+    return NoteListItem(notesEntity)
+  }
 
   override fun pages(): Flow<List<Page>> = notes()
   override suspend fun deletePages(pagesToDelete: List<Page>, ioDispatcher: CoroutineDispatcher) =
@@ -70,14 +77,18 @@ abstract class NotesRoomDao : PageDao {
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   abstract fun saveNote(notesRoomEntity: NotesRoomEntity)
 
-  @Query("DELETE FROM NotesRoomEntity WHERE noteTitle=:noteTitle")
-  abstract fun deleteNote(noteTitle: String)
+  /**
+   * Deletes the note of the article [zimUrl] in the ZIM file [zimId]. Notes are not deleted by
+   * title, because two notes can have the same title (e.g. the same article in two flavours
+   * of a ZIM file).
+   */
+  @Query("DELETE FROM NotesRoomEntity WHERE zimId = :zimId AND zimUrl = :zimUrl")
+  abstract fun deleteNote(zimId: String, zimUrl: String)
 
   suspend fun deleteNotes(notesList: List<NoteListItem>, ioDispatcher: CoroutineDispatcher) {
-    notesList.forEachIndexed { _, note ->
-      val notesRoomEntity = NotesRoomEntity(note)
-      deleteNote(noteTitle = notesRoomEntity.noteTitle)
-      removeNoteFileFromStorage(notesRoomEntity.noteFilePath, ioDispatcher)
+    notesList.forEach { note ->
+      deleteNote(zimId = note.zimId, zimUrl = note.zimUrl)
+      removeNoteFileFromStorage(note.noteFilePath, ioDispatcher)
     }
   }
 

@@ -89,7 +89,8 @@ abstract class KiwixRoomDatabase : RoomDatabase() {
               MIGRATION_6_7,
               MIGRATION_7_8,
               MIGRATION_8_9,
-              MIGRATION_9_10
+              MIGRATION_9_10,
+              MIGRATION_10_11
             )
             .fallbackToDestructiveMigrationOnDowngrade()
             .openHelperFactory(DowngradeOpenHelperFactory)
@@ -377,6 +378,33 @@ abstract class KiwixRoomDatabase : RoomDatabase() {
         override fun migrate(db: SupportSQLiteDatabase) {
           db.execSQL(
             "ALTER TABLE DownloadRoomEntity ADD COLUMN pauseReason INTEGER NOT NULL DEFAULT 0"
+          )
+        }
+      }
+
+    /**
+     * Notes were unique by their title, so a note replaced another note with the same title,
+     * e.g. the same article in two flavours of a ZIM file. They are now unique by ZIM ID and
+     * article URL. Rows that already share a ZIM ID and URL (saved under two titles) are reduced
+     * to the newest one first, so that creating the new unique index can not fail.
+     */
+    @Suppress("MagicNumber")
+    val MIGRATION_10_11 =
+      object : Migration(10, 11) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+          db.execSQL(
+            """
+            DELETE FROM `NotesRoomEntity` WHERE `id` NOT IN (
+              SELECT MAX(`id`) FROM `NotesRoomEntity` GROUP BY `zimId`, `zimUrl`
+            )
+            """.trimIndent()
+          )
+          db.execSQL("DROP INDEX IF EXISTS `index_NotesRoomEntity_noteTitle`")
+          db.execSQL(
+            """
+            CREATE UNIQUE INDEX IF NOT EXISTS `index_NotesRoomEntity_zimId_zimUrl`
+            ON `NotesRoomEntity` (`zimId`, `zimUrl`)
+            """.trimIndent()
           )
         }
       }

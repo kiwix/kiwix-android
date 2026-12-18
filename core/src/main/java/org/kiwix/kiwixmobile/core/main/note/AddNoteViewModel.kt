@@ -104,7 +104,10 @@ class AddNoteViewModel @Inject constructor(
   fun setInitialNoteText() {
     viewModelScope.launch {
       val noteFileContent = withContext(ioDispatcher) {
-        noteRepository.loadNote(requireNoteMetadata())
+        // A note opened from the reader uses the file of the note already saved for the article.
+        val metadata = noteRepository.withSavedNoteFile(requireNoteMetadata())
+        noteMetadata = metadata
+        noteRepository.loadNote(metadata)
       }
       val textFieldValue =
         TextFieldValue(noteFileContent.text, TextRange(noteFileContent.text.length))

@@ -29,6 +29,35 @@ import javax.inject.Inject
 class NoteRepository @Inject constructor(private val repositoryActions: MainRepositoryActions) {
   data class NoteFileContent(val text: String, val fileExists: Boolean)
 
+  /**
+   * When a note is opened from the reader, uses the file of the note already saved for this
+   * article (same ZIM ID and URL), if there is one. Notes saved by older versions can have
+   * another file name than the one built from the URL today (e.g. the last part of a path with
+   * folders, or the page title), and they should still be found.
+   */
+  suspend fun withSavedNoteFile(metadata: NoteMetadata): NoteMetadata {
+    val savedNoteFile = findSavedNoteFile(metadata)
+    val savedNotesDirectory = savedNoteFile?.parent
+    return if (savedNoteFile == null || savedNotesDirectory == null) {
+      metadata
+    } else {
+      metadata.copy(
+        zimNotesDirectory = "$savedNotesDirectory/",
+        articleNoteFileName = savedNoteFile.nameWithoutExtension
+      )
+    }
+  }
+
+  private suspend fun findSavedNoteFile(metadata: NoteMetadata): File? =
+    if (metadata.isExistingNote || metadata.zimId.isEmpty() || metadata.zimFileUrl.isEmpty()) {
+      null
+    } else {
+      repositoryActions.getNote(metadata.zimId, metadata.zimFileUrl)
+        ?.noteFilePath
+        ?.takeIf(String::isNotBlank)
+        ?.let(::File)
+    }
+
   suspend fun loadNote(metadata: NoteMetadata): NoteFileContent {
     val noteFile = File("${metadata.zimNotesDirectory}${metadata.articleNoteFileName}.txt")
     return if (noteFile.exists()) {
@@ -77,7 +106,7 @@ class NoteRepository @Inject constructor(private val repositoryActions: MainRepo
     val noteFile = File(metadata.zimNotesDirectory, "${metadata.articleNoteFileName}.txt")
     val noteDeleted = noteFile.delete()
     return if (noteDeleted) {
-      repositoryActions.deleteNote(metadata.getNoteTitle())
+      repositoryActions.deleteNote(metadata.zimId, metadata.zimFileUrl)
       true
     } else {
       false
