@@ -107,6 +107,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -1408,6 +1409,8 @@ private fun ColumnScope.TabItemCard(
   onReaderAction: (ReaderAction) -> Unit,
   index: Int
 ) {
+  val currentIndexState = rememberUpdatedState(index)
+  val currentActionState = rememberUpdatedState(onReaderAction)
   Box(
     modifier = Modifier
       .fillMaxWidth()
@@ -1428,7 +1431,7 @@ private fun ColumnScope.TabItemCard(
             val clickableView = View(context).apply {
               layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
               // Prevent clicking inside the webView when tabs are active.
-              setOnClickListener { onReaderAction(SelectTab(index)) }
+              setOnClickListener { currentActionState.value(SelectTab(currentIndexState.value)) }
               contentDescription = title
             }
             addView(clickableView)
