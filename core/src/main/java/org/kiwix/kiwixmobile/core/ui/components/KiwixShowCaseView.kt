@@ -18,7 +18,6 @@
 
 package org.kiwix.kiwixmobile.core.ui.components
 
-import android.annotation.SuppressLint
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -28,10 +27,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
@@ -47,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
@@ -56,8 +52,8 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -67,6 +63,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.ui.theme.DodgerBlue
 import org.kiwix.kiwixmobile.core.ui.theme.White
@@ -87,7 +84,6 @@ import kotlin.math.roundToInt
 const val SHOWCASE_VIEW_ROUND_ANIMATION_DURATION = 2000
 const val ONE = 1
 const val TWO = 2
-const val SIXTEEN = 16
 const val TWELVE = 12
 
 const val SHOWCASE_VIEW_NEXT_BUTTON_TESTING_TAG = "showcaseViewNextButtonTestingTag"
@@ -115,17 +111,13 @@ private fun AnimatedShowCase(
   target: ShowcaseProperty,
   onShowCaseCompleted: () -> Unit
 ) {
-  val targetRect = target.coordinates.boundsInRoot()
   val innerAnimation = remember { Animatable(PULSE_ANIMATION_START) }
   val density = LocalDensity.current
-
-  val (width, height) = with(density) {
-    val size = target.customSizeForShowcaseViewCircle?.toPx()
-    Pair(size ?: targetRect.width, size ?: targetRect.height)
-  }
-
-  val radiusBase = max(width, height) / TWO.toFloat()
   val pulseRadius by innerAnimation.asState()
+  var overlayCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+  var targetRect by remember(target) {
+    mutableStateOf(computeTargetRect(overlayCoordinates, target.coordinates))
+  }
 
   LaunchedEffect(Unit) {
     innerAnimation.animateTo(
@@ -137,22 +129,46 @@ private fun AnimatedShowCase(
     )
   }
 
-  Canvas(
+  Box(
     modifier = Modifier
       .fillMaxSize()
-      .pointerInput(target) {
-        detectTapGestures {
-          if (targetRect.contains(it)) onShowCaseCompleted()
-        }
+      .onGloballyPositioned { coordinates ->
+        overlayCoordinates = coordinates
+        targetRect = computeTargetRect(coordinates, target.coordinates)
       }
-      .graphicsLayer(alpha = PULSE_ALPHA)
   ) {
-    drawOverlay(targetRect, radiusBase, pulseRadius)
-  }
+    val rect = targetRect ?: return@Box
+    val (width, height) = with(density) {
+      val size = target.customSizeForShowcaseViewCircle?.toPx()
+      Pair(size ?: rect.width, size ?: rect.height)
+    }
+    val radiusBase = max(width, height) / TWO.toFloat()
 
-  ShowCaseMessage(target, targetRect, radiusBase)
-  NextButton(onShowCaseCompleted)
+    Canvas(
+      modifier = Modifier
+        .fillMaxSize()
+        .pointerInput(target, rect) {
+          detectTapGestures {
+            if (rect.contains(it)) onShowCaseCompleted()
+          }
+        }
+        .graphicsLayer(alpha = PULSE_ALPHA)
+    ) {
+      drawOverlay(rect, radiusBase, pulseRadius)
+    }
+
+    ShowCaseMessage(target, rect, radiusBase)
+    NextButton(onShowCaseCompleted)
+  }
 }
+
+private fun computeTargetRect(
+  overlayCoordinates: LayoutCoordinates?,
+  targetCoordinates: LayoutCoordinates
+): Rect? =
+  overlayCoordinates
+    ?.takeIf { it.isAttached && targetCoordinates.isAttached }
+    ?.localBoundingBoxOf(targetCoordinates)
 
 /**
  * Draws the overlay and animated spotlight.
@@ -177,7 +193,6 @@ private fun DrawScope.drawOverlay(
   )
 }
 
-@SuppressLint("UnusedBoxWithConstraintsScope")
 @Composable
 private fun ShowCaseMessage(
   target: ShowcaseProperty,
@@ -185,60 +200,86 @@ private fun ShowCaseMessage(
   targetRadius: Float
 ) {
   val density = LocalDensity.current
-  var offset by remember { mutableStateOf(Offset.Zero) }
-  var calculated by remember { mutableStateOf(false) }
+  val marginPx = with(density) { SIXTEEN_DP.roundToPx() }
 
-  BoxWithConstraints(Modifier.fillMaxSize()) {
-    val screenWidth = with(density) { maxWidth.toPx() }
-    val screenHeight = with(density) { maxHeight.toPx() }
-
-    if (calculated) {
-      Box(
-        modifier = Modifier.offset { IntOffset(offset.x.roundToInt(), offset.y.roundToInt()) }
-      ) {
-        Text(
-          text = target.showCaseMessage,
-          color = target.showCaseMessageColor,
-          style = TextStyle(
-            fontSize = SHOWCASE_VIEW_MESSAGE_TEXT_SIZE,
-            shadow = Shadow(
-              Color.Black.copy(alpha = SHOWCASE_MESSAGE_SHADOW_COLOR_ALPHA),
-              defaultBlurOffsetForMessageAndNextButton(),
-              blurRadius = SHOWCASE_MESSAGE_SHADOW_BLUR_RADIUS
-            )
-          ),
-          modifier = Modifier.semantics { testTag = SHOWCASE_VIEW_MESSAGE_TESTING_TAG }
-        )
-      }
+  Layout(
+    modifier = Modifier.fillMaxSize(),
+    content = {
+      Text(
+        text = target.showCaseMessage,
+        color = target.showCaseMessageColor,
+        style = TextStyle(
+          fontSize = SHOWCASE_VIEW_MESSAGE_TEXT_SIZE,
+          shadow = Shadow(
+            Color.Black.copy(alpha = SHOWCASE_MESSAGE_SHADOW_COLOR_ALPHA),
+            defaultBlurOffsetForMessageAndNextButton(),
+            blurRadius = SHOWCASE_MESSAGE_SHADOW_BLUR_RADIUS
+          )
+        ),
+        modifier = Modifier.semantics { testTag = SHOWCASE_VIEW_MESSAGE_TESTING_TAG }
+      )
     }
-
-    Text(
-      text = target.showCaseMessage,
-      modifier = Modifier
-        .alpha(PULSE_ANIMATION_START)
-        .onGloballyPositioned {
-          val size = it.size
-          val width = size.width.toFloat()
-          val height = size.height.toFloat()
-          val center = targetRect.center
-
-          val posY = when {
-            screenHeight - (center.y + targetRadius) > height + SIXTEEN -> center.y + targetRadius + SIXTEEN
-            center.y - targetRadius > height + SIXTEEN -> center.y - targetRadius - height - SIXTEEN
-            else -> screenHeight / TWO - height / TWO
-          }
-
-          val posX = when {
-            screenWidth - targetRect.right > width + SIXTEEN -> targetRect.right + SIXTEEN
-            targetRect.left > width + SIXTEEN -> targetRect.left - width - SIXTEEN
-            else -> screenWidth / TWO - width / TWO
-          }
-
-          offset = Offset(posX, posY)
-          calculated = true
-        }
+  ) { measurables, constraints ->
+    val maxTextWidth = (constraints.maxWidth - TWO * marginPx).coerceAtLeast(ZERO)
+    val maxTextHeight = (constraints.maxHeight - TWO * marginPx).coerceAtLeast(ZERO)
+    val placeable = measurables.first().measure(
+      constraints.copy(
+        minWidth = ZERO,
+        maxWidth = maxTextWidth,
+        minHeight = ZERO,
+        maxHeight = maxTextHeight
+      )
     )
+    val offset = calculateMessageOffset(
+      targetRect = targetRect,
+      targetRadius = targetRadius,
+      messageSize = IntSize(placeable.width, placeable.height),
+      containerSize = IntSize(constraints.maxWidth, constraints.maxHeight),
+      marginPx = marginPx
+    )
+
+    layout(constraints.maxWidth, constraints.maxHeight) {
+      placeable.place(offset.x, offset.y)
+    }
   }
+}
+
+internal fun calculateMessageOffset(
+  targetRect: Rect,
+  targetRadius: Float,
+  messageSize: IntSize,
+  containerSize: IntSize,
+  marginPx: Int
+): IntOffset {
+  val cutoutRadius = targetRadius + PULSE_RADIUS_EXTRA
+  val center = targetRect.center
+  val rawY = when {
+    containerSize.height - (center.y + cutoutRadius) >= messageSize.height + TWO * marginPx ->
+      center.y + cutoutRadius + marginPx
+
+    center.y - cutoutRadius >= messageSize.height + TWO * marginPx ->
+      center.y - cutoutRadius - messageSize.height - marginPx
+
+    else -> (containerSize.height - messageSize.height) / TWO.toFloat()
+  }
+
+  val rawX = when {
+    containerSize.width - targetRect.right >= messageSize.width + TWO * marginPx ->
+      targetRect.right + marginPx
+
+    targetRect.left >= messageSize.width + TWO * marginPx ->
+      targetRect.left - messageSize.width - marginPx
+
+    else -> (containerSize.width - messageSize.width) / TWO.toFloat()
+  }
+
+  val maxX = (containerSize.width - messageSize.width - marginPx).coerceAtLeast(marginPx)
+  val maxY = (containerSize.height - messageSize.height - marginPx).coerceAtLeast(marginPx)
+
+  return IntOffset(
+    x = rawX.roundToInt().coerceIn(marginPx, maxX),
+    y = rawY.roundToInt().coerceIn(marginPx, maxY)
+  )
 }
 
 private fun defaultBlurOffsetForMessageAndNextButton() =
