@@ -34,6 +34,7 @@ import org.kiwix.kiwixmobile.core.main.MainRepositoryActions
 import org.kiwix.kiwixmobile.core.page.bookmark.models.LibkiwixBookmarkItem
 import org.kiwix.kiwixmobile.core.reader.ZimFileReader
 import org.kiwix.kiwixmobile.core.reader.ZimReaderContainer
+import org.kiwix.kiwixmobile.core.utils.withoutUrlFragment
 import org.kiwix.libkiwix.Book
 import javax.inject.Inject
 
@@ -69,9 +70,11 @@ class BookmarkManager @Inject constructor(
     bookmarkJob = scope.launch {
       combine(
         flow = libkiwixBookmarks.bookmarkUrlsForCurrentBook(zimFileReaderId),
-        flow2 = webUrlsFlow,
-        transform = List<String?>::contains
-      ).collect { isBookmarked ->
+        flow2 = webUrlsFlow
+      ) { bookmarkUrls, webUrl ->
+        // A bookmark is for the whole article, whatever section of it is shown.
+        webUrl?.withoutUrlFragment() in bookmarkUrls
+      }.collect { isBookmarked ->
         _bookmarkState.value = BookmarkState(isBookmarked)
       }
     }
@@ -91,14 +94,19 @@ class BookmarkManager @Inject constructor(
 
         isBookmarked -> {
           val libKiwixBook = getLibkiwixBook(zimFileReader)
-          mainRepositoryActions.deleteBookmark(libKiwixBook.id, articleUrl)
+          mainRepositoryActions.deleteBookmark(libKiwixBook.id, articleUrl.withoutUrlFragment())
           BookmarkSaveResult.BookmarkRemoved
         }
 
         else -> {
           val libKiwixBook = getLibkiwixBook(zimFileReader)
           mainRepositoryActions.saveBookmark(
-            LibkiwixBookmarkItem(pageTitle, articleUrl, zimFileReader, libKiwixBook)
+            LibkiwixBookmarkItem(
+              pageTitle,
+              articleUrl.withoutUrlFragment(),
+              zimFileReader,
+              libKiwixBook
+            )
           )
           BookmarkSaveResult.BookmarkAdded
         }

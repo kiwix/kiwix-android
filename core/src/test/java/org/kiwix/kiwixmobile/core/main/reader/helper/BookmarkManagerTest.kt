@@ -172,6 +172,30 @@ class BookmarkManagerTest {
     }
 
     @Test
+    fun `addBookmark saves the bookmark for the whole article`() = runTest {
+      every { zimReaderContainer.zimFileReader } returns mockZimReader()
+      every { libkiwixBookFactory.create() } returns BookTestWrapper("id")
+      coEvery { mainRepositoryActions.saveBookmark(any()) } just Runs
+
+      bookmarkManager.addBookmark("Earth", "A/Earth#Atmosphere", false)
+
+      coVerify {
+        mainRepositoryActions.saveBookmark(match { it.bookmarkUrl == "A/Earth" })
+      }
+    }
+
+    @Test
+    fun `addBookmark removes the bookmark of the whole article`() = runTest {
+      every { zimReaderContainer.zimFileReader } returns mockZimReader()
+      every { libkiwixBookFactory.create() } returns BookTestWrapper("id")
+      coEvery { mainRepositoryActions.deleteBookmark(any(), any()) } just Runs
+
+      bookmarkManager.addBookmark("Earth", "A/Earth#Atmosphere", true)
+
+      coVerify { mainRepositoryActions.deleteBookmark(any(), "A/Earth") }
+    }
+
+    @Test
     fun `addBookmark returns Failure when save throws`() = runTest {
       every { zimReaderContainer.zimFileReader } returns mockZimReader()
 
@@ -230,6 +254,27 @@ class BookmarkManagerTest {
 
       bookmarkManager.bookmarkState.test {
         // Initial value
+        assertFalse(awaitItem().isBookmarked)
+
+        bookmarkManager.observeBookmarks(
+          scope = backgroundScope,
+          zimFileReaderId = "zim-id",
+          webUrlsFlow = currentUrl
+        )
+
+        assertTrue(awaitItem().isBookmarked)
+      }
+    }
+
+    @Test
+    fun `observeBookmarks shows the article as bookmarked on any of its sections`() = runTest {
+      val currentUrl = MutableStateFlow("A/Earth#Atmosphere")
+      val bookmarkUrls = MutableStateFlow(listOf("A/Earth"))
+      every {
+        libkiwixBookmarks.bookmarkUrlsForCurrentBook("zim-id")
+      } returns bookmarkUrls
+
+      bookmarkManager.bookmarkState.test {
         assertFalse(awaitItem().isBookmarked)
 
         bookmarkManager.observeBookmarks(
