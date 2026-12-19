@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Authors:
+* सरोज कुमार ढकाल
 * हिमाल सुबेदी
 -->
 <resources>
   <string name="retry">पुनः प्रयास गर्नुहोस्</string>
+  <string name="invalid_installation">अवैध स्थापना । कृपया ZIM डाउनलोड गर्नुहोस् । WiFi खुला छ र तपाईँसँग पर्याप्त भण्डारण छ भनी सुनिश्चित गर्नुहोस्</string>
 </resources>

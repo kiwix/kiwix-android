@@ -11,6 +11,7 @@
 * Hanna Tardos
 * Kabika
 * Kelson
+* Koko1998
 * Macofe
 * MohitMali
 * Tacsipacsi
@@ -34,11 +35,12 @@
   <string name="save_media_saved">Média elmentve ide: %s</string>
   <string name="search_label">Keresés</string>
   <string name="searched_list">Keresett lista</string>
+  <string name="more_options">További lehetőségek</string>
   <string name="choose_file">Tartalomfájl kiválasztása (*.zim)</string>
   <string name="open_in_new_tab">Hivatkozás megnyitása új lapon?</string>
   <string name="hotspot_service_channel_name">Hozzáférési pont szolgáltatási csatorna</string>
   <string name="hotspot_failed_title">Nem sikerült elindítani a hozzáférési pontot</string>
-  <string name="hotspot_failed_message" fuzzy="true">Úgy tűnik, hogy a hozzáférési pont már be van kapcsolva. Tiltsa le a Wi-Fi hozzáférési pontot a folytatáshoz.</string>
+  <string name="hotspot_failed_message">Úgy tűnik, hogy a hozzáférési pont már be van kapcsolva. Tiltsa le a Wi-Fi hozzáférési pontot a folytatáshoz.</string>
   <string name="go_to_wifi_settings_label">Ugrás a Wi-Fi beállításaihoz</string>
   <string name="connection_refused">A kapcsolat elutasítva.</string>
   <string name="hotspot_running">Futó hozzáférési pont</string>
@@ -75,9 +77,14 @@
   <string name="pref_display_title">Megjelenítés</string>
   <string name="pref_info_title">Információ</string>
   <string name="pref_info_version">Verzió</string>
+  <string name="pref_theme">Téma</string>
+  <string name="theme_system">Rendszer</string>
+  <string name="theme_light">Világos</string>
+  <string name="theme_dark">Sötét</string>
   <string name="pref_back_to_top">Vissza a tetejére</string>
   <string name="pref_back_to_top_summary">Gomb megjelenítése a lap alján a lap tetejére történő görgetéshez</string>
   <string name="pref_language_title">Nyelv</string>
+  <string name="user_interface">Felhasználói felület</string>
   <string name="pref_language_chooser">Nyelvválasztás</string>
   <string name="pref_credits">Közreműködők és licencek</string>
   <string name="pref_credits_title">Készítők</string>
@@ -160,9 +167,16 @@
   <string name="pref_free_storage">%s szabad</string>
   <string name="choose_storage_to_download_book">Tárhely kiválasztása a könyv letöltéséhez</string>
   <string name="delete_zim_failed">Sajnáljuk, néhány fájlt nem tudtunk törölni. Próbáljon meg inkább egy fájlkezelőt használni.</string>
-  <string name="tts_pause" fuzzy="true">szüneteltetés</string>
-  <string name="tts_resume" fuzzy="true">folytatás</string>
-  <string name="stop" fuzzy="true">leállítás</string>
+  <string name="tts_pause">Szünet</string>
+  <string name="tts_resume">Folytatás</string>
+  <string name="tts_increase_speed">Sebesség növelése</string>
+  <string name="tts_decrease_speed">Sebesség csökkentése</string>
+  <string name="tts_normal_speed">Normál</string>
+  <string name="tts_speech_speed">Beszédtempó</string>
+  <string name="tts_rewind_10_seconds">Visszatekerés 10 másodperccel</string>
+  <string name="tts_forward_10_seconds">Előretekerés 10 másodperccel</string>
+  <string name="tts_select_voice">Hang kiválasztása</string>
+  <string name="stop">Leállítás</string>
   <string name="notification_pause_button_text">Szüneteltetés</string>
   <string name="notification_resume_button_text">Folytatás</string>
   <string name="internal_storage">Belső</string>
@@ -192,11 +206,14 @@
   <string name="external_link_popup_dialog_title" fuzzy="true">Külső hivatkozás megnyitása!</string>
   <string name="external_link_popup_dialog_message" fuzzy="true">Külső hivatkozást próbál megnyitni. Ez további költségekkel járhat az adatátvitel miatt, vagy egyszerűen nem fog működni, ha internet nélkül van. Szeretné folytatni?</string>
   <string name="do_not_ask_anymore">Ne kérdezzen többé</string>
-  <string name="your_languages" fuzzy="true">Kiválasztott nyelvek:</string>
+  <string name="your_languages">Kiválasztott nyelvek</string>
   <string name="your_language">Kiválasztott nyelv: %s</string>
-  <string name="other_languages" fuzzy="true">További nyelvek:</string>
+  <string name="other_languages">További nyelvek</string>
+  <string name="move_up">Mozgatás felfelé</string>
+  <string name="move_down">Mozgatás lefelé</string>
+  <string name="reorder_language">Nyelvsorrend módosítása</string>
   <string name="downloading">Letöltés</string>
-  <string name="no_items_msg" fuzzy="true">Nincsenek elérhető elemek</string>
+  <string name="no_items_msg">Nincsenek elérhető könyvek</string>
   <string name="crash_title">Nos… ez kínos!</string>
   <string name="crash_description" fuzzy="true">Úgy tűnik, hogy összeomlottunk.\n\nSegítene nekünk a probléma megoldásában az alábbi információk elküldésével?</string>
   <string name="crash_checkbox_language">Nyelvi beállítások</string>
@@ -214,13 +231,42 @@
   <string name="download_books">Könyvek letöltése</string>
   <string name="humankind_knowledge">Az emberiség tudása az Ön telefonján.</string>
   <string name="welcome_to_the_family">Üdvözöljük a családban!</string>
+  <string name="unable_to_add_to_bookmarks">Nem sikerült a könyvjelzőkhöz adni</string>
   <string name="go_to_previous_page">Ugrás az előző lapra</string>
   <string name="go_to_next_page">Ugrás a következő lapra</string>
+  <string name="table_of_contents">Tartalomjegyzék</string>
+  <string name="select_language">Nyelv kiválasztása</string>
+  <string name="save_languages">Nyelvek mentése</string>
+  <string name="all_languages">Minden nyelv</string>
+  <string name="no_language_available">Nem érhető el nyelv</string>
+  <string name="expand">Kibontás</string>
+  <string name="search_bookmarks">Könyvjelzők keresése</string>
+  <string name="switch_tabs">Lapok váltása</string>
   <string name="close_all_tabs">Az összes lap bezárása</string>
+  <string name="close_tab">Lap bezárása</string>
+  <string name="could_not_restore_tabs">Nem sikerült visszaállítani a lapokat.</string>
+  <string name="pending_state">Függőben</string>
+  <string name="running_state">Folyamatban</string>
+  <string name="paused_state">Szüneteltetve</string>
+  <string name="paused_offline_state">Szüneteltetve (az eszköz offline állapotban van)</string>
+  <string name="failed_state">Sikertelen: %s</string>
   <string name="custom_download_error_message_for_authentication_failed" fuzzy="true">A zim fájlt nem sikerült letölteni. Próbáld meg újratelepíteni az alkalmazást a play store-ból!</string>
+  <string name="save">Mentés</string>
+  <string name="note_save_unsuccessful">A jegyzet mentése sikertelen</string>
+  <string name="note_delete_successful">A jegyzet sikeresen törölve</string>
+  <string name="note_delete_unsuccessful">A jegyzet nem lett törölve</string>
+  <string name="note_save_successful">A jegyzet mentve</string>
   <string name="delete_notes_confirmation_msg">Törölsz minden jegyzetet?</string>
-  <string name="pref_clear_all_notes_title" fuzzy="true">Minden megjegyzés törlése</string>
+  <string name="status">Állapot</string>
+  <string name="pref_clear_all_notes_title">Minden megjegyzés törlése</string>
+  <string name="tag_pic">Kép</string>
+  <string name="tag_vid">Videó</string>
+  <string name="tag_text_only">Csak szöveg</string>
+  <string name="tag_short_text">Rövid szöveg</string>
   <string name="no_bookmarks">Nincsenek könyvjelzők!</string>
+  <string name="allowed">Engedélyezett</string>
+  <string name="not_allowed">Nem engedélyezett</string>
   <string name="download_tts_language_title">Töltsd le ezt a nyelvet a felolvasás funkció eléréséhez</string>
   <string name="download_tts_language_message">Kérjük, kattints a „Letöltés”	gombra. Ez automatikusan le fogja tölteni a szükséges nyelvet.</string>
+  <string name="open_xiaomi_settings">Beállítások megnyitása</string>
 </resources>
