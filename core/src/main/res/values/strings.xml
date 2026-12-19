@@ -333,10 +333,44 @@
   <string name="get_content_from_nearby_device" tools:keep="@string/get_content_from_nearby_device">Get content from nearby device</string>
   <string name="search_for_peers" tools:keep="@string/search_for_peers">Search For Peers</string>
   <string name="your_device" tools:keep="@string/your_device">Your Device:</string>
+  <string name="visible_as_device">Visible as %1$s</string>
   <string name="device_name" tools:keep="@string/device_name">Device Name</string>
   <string name="nearby_devices" tools:keep="@string/nearby_devices">NEARBY DEVICES</string>
+  <string name="nearby_devices_section_title">Nearby devices</string>
   <string name="no_devices_found" tools:keep="@string/no_devices_found">No devices detected. Tap on search button to try again.</string>
+  <string name="no_nearby_devices_title">No nearby devices found</string>
+  <string name="searching_nearby_devices">Searching for nearby devices…</string>
+  <string name="keep_kiwix_open_hint">Keep Kiwix open on the other device with Wi-Fi turned on.</string>
+  <string name="scan_for_devices">Scan for devices</string>
   <string name="files_for_transfer" tools:keep="@string/files_for_transfer">FILES FOR TRANSFER</string>
+  <string name="files_for_transfer_section_title">Books to send</string>
+  <string name="file_status_waiting">Waiting</string>
+  <string name="file_status_sending">Transferring…</string>
+  <string name="file_status_sent">Done</string>
+  <string name="file_status_failed">Failed</string>
+  <string name="transfer_files_title">Transfer Files</string>
+  <string name="transfer_tab_receive">Receive</string>
+  <string name="transfer_tab_send">Send</string>
+  <string name="select_books_to_send_title">No books selected</string>
+  <string name="select_books_to_send_hint">Long-press books in your Library or pick ZIM files to send to a nearby device.</string>
+  <string name="select_books_button">Select books</string>
+  <string name="select_books_sheet_title">Select books to send</string>
+  <string name="confirm_selected_books">Select (%1$d)</string>
+  <string name="connected_to_device">Connected to</string>
+  <string name="transfer_section_receiving">Receiving</string>
+  <string name="transfer_section_received">Received</string>
+  <string name="transfer_section_sending">Sending</string>
+  <string name="transfer_section_sent">Sent</string>
+  <string name="transfer_complete_open_library">Open Library</string>
+  <string name="transfer_done_button">Done</string>
+  <string name="visible_to_nearby_kiwix">Visible to nearby Kiwix devices</string>
+  <string name="connect_device_action">Connect</string>
+  <string name="disconnect_device_action">Disconnect</string>
+  <string name="send_to_device_action">Send</string>
+  <string name="receive_footer_hint">Keep Kiwix open on both devices. Received books are saved to your Library.</string>
+  <string name="transfer_keep_nearby_hint">Keep both devices nearby and Kiwix open until finished.</string>
+  <string name="all_files_saved_hint">All books have been saved to your Library.</string>
+  <string name="all_files_sent_hint">All books have been sent.</string>
   <string name="preparing_files" tools:keep="@string/preparing_files">Preparing files for transfer…</string>
   <string name="performing_handshake" tools:keep="@string/performing_handshake">Performing handshake…</string>
   <string name="status" tools:keep="@string/status">Status</string>

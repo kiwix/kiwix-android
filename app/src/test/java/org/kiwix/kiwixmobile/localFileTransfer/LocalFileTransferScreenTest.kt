@@ -20,24 +20,22 @@ package org.kiwix.kiwixmobile.localFileTransfer
 
 import android.net.wifi.p2p.WifiP2pDevice
 import android.os.Build
-import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.page.SEARCH_ICON_TESTING_TAG
-import org.kiwix.kiwixmobile.core.ui.components.CONTENT_LOADING_PROGRESS_BAR_TESTING_TAG
-import org.kiwix.kiwixmobile.core.ui.components.SHOWCASE_VIEW_MESSAGE_TESTING_TAG
-import org.kiwix.kiwixmobile.core.ui.components.SHOWCASE_VIEW_NEXT_BUTTON_TESTING_TAG
 import org.kiwix.kiwixmobile.core.ui.models.ActionMenuItem
 import org.kiwix.kiwixmobile.core.ui.models.IconItem
+import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem.BookOnDisk
 import org.kiwix.sharedFunctions.TestApplication
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -53,315 +51,246 @@ class LocalFileTransferScreenTest {
   private val context get() = RuntimeEnvironment.getApplication()
 
   private fun createTestState(
-    deviceName: String = "Test Device",
-    isReceiver: Boolean = false,
+    deviceName: String = "Pixel 9",
+    connectedDeviceName: String = "",
+    isReceiver: Boolean = true,
     isPeerSearching: Boolean = false,
     peers: List<WifiP2pDevice> = emptyList(),
     transferFiles: List<FileItem> = emptyList(),
-    shouldShowShowCase: Boolean = false,
-    isWritePermissionRequired: Boolean = false
+    availableBooks: List<BookOnDisk> = emptyList()
   ): LocalFileTransferUiState = LocalFileTransferUiState(
     deviceName = deviceName,
+    connectedDeviceName = connectedDeviceName,
     isReceiver = isReceiver,
     isPeerSearching = isPeerSearching,
     peers = peers,
     transferFiles = transferFiles,
-    shouldShowShowCase = shouldShowShowCase,
-    isWritePermissionRequired = isWritePermissionRequired
+    availableBooks = availableBooks
   )
 
   private fun renderScreen(
     state: LocalFileTransferUiState,
     actionMenuItems: List<ActionMenuItem> = emptyList(),
     onDeviceItemClick: (WifiP2pDevice) -> Unit = {},
-    onShowCaseDisplayed: () -> Unit = {}
+    onScanClick: () -> Unit = {},
+    onBooksSelected: (List<BookOnDisk>) -> Unit = {},
+    onCancelTransferClick: () -> Unit = {},
+    onDoneClick: () -> Unit = {}
   ) {
     composeTestRule.setContent {
       LocalFileTransferScreen(
         state = state,
         actionMenuItems = actionMenuItems,
         onDeviceItemClick = onDeviceItemClick,
-        onShowCaseDisplayed = onShowCaseDisplayed,
+        onScanClick = onScanClick,
+        onBooksSelected = onBooksSelected,
+        onCancelTransferClick = onCancelTransferClick,
+        onDoneClick = onDoneClick,
         navigationIcon = {}
       )
     }
   }
 
   @Test
-  fun localFileTransferScreen_appBar_showsSendTitleWhenSender() {
-    renderScreen(createTestState(isReceiver = false))
-    composeTestRule
-      .onNodeWithText(context.getString(org.kiwix.kiwixmobile.R.string.send_files_title))
-      .assertIsDisplayed()
-  }
-
-  @Test
-  fun localFileTransferScreen_appBar_showsReceiveTitleWhenReceiver() {
-    renderScreen(createTestState(isReceiver = true))
-    composeTestRule
-      .onNodeWithText(context.getString(org.kiwix.kiwixmobile.R.string.receive_files_title))
-      .assertIsDisplayed()
-  }
-
-  @Test
-  fun localFileTransferScreen_yourDeviceHeader_displaysLabel() {
+  fun localFileTransferScreen_showsTransferFilesTitleAndTabs() {
     renderScreen(createTestState())
-    composeTestRule
-      .onNodeWithText(context.getString(R.string.your_device))
+
+    composeTestRule.onNodeWithText(context.getString(R.string.transfer_files_title))
+      .assertIsDisplayed()
+    composeTestRule.onNodeWithText(context.getString(R.string.transfer_tab_receive))
+      .assertIsDisplayed()
+    composeTestRule.onNodeWithText(context.getString(R.string.transfer_tab_send))
       .assertIsDisplayed()
   }
 
   @Test
-  fun localFileTransferScreen_yourDeviceHeader_displaysDeviceName() {
-    renderScreen(createTestState(deviceName = "My Pixel 7"))
+  fun localFileTransferScreen_receiveEmptyState_displaysDeviceNameAndScanButton() {
+    var scanClicked = false
+    renderScreen(
+      state = createTestState(deviceName = "My Pixel 9", isReceiver = true),
+      onScanClick = { scanClicked = true }
+    )
+
     composeTestRule
       .onNodeWithContentDescription(context.getString(R.string.device_name))
       .assertIsDisplayed()
-  }
-
-  @Test
-  fun localFileTransferScreen_yourDeviceHeader_showsCorrectDeviceName() {
-    renderScreen(createTestState(deviceName = "My Pixel 7"))
     composeTestRule
-      .onNodeWithText("My Pixel 7")
-      .assertIsDisplayed()
-  }
-
-  @Test
-  fun localFileTransferScreen_nearbyDevices_displaysSectionTitle() {
-    renderScreen(createTestState())
-    composeTestRule
-      .onNodeWithText(context.getString(R.string.nearby_devices))
-      .assertIsDisplayed()
-  }
-
-  @Test
-  fun localFileTransferScreen_nearbyDevices_showsNoDevicesFoundWhenEmpty() {
-    renderScreen(createTestState(peers = emptyList(), isPeerSearching = false))
-    composeTestRule
-      .onNodeWithText(context.getString(R.string.no_devices_found))
-      .assertIsDisplayed()
-  }
-
-  @Test
-  fun localFileTransferScreen_nearbyDevices_hidesNoDevicesTextWhenSearching() {
-    renderScreen(createTestState(isPeerSearching = true))
-    composeTestRule
-      .onNodeWithText(context.getString(R.string.no_devices_found))
-      .assertDoesNotExist()
-  }
-
-  @Test
-  fun localFileTransferScreen_nearbyDevices_showsProgressBarWhenSearching() {
-    renderScreen(createTestState(isPeerSearching = true))
-    composeTestRule
-      .onNodeWithTag(CONTENT_LOADING_PROGRESS_BAR_TESTING_TAG)
-      .assertIsDisplayed()
-  }
-
-  @Test
-  fun localFileTransferScreen_nearbyDevices_displaysPeerDeviceName() {
-    val device = createMockWifiP2pDevice("Nearby Phone")
-    renderScreen(createTestState(peers = listOf(device)))
-    composeTestRule
-      .onNodeWithText("Nearby Phone")
-      .assertIsDisplayed()
-  }
-
-  @Test
-  fun localFileTransferScreen_nearbyDevices_displaysMultiplePeers() {
-    val device1 = createMockWifiP2pDevice("Phone A")
-    val device2 = createMockWifiP2pDevice("Phone B")
-    renderScreen(createTestState(peers = listOf(device1, device2)))
-    composeTestRule
-      .onNodeWithText("Phone A")
+      .onNodeWithText(context.getString(R.string.no_nearby_devices_title))
       .assertIsDisplayed()
     composeTestRule
-      .onNodeWithText("Phone B")
-      .assertIsDisplayed()
-  }
-
-  @Test
-  fun localFileTransferScreen_nearbyDevices_clickDevice_triggersCallback() {
-    var clickedDevice: WifiP2pDevice? = null
-    val device = createMockWifiP2pDevice("Clickable Device")
-    renderScreen(
-      createTestState(peers = listOf(device)),
-      onDeviceItemClick = { clickedDevice = it }
-    )
-    composeTestRule
-      .onNodeWithText("Clickable Device")
+      .onNodeWithText(context.getString(R.string.scan_for_devices), ignoreCase = true)
       .performClick()
-    assertTrue(
-      "Device click callback should be triggered",
-      clickedDevice === device
-    )
+
+    assertTrue(scanClicked)
   }
 
   @Test
-  fun localFileTransferScreen_transferFiles_displaysSectionTitle() {
-    renderScreen(createTestState())
-    composeTestRule
-      .onNodeWithText(context.getString(R.string.files_for_transfer))
-      .assertIsDisplayed()
-  }
-
-  @Test
-  fun localFileTransferScreen_transferFiles_displaysFileName() {
-    val file = FileItem("test_file.zim")
-    renderScreen(createTestState(transferFiles = listOf(file)))
-    composeTestRule
-      .onNodeWithText("test_file.zim")
-      .assertIsDisplayed()
-  }
-
-  @Test
-  fun localFileTransferScreen_transferFiles_displaysMultipleFiles() {
-    val file1 = FileItem("wiki_en.zim")
-    val file2 = FileItem("wiki_fr.zim")
-    renderScreen(createTestState(transferFiles = listOf(file1, file2)))
-    composeTestRule
-      .onNodeWithText("wiki_en.zim")
-      .assertIsDisplayed()
-    composeTestRule
-      .onNodeWithText("wiki_fr.zim")
-      .assertIsDisplayed()
-  }
-
-  @Test
-  fun localFileTransferScreen_transferFiles_showsStatusIconForToBeSent() {
-    val file = FileItem("pending.zim")
-    renderScreen(createTestState(transferFiles = listOf(file)))
-    composeTestRule
-      .onNodeWithTag("${FILE_ITEM_STATUS_ICON_TESTING_TAG}0", useUnmergedTree = true)
-      .assertIsDisplayed()
-      .assertContentDescriptionEquals(context.getString(R.string.status))
-  }
-
-  @Test
-  fun localFileTransferScreen_transferFiles_showsStatusIconForSent() {
-    val file = FileItem("sent.zim").copy(fileStatus = FileItem.FileStatus.SENT)
-    renderScreen(createTestState(transferFiles = listOf(file)))
-    composeTestRule
-      .onNodeWithTag("${FILE_ITEM_STATUS_ICON_TESTING_TAG}0", useUnmergedTree = true)
-      .assertIsDisplayed()
-      .assertContentDescriptionEquals(context.getString(R.string.status))
-  }
-
-  @Test
-  fun localFileTransferScreen_transferFiles_showsStatusIconForError() {
-    val file = FileItem("error.zim").copy(fileStatus = FileItem.FileStatus.ERROR)
-    renderScreen(createTestState(transferFiles = listOf(file)))
-    composeTestRule
-      .onNodeWithTag("${FILE_ITEM_STATUS_ICON_TESTING_TAG}0", useUnmergedTree = true)
-      .assertIsDisplayed()
-      .assertContentDescriptionEquals(context.getString(R.string.status))
-  }
-
-  @Test
-  fun localFileTransferScreen_transferFiles_multipleStatusIcons() {
-    val file1 = FileItem("file1.zim")
-    val file2 = FileItem("file2.zim").copy(fileStatus = FileItem.FileStatus.SENT)
-    renderScreen(createTestState(transferFiles = listOf(file1, file2)))
-    composeTestRule
-      .onNodeWithTag("${FILE_ITEM_STATUS_ICON_TESTING_TAG}0", useUnmergedTree = true)
-      .assertIsDisplayed()
-      .assertContentDescriptionEquals(context.getString(R.string.status))
-    composeTestRule
-      .onNodeWithTag("${FILE_ITEM_STATUS_ICON_TESTING_TAG}1", useUnmergedTree = true)
-      .assertIsDisplayed()
-      .assertContentDescriptionEquals(context.getString(R.string.status))
-  }
-
-  @Test
-  fun localFileTransferScreen_displaysAllSectionsSimultaneously() {
-    val device = createMockWifiP2pDevice("Peer Device")
-    val file = FileItem("transfer.zim")
+  fun localFileTransferScreen_nearbyPeers_invokesCallbackOnClick() {
+    var clickedPeer: WifiP2pDevice? = null
+    val peer = WifiP2pDevice().apply {
+      deviceName = "Moto G86 Power"
+      deviceAddress = "aa:bb:cc:dd:ee:01"
+    }
     renderScreen(
-      createTestState(
-        deviceName = "My Device",
-        peers = listOf(device),
-        transferFiles = listOf(file)
+      state = createTestState(isReceiver = true, peers = listOf(peer)),
+      onDeviceItemClick = { clickedPeer = it }
+    )
+
+    composeTestRule.onNodeWithText("Moto G86 Power").assertIsDisplayed()
+    composeTestRule.onNodeWithText(context.getString(R.string.connect_device_action))
+      .assertIsDisplayed()
+    composeTestRule.onNodeWithText("Moto G86 Power").performClick()
+
+    assertEquals(peer, clickedPeer)
+  }
+
+  @Test
+  fun localFileTransferScreen_sendEmptyState_displaysSelectBooksButton() {
+    var doneClicked = false
+    renderScreen(
+      state = createTestState(isReceiver = false, transferFiles = emptyList()),
+      onDoneClick = { doneClicked = true }
+    )
+
+    composeTestRule
+      .onNodeWithText(context.getString(R.string.select_books_to_send_title))
+      .assertIsDisplayed()
+    composeTestRule
+      .onNodeWithText(context.getString(R.string.select_books_button), ignoreCase = true)
+      .performClick()
+
+    assertTrue(doneClicked)
+  }
+
+  @Test
+  fun localFileTransferScreen_activeTransfer_displaysBookDetailsAndDisconnect() {
+    var cancelClicked = false
+    val files = listOf(
+      FileItem(
+        fileUri = null,
+        fileName = "wikimed.zim",
+        fileStatus = FileItem.FileStatus.SENDING,
+        progress = 60,
+        transferredBytes = 600_000L,
+        totalBytes = 1_000_000L,
+        bookTitle = "WikiMed Medical Encyclopedia",
+        bookDescription = "Offline medical encyclopedia"
+      ),
+      FileItem(
+        fileUri = null,
+        fileName = "fallback_only.zim",
+        fileStatus = FileItem.FileStatus.TO_BE_SENT
       )
     )
-    composeTestRule
-      .onNodeWithText(context.getString(R.string.your_device))
-      .assertIsDisplayed()
-    composeTestRule
-      .onNodeWithText("My Device")
-      .assertIsDisplayed()
-    composeTestRule
-      .onNodeWithText(context.getString(R.string.nearby_devices))
-      .assertIsDisplayed()
-    composeTestRule
-      .onNodeWithText("Peer Device")
-      .assertIsDisplayed()
-    composeTestRule
-      .onNodeWithText(context.getString(R.string.files_for_transfer))
-      .assertIsDisplayed()
-    composeTestRule
-      .onNodeWithText("transfer.zim")
-      .assertIsDisplayed()
-  }
-
-  @Test
-  fun localFileTransferScreen_emptyDeviceName_displaysEmptyHeader() {
-    renderScreen(createTestState(deviceName = ""))
-    composeTestRule
-      .onNodeWithText(context.getString(R.string.your_device))
-      .assertIsDisplayed()
-  }
-
-  @Test
-  fun localFileTransferScreen_showcase_isDisplayedWhenRequested() {
-    renderScreen(createTestState(shouldShowShowCase = true))
-    composeTestRule
-      .onNodeWithTag(SHOWCASE_VIEW_MESSAGE_TESTING_TAG)
-      .assertIsDisplayed()
-  }
-
-  @Test
-  fun localFileTransferScreen_showcase_triggersCallbackOnCompletion() {
-    var showcaseDisplayed = false
-    val actionMenuItem = ActionMenuItem(
-      icon = IconItem.Drawable(org.kiwix.kiwixmobile.core.R.drawable.action_search),
-      contentDescription = org.kiwix.kiwixmobile.core.R.string.search_label,
-      onClick = {},
-      testingTag = SEARCH_ICON_TESTING_TAG
-    )
-
     renderScreen(
-      createTestState(shouldShowShowCase = true),
-      actionMenuItems = listOf(actionMenuItem),
-      onShowCaseDisplayed = { showcaseDisplayed = true }
+      state = createTestState(
+        isReceiver = true,
+        connectedDeviceName = "Moto G86 Power",
+        transferFiles = files
+      ),
+      onCancelTransferClick = { cancelClicked = true }
     )
 
-    // Wait for all targets to be positioned and added to the map.
-    composeTestRule.waitForIdle()
+    composeTestRule.onNodeWithText("Moto G86 Power").assertIsDisplayed()
+    composeTestRule.onNodeWithText("WikiMed Medical Encyclopedia").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Offline medical encyclopedia").assertIsDisplayed()
+    composeTestRule.onNodeWithText("fallback_only.zim").assertIsDisplayed()
+    composeTestRule
+      .onNodeWithTag("${FILE_ITEM_STATUS_ICON_TESTING_TAG}0", useUnmergedTree = true)
+      .assertIsDisplayed()
+    composeTestRule
+      .onNodeWithTag("${FILE_ITEM_STATUS_ICON_TESTING_TAG}1", useUnmergedTree = true)
+      .assertExists()
+    composeTestRule.onNodeWithText(context.getString(R.string.disconnect_device_action))
+      .performClick()
 
-    // In LocalFileTransferScreen, there are 4 showcase targets:
-    // 0: Search icon (index 0) - now added via actionMenuItems
-    // 1: Your device header (index 1)
-    // 2: Nearby devices list (index 2) - added because peers is empty
-    // 3: Files for transfer (index 3)
-
-    repeat(4) {
-      composeTestRule
-        .onNodeWithTag(SHOWCASE_VIEW_NEXT_BUTTON_TESTING_TAG)
-        .assertIsDisplayed()
-        .performClick()
-    }
-
-    assertTrue("Showcase displayed callback should be triggered", showcaseDisplayed)
+    assertTrue(cancelClicked)
   }
 
-  /**
-   * Creates a [WifiP2pDevice] with the given device name.
-   * Uses a real instance since deviceName is a public Java field
-   * that MockK cannot intercept.
-   */
-  private fun createMockWifiP2pDevice(name: String): WifiP2pDevice =
-    WifiP2pDevice().apply {
-      deviceName = name
-    }
+  @Test
+  fun localFileTransferScreen_receiveCompleted_showsOpenLibraryButton() {
+    var doneClicked = false
+    val files = listOf(
+      FileItem(
+        fileUri = null,
+        fileName = "wikimed.zim",
+        fileStatus = FileItem.FileStatus.SENT,
+        bookTitle = "WikiMed"
+      )
+    )
+    renderScreen(
+      state = createTestState(
+        isReceiver = true,
+        connectedDeviceName = "Moto G86 Power",
+        transferFiles = files
+      ),
+      onDoneClick = { doneClicked = true }
+    )
+
+    composeTestRule
+      .onNodeWithText(context.getString(R.string.transfer_section_received))
+      .assertIsDisplayed()
+    composeTestRule
+      .onNodeWithText(context.getString(R.string.all_files_saved_hint))
+      .assertIsDisplayed()
+    composeTestRule
+      .onNodeWithText(context.getString(R.string.transfer_complete_open_library), ignoreCase = true)
+      .performClick()
+
+    assertTrue(doneClicked)
+  }
+
+  @Test
+  fun localFileTransferScreen_sendCompleted_showsDoneButton() {
+    var doneClicked = false
+    val files = listOf(
+      FileItem(
+        fileUri = null,
+        fileName = "wikimed.zim",
+        fileStatus = FileItem.FileStatus.SENT,
+        bookTitle = "WikiMed"
+      )
+    )
+    renderScreen(
+      state = createTestState(
+        isReceiver = false,
+        connectedDeviceName = "Moto G86 Power",
+        transferFiles = files
+      ),
+      onDoneClick = { doneClicked = true }
+    )
+
+    composeTestRule
+      .onNodeWithText(context.getString(R.string.transfer_section_sent))
+      .assertIsDisplayed()
+    composeTestRule
+      .onNodeWithText(context.getString(R.string.all_files_sent_hint))
+      .assertIsDisplayed()
+    composeTestRule
+      .onNodeWithText(context.getString(R.string.transfer_done_button).uppercase())
+      .performClick()
+
+    assertTrue(doneClicked)
+  }
+
+  @Test
+  fun localFileTransferScreen_topBarAction_triggersScanWhenIdle() {
+    var actionClicked = false
+    val menuItems = listOf(
+      ActionMenuItem(
+        icon = IconItem.Drawable(R.drawable.ic_hotspot),
+        contentDescription = R.string.scan_for_devices,
+        onClick = { actionClicked = true },
+        testingTag = SEARCH_ICON_TESTING_TAG
+      )
+    )
+    renderScreen(
+      state = createTestState(isReceiver = true),
+      actionMenuItems = menuItems
+    )
+
+    composeTestRule.onNodeWithTag(SEARCH_ICON_TESTING_TAG).performClick()
+
+    assertTrue(actionClicked)
+  }
 }

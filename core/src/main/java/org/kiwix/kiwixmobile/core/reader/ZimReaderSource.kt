@@ -18,9 +18,9 @@
 
 package org.kiwix.kiwixmobile.core.reader
 
+import android.content.Context
 import android.content.res.AssetFileDescriptor
 import android.net.Uri
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import kotlinx.coroutines.CoroutineDispatcher
@@ -138,11 +138,11 @@ class ZimReaderSource(
     }
   }
 
-  fun getUri(activity: AppCompatActivity): Uri? = when {
+  fun getUri(context: Context): Uri? = when {
     file != null -> {
       FileProvider.getUriForFile(
-        activity,
-        "${activity.packageName}.fileprovider",
+        context,
+        "${context.packageName}.fileprovider",
         file
       )
     }
