@@ -123,7 +123,17 @@ class KiwixTextToSpeechTest {
   fun `readSelection loads javascript URL on webView`() {
     kiwixTts.readSelection(webView)
     verify {
-      webView.loadUrl("javascript:tts.speakAloud(window.getSelection().toString());")
+      webView.loadUrl(
+        match {
+          it.startsWith("javascript:") &&
+            // Uses the page selection for regular articles.
+            it.contains("var text = window.getSelection().toString();") &&
+            // Falls back to the selection in the displayed EPUB document (#5319).
+            it.contains("document.querySelector('foliate-view')") &&
+            it.contains("content.doc.getSelection()") &&
+            it.contains("tts.speakAloud(text);")
+        }
+      )
     }
   }
 
@@ -320,7 +330,17 @@ class KiwixTextToSpeechTest {
     kiwixTts.readAloud(setupReadAloudForSuccess()) {
     }
     verify {
-      webView.loadUrl(match { it.contains("body = document.getElementsByTagName") })
+      webView.loadUrl(
+        match {
+          it.startsWith("javascript:") &&
+            // Falls back to the page body for regular articles.
+            it.contains("var roots = [document.body];") &&
+            // Reads the displayed EPUB document when a foliate-js viewer is present (#5319).
+            it.contains("document.querySelector('foliate-view')") &&
+            it.contains("renderer.getContents()") &&
+            it.contains("tts.speakAloud(text);")
+        }
+      )
     }
   }
 
