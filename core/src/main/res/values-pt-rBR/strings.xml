@@ -371,10 +371,8 @@
   <string name="all_files_permission_needed_message">Para acessar todos os arquivos ZIM em diferentes dispositivos, precisamos ter permissão para acessar Todos os Arquivos.</string>
   <string name="allowed">Permitido</string>
   <string name="not_allowed">Não permitido</string>
-  <string name="denied_internet_permission_message">Por favor, habilite o wi-fi para o download de conteúdo</string>
   <string name="system_unable_to_grant_permission_message">O sistema foi incapaz de garantir a permissão!</string>
   <string name="allow">Permitir</string>
-  <string name="swipe_down_for_library">Deslize para baixo para exibir a Biblioteca</string>
   <string name="reaching_remote_library">Conectando à biblioteca remota</string>
   <string name="parsing_remote_library">analisando a biblioteca remota</string>
   <string name="starting_downloading_remote_library" fuzzy="true">Iniciando download da biblioteca online</string>

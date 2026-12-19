@@ -283,10 +283,8 @@
   <string name="all_files_permission_needed_message" fuzzy="true">ଡିଭାଇସ୍ ଉପରେ ସମସ୍ତ ଜିମ୍ ଫାଇଲ୍ ଆକ୍ସେସ୍ କରିବାକୁ ଆମକୁ ସମସ୍ତ ଫାଇଲ୍ ଅନୁମତି ରହିବା ଆବଶ୍ୟକ |</string>
   <string name="allowed">ଅନୁମତି ଦିଆଯାଇଛି</string>
   <string name="not_allowed">ଅନୁମତି ନାହିଁ</string>
-  <string name="denied_internet_permission_message">ବିଷୟବସ୍ତୁ ଡାଉନଲୋଡ୍ କରିବାକୁ ଦୟାକରି ୱାଇଫାଇ ସକ୍ଷମ କରନ୍ତୁ |</string>
   <string name="system_unable_to_grant_permission_message">ଅନୁମତି ପ୍ରଦାନ କରିବାରେ ଅସମର୍ଥ ସିଷ୍ଟମ୍</string>
   <string name="allow">ଅନୁମତି ଦିଅନ୍ତୁ</string>
-  <string name="swipe_down_for_library">ଲାଇବ୍ରେରୀ ପାଇଁ ତଳକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ</string>
   <string name="no_notes">କୌଣସି ଟିପ୍ପଣୀ ନାହିଁ</string>
   <string name="notes_from_all_books">ସମସ୍ତ ପୁସ୍ତକରୁ ଟିପ୍ପଣୀ ଦେଖନ୍ତୁ |</string>
   <string name="search_notes">ଟିପ୍ପଣୀଗୁଡ଼ିକୁ ଖୋଜନ୍ତୁ</string>

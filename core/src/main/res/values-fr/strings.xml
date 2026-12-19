@@ -421,10 +421,8 @@
   <string name="all_files_permission_needed_message">Afin d’accéder à tous les fichiers ZIM sur l’appareil, nous devons avoir tous les droits sur les fichiers</string>
   <string name="allowed">Autorisé</string>
   <string name="not_allowed">Non autorisé</string>
-  <string name="denied_internet_permission_message">Veuillez activer le Wi-Fi pour télécharger le contenu</string>
   <string name="system_unable_to_grant_permission_message">Le système n’a pas pu accorder le droit d’accès !</string>
   <string name="allow">Autoriser</string>
-  <string name="swipe_down_for_library">Faites glisser vers le bas pour la bibliothèque</string>
   <string name="reaching_remote_library">Accéder à la bibliothèque en ligne</string>
   <string name="parsing_remote_library">Analyse de la bibliothèque en ligne</string>
   <string name="starting_downloading_remote_library">Téléchargement de la bibliothèque en ligne</string>

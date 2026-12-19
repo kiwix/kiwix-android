@@ -380,10 +380,8 @@
   <string name="all_files_permission_needed_message">Aby sme mohli pristupovať ku všetkým súborom ZIM v zariadení, potrebujeme mať povolenie k všetkým súborom</string>
   <string name="allowed">Povolené</string>
   <string name="not_allowed">Nie je povolené</string>
-  <string name="denied_internet_permission_message">Pre stiahnutie obsahu zapnite wifi</string>
   <string name="system_unable_to_grant_permission_message">Systému sa nedarí udeliť povolenie!</string>
   <string name="allow">Povoliť</string>
-  <string name="swipe_down_for_library">Potiahnutím nadol zobrazíte knižnicu</string>
   <string name="reaching_remote_library">Pripája sa k vzdialenej knižnici</string>
   <string name="parsing_remote_library">Spracúva sa vzdialená knižnica</string>
   <string name="starting_downloading_remote_library">Načítava sa online knižnica</string>

@@ -295,10 +295,8 @@
   <string name="all_files_permission_needed_message" fuzzy="true">Ili kufikia faili zote za zim kwenye kifaa tunahitaji kuwa na Ruhusa ya Faili Zote</string>
   <string name="allowed">Halali</string>
   <string name="not_allowed">Hairuhusiwi</string>
-  <string name="denied_internet_permission_message">Tafadhali wezesha wifi kupakua maudhui</string>
   <string name="system_unable_to_grant_permission_message">Mfumo hauwezi kutoa ruhusa!</string>
   <string name="allow">Ruhusu</string>
-  <string name="swipe_down_for_library">Telezesha kidole Chini kwa Maktaba</string>
   <string name="no_notes">Hakuna Vidokezo</string>
   <string name="notes_from_all_books">Tazama Historia Kutoka kwa Vitabu Vyote</string>
   <string name="search_notes">Tafuta Vidokezo</string>

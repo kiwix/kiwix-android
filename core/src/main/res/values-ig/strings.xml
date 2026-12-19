@@ -296,10 +296,8 @@
   <string name="all_files_permission_needed_message" fuzzy="true">Iji nweta faịlụ zim niile n’ofe ngwaọrụ anyị kwesịrị ịnweta ikike faịlụ niile</string>
   <string name="allowed">E nyere ikike</string>
   <string name="not_allowed">Enyeghi ikike</string>
-  <string name="denied_internet_permission_message">Biko mee ka wifi nwee ike ibudata ọdịnaya</string>
   <string name="system_unable_to_grant_permission_message">Sistemu enweghị ike inye ikike!</string>
   <string name="allow">Kwee</string>
-  <string name="swipe_down_for_library">Gbadaa ala maka ọba akwụkwọ</string>
   <string name="no_notes">Enweghị ihe edeturu</string>
   <string name="notes_from_all_books">Lelee ndetu sitere na akwụkwọ niile</string>
   <string name="search_notes">Chọọ ndetu</string>

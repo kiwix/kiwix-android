@@ -384,10 +384,8 @@
   <string name="all_files_permission_needed_message">Чтобы получить доступ ко всем файлам ZIM на разных устройствах, нам нужно иметь разрешение на все файлы</string>
   <string name="allowed">Разрешено</string>
   <string name="not_allowed">Не разрешено</string>
-  <string name="denied_internet_permission_message">Включите Wi-Fi для загрузки содержания</string>
   <string name="system_unable_to_grant_permission_message">Система не может предоставить разрешение!</string>
   <string name="allow">Разрешить</string>
-  <string name="swipe_down_for_library">Проведите пальцем вниз, чтобы открыть библиотеку</string>
   <string name="reaching_remote_library">Как получить доступ к удалённой библиотеки</string>
   <string name="parsing_remote_library">Анализ удалённой библиотеки</string>
   <string name="starting_downloading_remote_library" fuzzy="true">Начало загрузки онлайн-библиотеки</string>

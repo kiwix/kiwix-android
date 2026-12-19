@@ -90,7 +90,6 @@ import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefres
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.NoInternetWithContent
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.NoInternetWithEmptyContent
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.Proceed
-import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.WifiOnlyBlocked
 import org.kiwix.kiwixmobile.nav.destination.library.online.usecase.OnlineLibraryTabsUseCase
 import org.kiwix.kiwixmobile.nav.destination.library.online.usecase.OnlineLibraryTabsUseCase.TabSelectedResult
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Idle
@@ -98,13 +97,11 @@ import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibr
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.NoInternetConnection
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Parsing
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Success
-import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.WifiOnlyException
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.UiEvent.NavigateToAppSettings
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.UiEvent.NavigateToSettings
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.UiEvent.RequestPermission
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.UiEvent.ShowDialog
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.UiEvent.ShowNoSpaceSnackbar
-import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.UiEvent.ShowToast
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.UiEvent.SideEffects
 import org.kiwix.kiwixmobile.storage.STORAGE_SELECT_STORAGE_TITLE_TEXTVIEW_SIZE
 import org.kiwix.kiwixmobile.zimManager.libraryView.AvailableSpaceCalculator
@@ -169,7 +166,6 @@ class OnlineLibraryViewModel @Inject constructor(
       val throwable: Throwable? = null
     ) : OnlineLibraryState()
 
-    object WifiOnlyException : OnlineLibraryState()
     object NoInternetConnection : OnlineLibraryState()
     data class Parsing(val isLoadMore: Boolean) : OnlineLibraryState()
   }
@@ -475,16 +471,6 @@ class OnlineLibraryViewModel @Inject constructor(
         }
       }
 
-      ObserveNetworkState.Result.ShowWifiOnlyMessage -> {
-        _uiState.update {
-          it.copy(
-            noContentMessage = getString(R.string.swipe_down_for_library),
-            showNoContent = true,
-            showScanningProgressBar = false
-          )
-        }
-      }
-
       ObserveNetworkState.Result.ShowNoInternetSnackBar -> {
         if (uiState.value.items.isEmpty()) {
           _uiState.update {
@@ -533,17 +519,6 @@ class OnlineLibraryViewModel @Inject constructor(
         state.isLoadMore,
         R.string.reaching_remote_library
       )
-
-      WifiOnlyException -> {
-        onlineLibraryTabsUseCase.resetLoadingMore()
-        _uiState.update {
-          it.copy(
-            showScanningProgressBar = false,
-            isLoadingMore = false
-          )
-        }
-        showWifiOnlyDialog()
-      }
 
       NoInternetConnection -> {
         onlineLibraryTabsUseCase.resetLoadingMore()
@@ -611,28 +586,6 @@ class OnlineLibraryViewModel @Inject constructor(
     return allBooks.isEmpty()
   }
 
-  private fun showWifiOnlyDialog() {
-    emitDialog(
-      KiwixDialog.YesNoDialog.WifiOnly,
-      positiveAction = {
-        viewModelScope.launch {
-          _uiState.update { it.copy(noContentMessage = "", showNoContent = false) }
-          kiwixDataStore.setWifiOnly(false)
-          updateOnlineLibraryFilters(getOnlineLibraryRequest())
-        }
-      },
-      negativeAction = {
-        emitToast(getString(R.string.denied_internet_permission_message))
-        _uiState.update {
-          it.copy(
-            noContentMessage = getString(R.string.swipe_down_for_library),
-            showNoContent = true
-          )
-        }
-      }
-    )
-  }
-
   private fun updateDownloadProgressIfNeeded(isLoadMore: Boolean, messageResId: Int) {
     _uiState.update {
       it.copy(
@@ -689,10 +642,6 @@ class OnlineLibraryViewModel @Inject constructor(
         onAction = onStorageSelect
       )
     )
-  }
-
-  private fun emitToast(message: String) {
-    sendUiEvent(ShowToast(message))
   }
 
   private fun emitDialog(
@@ -866,8 +815,6 @@ class OnlineLibraryViewModel @Inject constructor(
             )
           }
         }
-
-        WifiOnlyBlocked -> showWifiOnlyDialog()
       }
     }
   }

@@ -396,10 +396,8 @@
   <string name="all_files_permission_needed_message">Untuk mengakses semua berkas ZIM di seluruh perangkat, kami perlu memiliki Izin Semua Berkas</string>
   <string name="allowed">Izinkan</string>
   <string name="not_allowed">Jangan izinkan</string>
-  <string name="denied_internet_permission_message">Harap nyalakan wifi untuk mengunduh konten</string>
   <string name="system_unable_to_grant_permission_message">Sistem tidak dapat memberikan izin!</string>
   <string name="allow">Izinkan</string>
-  <string name="swipe_down_for_library">Geser ke Bawah untuk Perpustakaan</string>
   <string name="reaching_remote_library">Menjangkau perpustakaan jarak jauh</string>
   <string name="parsing_remote_library">Menguraikan perpustakaan jarak jauh</string>
   <string name="starting_downloading_remote_library">Memuat perpustakaan daring</string>

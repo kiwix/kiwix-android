@@ -20,33 +20,29 @@ package org.kiwix.kiwixmobile.nav.destination.library.online.helper
 
 import android.net.ConnectivityManager
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.isWifi
-import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.core.zim_manager.NetworkState
 import javax.inject.Inject
 
 class ObserveNetworkState @Inject constructor(
-  private val connectivityManager: ConnectivityManager,
-  private val kiwixDataStore: KiwixDataStore
+  private val connectivityManager: ConnectivityManager
 ) {
   sealed class Result {
     object WifiAvailable : Result()
-    object ShowWifiOnlyMessage : Result()
     object ShowNoInternetSnackBar : Result()
 
     object MobileInternet : Result()
   }
 
   operator fun invoke(networkState: Flow<NetworkState>): Flow<Result> =
-    networkState.combine(kiwixDataStore.wifiOnly) { state, wifiOnly ->
+    networkState.map { state ->
       when (state) {
         NetworkState.CONNECTED -> {
-          val isWifi = connectivityManager.isWifi()
-          when {
-            isWifi -> Result.WifiAvailable
-            wifiOnly -> Result.ShowWifiOnlyMessage
-            else -> Result.MobileInternet
+          if (connectivityManager.isWifi()) {
+            Result.WifiAvailable
+          } else {
+            Result.MobileInternet
           }
         }
 

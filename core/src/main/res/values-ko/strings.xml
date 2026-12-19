@@ -401,10 +401,8 @@
   <string name="all_files_permission_needed_message">장치의 모든 ZIM 파일에 접근하려면 모든 파일 권한이 있어야 합니다</string>
   <string name="allowed">허용됨</string>
   <string name="not_allowed">허용하지 않음</string>
-  <string name="denied_internet_permission_message">내용을 다운로드하려면 와이파이를 활성화해 주십시오</string>
   <string name="system_unable_to_grant_permission_message">시스템이 권한을 부여할 수 없습니다!</string>
   <string name="allow">허용</string>
-  <string name="swipe_down_for_library">라이브러리를 보려면 아래로 스와이프하세요</string>
   <string name="reaching_remote_library">원격라이브러리 찾는 중</string>
   <string name="parsing_remote_library">원격라이브러리를 구문분석 중</string>
   <string name="starting_downloading_remote_library">온라인 라이브러리 로딩 중</string>
