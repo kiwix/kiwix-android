@@ -152,14 +152,11 @@ class KiwixRoomDatabaseTest {
           listOf("Wikipedia (nopic): Earth", "Wikipedia: Earth"),
           notes.map(NoteListItem::title)
         )
-        // After the upgrade two notes can have the same title.
-        database.notesRoomDao().saveNote(
-          getNoteListItem(
-            zimId = "zim-3",
-            title = "Wikipedia: Earth",
-            zimUrl = "https://kiwix.app/A/Earth",
-            noteFilePath = "/Notes/x/Earth.txt"
-          )
+        // After the upgrade two notes can have the same title. The row is written through the
+        // open helper, because this database does not allow DAO queries on the main thread.
+        database.openHelper.writableDatabase.execSQL(
+          "INSERT INTO NotesRoomEntity (zimId, zimUrl, noteTitle, noteFilePath) " +
+            "VALUES ('zim-3', 'https://kiwix.app/A/Earth', 'Wikipedia: Earth', '/Notes/x/Earth.txt')"
         )
         assertEquals(3, database.notesRoomDao().notes().first().size)
       } finally {
