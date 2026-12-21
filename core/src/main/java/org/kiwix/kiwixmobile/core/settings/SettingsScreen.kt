@@ -49,12 +49,12 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -284,7 +284,6 @@ private fun showExportBookmarkDialog(coreSettingsViewModel: CoreSettingsViewMode
   )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("ComposableLambdaParameterNaming")
 @Composable
 @VisibleForTesting
@@ -654,14 +653,21 @@ private fun SeekBarPreference(
   ) {
     PreferenceTitleText(title)
     PreferenceSummaryText(summary)
+    val sliderState = remember(valueRange) {
+      SliderState(
+        value = value.toFloat(),
+        steps = valueRange.last - valueRange.first - 1,
+        trackRange = valueRange.first.toFloat()..valueRange.last.toFloat()
+      )
+    }
+    sliderState.value = value.toFloat()
     Slider(
-      value = value.toFloat(),
+      state = sliderState,
       onValueChange = { newValue ->
         val rounded = newValue.roundToInt().coerceIn(valueRange)
+        sliderState.value = newValue
         onValueChange(rounded)
       },
-      valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
-      steps = valueRange.last - valueRange.first - 1,
       modifier = Modifier.semantics {
         contentDescription = title
         stateDescription = summary

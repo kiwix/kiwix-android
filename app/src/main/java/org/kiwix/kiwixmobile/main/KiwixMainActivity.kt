@@ -28,7 +28,6 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.view.ActionMode
 import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.LaunchedEffect
@@ -87,7 +86,6 @@ import org.kiwix.kiwixmobile.core.main.PAGE_URL_KEY
 import org.kiwix.kiwixmobile.core.main.ZIM_FILE_URI_KEY
 import org.kiwix.kiwixmobile.core.main.ZIM_HOST_DEEP_LINK_SCHEME
 import org.kiwix.kiwixmobile.core.reader.ZimFileReader.Companion.CONTENT_PREFIX
-import org.kiwix.kiwixmobile.core.ui.components.rememberSafeBottomAppBarState
 import org.kiwix.kiwixmobile.core.ui.theme.AppleRed
 import org.kiwix.kiwixmobile.core.utils.HUNDERED
 import org.kiwix.kiwixmobile.core.utils.LocaleHelper
@@ -146,7 +144,7 @@ class KiwixMainActivity : CoreMainActivity() {
   private val pendingIntentFlow = MutableStateFlow<Intent?>(null)
 
   @Suppress("LongMethod")
-  @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
+  @OptIn(ExperimentalPermissionsApi::class)
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     setContent {
@@ -167,8 +165,7 @@ class KiwixMainActivity : CoreMainActivity() {
       }
       leftDrawerState = rememberDrawerState(DrawerValue.Closed)
       uiCoroutineScope = rememberCoroutineScope()
-      bottomAppBarScrollBehaviour =
-        BottomAppBarDefaults.exitAlwaysScrollBehavior(state = rememberSafeBottomAppBarState())
+      bottomAppBarScrollBehaviour = BottomAppBarDefaults.exitAlwaysScrollBehavior()
       val startDestination = remember {
         if (runBlocking { kiwixDataStore.showIntro.first() } && !isIntroScreenNotVisible()) {
           KiwixDestination.Intro.route

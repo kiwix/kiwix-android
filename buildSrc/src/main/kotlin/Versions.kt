@@ -92,30 +92,32 @@ object Versions {
 
   const val fetch: String = "3.4.1"
 
-  const val COMPOSE_ACTIVITY_VERSION = "1.10.0"
+  const val COMPOSE_ACTIVITY_VERSION = "1.13.1"
 
-  const val COMPOSE_VERSION = "1.7.8"
+  const val COMPOSE_VERSION = "1.13.1"
 
-  const val COMPOSE_ACCESSIBILITY_TEST_VERSION = "1.8.0"
+  const val COMPOSE_ACCESSIBILITY_TEST_VERSION = "1.13.1"
 
-  const val COMPOSE_MATERIAL3 = "1.3.1"
+  const val COMPOSE_MATERIAL3 = "1.5.0"
+
+  const val COMPOSE_MATERIAL_ICONS_CORE = "1.7.8"
 
   const val TURBINE_FLOW_TEST = "1.2.1"
 
   const val COIL_COMPOSE = "3.2.0"
 
-  const val COMPOSE_NAVIGATION = "2.7.7"
+  const val COMPOSE_NAVIGATION = "2.10.2"
 
-  const val HILT_NAVIGATION_COMPOSE = "1.2.0"
+  const val HILT_NAVIGATION_COMPOSE = "1.4.0"
 
   const val DATASTORE = "1.2.1"
 
-  const val LIFECYCLE_VERSION = "2.8.6"
+  const val LIFECYCLE_VERSION = "2.11.1"
 
-  const val ROBOLECTRIC = "4.16.1"
+  const val ROBOLECTRIC = "4.18.1"
   const val BENCHMARK_MACRO: String = "1.4.1"
 
-  const val ACCOMPANIST = "0.34.0"
+  const val ACCOMPANIST = "0.37.3"
   const val CORE_SPLASHSCREEN: String = "1.2.0"
   const val PLAYSTORE_REVIEW: String = "2.0.2"
   const val KOTLIN_KSP: String = "2.3.13"
