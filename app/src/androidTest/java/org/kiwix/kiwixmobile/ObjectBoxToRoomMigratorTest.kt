@@ -406,12 +406,13 @@ class ObjectBoxToRoomMigratorTest : BaseActivityTest() {
 
       clearRoomAndBoxStoreDatabases(box)
 
-      // Test to insert the items with same id.
+      // Test to insert the items with same id. Notes are unique by ZIM ID and article URL,
+      // so the second item is another article.
       val noteItem2 =
         getNoteListItem(
           databaseId = 1,
-          zimUrl = "http://kiwix.app/Installing",
-          noteFilePath = "/storage/emulated/0/Download/Notes/Alpine linux/Installing.txt"
+          zimUrl = "http://kiwix.app/Upgrading",
+          noteFilePath = "/storage/emulated/0/Download/Notes/Alpine linux/Upgrading.txt"
         )
       kiwixRoomDatabase.notesRoomDao().saveNote(noteItem1)
       box.put(NotesEntity(noteItem2))
