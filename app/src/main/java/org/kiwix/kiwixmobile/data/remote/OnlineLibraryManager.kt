@@ -45,36 +45,59 @@ class OnlineLibraryManager @Inject constructor(
     content: String?,
     urlHost: String,
     onProgress: suspend (Int) -> Unit = {}
-  ): ArrayList<LibkiwixBook>? =
-    runCatching {
-      if (content == null) return@parseOPDSStreamAndGetBooks null
-      totalResult = extractTotalResults(content)
-      onProgress(PARSING_OPDS_PROGRESS)
-      val onlineBooksList = arrayListOf<LibkiwixBook>()
-      val tempLibrary = Library()
-      val tempManager = Manager(tempLibrary)
-      tempManager.readOpds(content, urlHost)
-      onProgress(PARSING_BOOKS_START_PROGRESS)
-      val bookIds = tempLibrary.booksIds
-      val totalBooks = bookIds.size
-      var lastReportedProgress = PARSING_BOOKS_START_PROGRESS
-      bookIds.forEachIndexed { index, bookId ->
-        val book = tempLibrary.getBookById(bookId)
-        onlineBooksList.add(LibkiwixBook(book))
-        val progress = PARSING_BOOKS_START_PROGRESS +
-          ((index + ONE) * (HUNDERED - PARSING_BOOKS_START_PROGRESS)) / totalBooks
-        if (progress > lastReportedProgress) {
-          lastReportedProgress = progress
-          onProgress(progress.coerceAtMost(HUNDERED))
-        }
-      }
-      if (totalBooks == ZERO) {
-        onProgress(HUNDERED)
-      }
-      onlineBooksList
+  ): ArrayList<LibkiwixBook>? {
+    content ?: return null
+    return runCatching {
+      parseBooks(content, urlHost, onProgress)
     }.onFailure {
       it.printStackTrace()
     }.getOrNull()
+  }
+
+  private suspend fun parseBooks(
+    content: String,
+    urlHost: String,
+    onProgress: suspend (Int) -> Unit
+  ): ArrayList<LibkiwixBook> {
+    totalResult = extractTotalResults(content)
+    onProgress(PARSING_OPDS_PROGRESS)
+
+    val library = Library()
+    Manager(library).readOpds(content, urlHost)
+    onProgress(PARSING_BOOKS_START_PROGRESS)
+
+    return collectBooksWithProgress(library, onProgress)
+  }
+
+  private suspend fun collectBooksWithProgress(
+    library: Library,
+    onProgress: suspend (Int) -> Unit
+  ): ArrayList<LibkiwixBook> {
+    val bookIds = library.booksIds
+    val totalBooks = bookIds.size
+    if (totalBooks == ZERO) {
+      onProgress(HUNDERED)
+      return arrayListOf()
+    }
+
+    val onlineBooksList = arrayListOf<LibkiwixBook>()
+    var lastReportedProgress = PARSING_BOOKS_START_PROGRESS
+    bookIds.forEachIndexed { index, bookId ->
+      onlineBooksList.add(LibkiwixBook(library.getBookById(bookId)))
+      val progress = booksIterationProgress(index, totalBooks)
+      if (progress > lastReportedProgress) {
+        lastReportedProgress = progress
+        onProgress(progress)
+      }
+    }
+    return onlineBooksList
+  }
+
+  private fun booksIterationProgress(index: Int, totalBooks: Int): Int {
+    val progress = PARSING_BOOKS_START_PROGRESS +
+      (index + ONE) * (HUNDERED - PARSING_BOOKS_START_PROGRESS) / totalBooks
+    return progress.coerceAtMost(HUNDERED)
+  }
 
   /**
    * Builds the URL for fetching the OPDS library entries with pagination and optional filters.

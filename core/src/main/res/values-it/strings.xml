@@ -374,8 +374,6 @@
   <string name="system_unable_to_grant_permission_message">Il sistema non è in grado di concedere l’autorizzazione!</string>
   <string name="allow">Consenti</string>
   <string name="swipe_down_for_library">Scorri verso il basso per la libreria</string>
-  <string name="parsing_remote_library">Analisi della libreria remota</string>
-  <string name="starting_downloading_remote_library">Caricamento della libreria online</string>
   <string name="no_notes">Nessuna nota</string>
   <string name="notes_from_all_books">Visualizza le note di tutti i libri</string>
   <string name="search_notes">Cerca note</string>

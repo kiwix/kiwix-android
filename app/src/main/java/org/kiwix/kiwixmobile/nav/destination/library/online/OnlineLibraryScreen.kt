@@ -75,7 +75,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -119,7 +118,6 @@ const val ONLINE_LIBRARY_SEARCH_VIEW_TESTING_TAG = "onlineLibrarySearchViewTesti
 const val ONLINE_LIBRARY_SEARCH_VIEW_CLOSE_BUTTON_TESTING_TAG =
   "onlineLibrarySearchViewCloseButtonTestingTag"
 const val NO_CONTENT_VIEW_TEXT_TESTING_TAG = "noContentViewTextTestingTag"
-const val SHOW_FETCHING_LIBRARY_LAYOUT_TESTING_TAG = "showFetchingLibraryLayoutTestingTag"
 const val ONLINE_DIVIDER_ITEM_TEXT_TESTING_TAG = "onlineDividerItemTextTag"
 const val LANGUAGE_TABS_ROW_TESTING_TAG = "languageTabsRowTestingTag"
 const val LANGUAGE_TAB_TESTING_TAG_PREFIX = "languageTabTestingTag_"
@@ -283,8 +281,7 @@ private fun OnlineLibraryMainContent(
       }
     }
     if (uiState.showScanningProgressBar) {
-      ShowFetchingLibraryLayout(
-        message = uiState.scanningProgressBarMessage,
+      OnlineLibraryProgressBar(
         progress = uiState.scanningProgress,
         modifier = Modifier.align(Alignment.TopCenter)
       )
@@ -512,24 +509,13 @@ private fun NoContentView(noContentMessage: String) {
 }
 
 @Composable
-private fun ShowFetchingLibraryLayout(
-  message: String,
+private fun OnlineLibraryProgressBar(
   progress: Int,
   modifier: Modifier = Modifier
 ) {
-  Box(
+  ContentLoadingProgressBar(
+    progressBarStyle = ProgressBarStyle.HORIZONTAL,
+    progress = progress,
     modifier = modifier
-      .fillMaxWidth()
-      .semantics {
-        testTag = SHOW_FETCHING_LIBRARY_LAYOUT_TESTING_TAG
-        if (message.isNotBlank()) {
-          contentDescription = message
-        }
-      }
-  ) {
-    ContentLoadingProgressBar(
-      progressBarStyle = ProgressBarStyle.HORIZONTAL,
-      progress = progress
-    )
-  }
+  )
 }

@@ -767,20 +767,12 @@ class OnlineLibraryViewModelTest {
     fun `when state is Idle then updates progress`() = runTest {
       // When loading initial data should show the progressBar.
       viewModel.handleLibraryState(Idle(false))
-      assertEquals(
-        context.getString(R.string.reaching_remote_library),
-        viewModel.uiState.value.scanningProgressBarMessage
-      )
       assertTrue(viewModel.uiState.value.showScanningProgressBar)
       assertEquals(10, viewModel.uiState.value.scanningProgress)
       assertFalse(viewModel.uiState.value.isLoadingMore)
 
       // When loading load more items progressBar should not show.
       viewModel.handleLibraryState(Idle(true))
-      assertEquals(
-        context.getString(R.string.reaching_remote_library),
-        viewModel.uiState.value.scanningProgressBarMessage
-      )
       assertFalse(viewModel.uiState.value.showScanningProgressBar)
       assertEquals(ZERO, viewModel.uiState.value.scanningProgress)
       assertTrue(viewModel.uiState.value.isLoadingMore)
@@ -821,17 +813,9 @@ class OnlineLibraryViewModelTest {
       assertTrue(viewModel.uiState.value.showScanningProgressBar)
       assertEquals(30, viewModel.uiState.value.scanningProgress)
       assertFalse(viewModel.uiState.value.isLoadingMore)
-      assertEquals(
-        context.getString(R.string.reaching_remote_library),
-        viewModel.uiState.value.scanningProgressBarMessage
-      )
 
       viewModel.handleLibraryState(Loading(isLoadMore = true))
 
-      assertEquals(
-        context.getString(R.string.reaching_remote_library),
-        viewModel.uiState.value.scanningProgressBarMessage
-      )
       assertFalse(viewModel.uiState.value.showScanningProgressBar)
       assertEquals(ZERO, viewModel.uiState.value.scanningProgress)
       assertTrue(viewModel.uiState.value.isLoadingMore)
@@ -840,11 +824,7 @@ class OnlineLibraryViewModelTest {
     @Test
     fun `when state is Parsing then updates progress`() = runTest {
       // When loading initial data should show the progressBar.
-      viewModel.handleLibraryState(Parsing(false))
-      assertEquals(
-        context.getString(R.string.parsing_remote_library),
-        viewModel.uiState.value.scanningProgressBarMessage
-      )
+      viewModel.handleLibraryState(Parsing(false, progress = 50))
       assertTrue(viewModel.uiState.value.showScanningProgressBar)
       assertEquals(50, viewModel.uiState.value.scanningProgress)
       assertFalse(viewModel.uiState.value.isLoadingMore)
@@ -855,10 +835,6 @@ class OnlineLibraryViewModelTest {
 
       // When loading load more items progressBar should not show.
       viewModel.handleLibraryState(Parsing(true, progress = 85))
-      assertEquals(
-        context.getString(R.string.parsing_remote_library),
-        viewModel.uiState.value.scanningProgressBarMessage
-      )
       assertFalse(viewModel.uiState.value.showScanningProgressBar)
       assertEquals(ZERO, viewModel.uiState.value.scanningProgress)
       assertTrue(viewModel.uiState.value.isLoadingMore)

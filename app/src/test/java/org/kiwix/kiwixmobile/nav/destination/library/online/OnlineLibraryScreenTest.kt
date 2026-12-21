@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -35,7 +34,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -48,7 +46,6 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -86,7 +83,6 @@ class OnlineLibraryScreenTest {
     isLoadingMore: Boolean = false,
     searchQuery: String = "",
     isSearchActive: Boolean = false,
-    scanningProgressBarMessage: String = "",
     scanningProgress: Int = ZERO,
     showScanningProgressBar: Boolean = false,
     noContentMessage: String = "",
@@ -99,7 +95,6 @@ class OnlineLibraryScreenTest {
     isLoadingMore = isLoadingMore,
     searchQuery = searchQuery,
     isSearchActive = isSearchActive,
-    scanningProgressBarMessage = scanningProgressBarMessage,
     scanningProgress = scanningProgress,
     showScanningProgressBar = showScanningProgressBar,
     noContentMessage = noContentMessage,
@@ -146,16 +141,9 @@ class OnlineLibraryScreenTest {
     renderScreen(
       createUiState(
         showScanningProgressBar = true,
-        scanningProgressBarMessage = "Loading...",
         scanningProgress = 60
       )
     )
-
-    composeTestRule
-      .onNodeWithTag(SHOW_FETCHING_LIBRARY_LAYOUT_TESTING_TAG)
-      .assertExists()
-      .assertIsDisplayed()
-      .assertContentDescriptionEquals("Loading...")
 
     composeTestRule
       .onNodeWithTag(CONTENT_LOADING_PROGRESS_BAR_TESTING_TAG)
@@ -166,46 +154,16 @@ class OnlineLibraryScreenTest {
           ProgressBarRangeInfo(0.6f, 0f..1f)
         )
       )
-
-    composeTestRule
-      .onNodeWithText("Loading...")
-      .assertDoesNotExist()
-  }
-
-  @Test
-  fun `shows loading without content description when scanning message is blank`() {
-    renderScreen(
-      createUiState(
-        showScanningProgressBar = true,
-        scanningProgressBarMessage = "",
-        scanningProgress = 30
-      )
-    )
-
-    composeTestRule
-      .onNodeWithTag(SHOW_FETCHING_LIBRARY_LAYOUT_TESTING_TAG)
-      .assertIsDisplayed()
-      .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
-
-    composeTestRule
-      .onNodeWithTag(CONTENT_LOADING_PROGRESS_BAR_TESTING_TAG)
-      .assertIsDisplayed()
-      .assert(
-        SemanticsMatcher.expectValue(
-          SemanticsProperties.ProgressBarRangeInfo,
-          ProgressBarRangeInfo(0.3f, 0f..1f)
-        )
-      )
   }
 
   @Test
   fun `hides scanning progress bar when not scanning`() {
     renderScreen(
-      createUiState(showScanningProgressBar = false, scanningProgressBarMessage = "Loading...")
+      createUiState(showScanningProgressBar = false)
     )
 
     composeTestRule
-      .onNodeWithTag(SHOW_FETCHING_LIBRARY_LAYOUT_TESTING_TAG)
+      .onNodeWithTag(CONTENT_LOADING_PROGRESS_BAR_TESTING_TAG)
       .assertDoesNotExist()
   }
 
@@ -220,7 +178,7 @@ class OnlineLibraryScreenTest {
     )
 
     val progressBounds = composeTestRule
-      .onNodeWithTag(SHOW_FETCHING_LIBRARY_LAYOUT_TESTING_TAG)
+      .onNodeWithTag(CONTENT_LOADING_PROGRESS_BAR_TESTING_TAG)
       .assertIsDisplayed()
       .fetchSemanticsNode()
       .boundsInRoot
@@ -231,7 +189,7 @@ class OnlineLibraryScreenTest {
       .fetchSemanticsNode()
       .boundsInRoot
 
-    assertEquals(tabsBounds.top, progressBounds.top, 0.5f)
+    assertTrue(progressBounds.top <= tabsBounds.top)
     assertTrue(progressBounds.bottom < tabsBounds.bottom)
   }
 

@@ -121,7 +121,6 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private const val IDLE_SCANNING_PROGRESS = 10
 private const val LOADING_SCANNING_PROGRESS = 30
-private const val DEFAULT_PARSING_PROGRESS = 50
 
 /**
  * ViewModel for the OnlineLibraryRoute composable.
@@ -177,7 +176,7 @@ class OnlineLibraryViewModel @Inject constructor(
     object NoInternetConnection : OnlineLibraryState()
     data class Parsing(
       val isLoadMore: Boolean,
-      val progress: Int = DEFAULT_PARSING_PROGRESS
+      val progress: Int
     ) : OnlineLibraryState()
   }
 
@@ -200,7 +199,6 @@ class OnlineLibraryViewModel @Inject constructor(
     val isLoadingMore: Boolean = false,
     val searchQuery: String = "",
     val isSearchActive: Boolean = false,
-    val scanningProgressBarMessage: String = "",
     val scanningProgress: Int = ZERO,
     val showScanningProgressBar: Boolean = false,
     val noContentMessage: String = "",
@@ -446,8 +444,7 @@ class OnlineLibraryViewModel @Inject constructor(
             showNoContent = false,
             noContentMessage = "",
             showScanningProgressBar = true,
-            scanningProgress = IDLE_SCANNING_PROGRESS,
-            scanningProgressBarMessage = getString(R.string.reaching_remote_library)
+            scanningProgress = IDLE_SCANNING_PROGRESS
           )
         }
         networkBooks.value = emptyList()
@@ -526,7 +523,6 @@ class OnlineLibraryViewModel @Inject constructor(
             it.copy(
               showScanningProgressBar = true,
               scanningProgress = IDLE_SCANNING_PROGRESS,
-              scanningProgressBarMessage = getString(R.string.reaching_remote_library),
               noContentMessage = "",
               showNoContent = false,
               isRefreshing = false
@@ -548,7 +544,6 @@ class OnlineLibraryViewModel @Inject constructor(
     when (state) {
       is Idle -> updateDownloadProgressIfNeeded(
         state.isLoadMore,
-        R.string.reaching_remote_library,
         IDLE_SCANNING_PROGRESS
       )
 
@@ -578,14 +573,12 @@ class OnlineLibraryViewModel @Inject constructor(
       is Loading -> {
         updateDownloadProgressIfNeeded(
           state.isLoadMore,
-          R.string.starting_downloading_remote_library,
           LOADING_SCANNING_PROGRESS
         )
       }
 
       is Parsing -> updateDownloadProgressIfNeeded(
         state.isLoadMore,
-        R.string.parsing_remote_library,
         state.progress
       )
 
@@ -657,7 +650,6 @@ class OnlineLibraryViewModel @Inject constructor(
 
   private fun updateDownloadProgressIfNeeded(
     isLoadMore: Boolean,
-    messageResId: Int,
     progress: Int
   ) {
     _uiState.update {
@@ -665,7 +657,6 @@ class OnlineLibraryViewModel @Inject constructor(
         showScanningProgressBar = !isLoadMore,
         isLoadingMore = isLoadMore,
         scanningProgress = if (isLoadMore) ZERO else progress,
-        scanningProgressBarMessage = getString(messageResId),
         noContentMessage = "",
         showNoContent = if (!isLoadMore) false else it.showNoContent
       )
@@ -876,8 +867,7 @@ class OnlineLibraryViewModel @Inject constructor(
                 noContentMessage = "",
                 showNoContent = false,
                 showScanningProgressBar = true,
-                scanningProgress = IDLE_SCANNING_PROGRESS,
-                scanningProgressBarMessage = getString(R.string.reaching_remote_library)
+                scanningProgress = IDLE_SCANNING_PROGRESS
               )
             }
           }
@@ -891,8 +881,7 @@ class OnlineLibraryViewModel @Inject constructor(
               showNoContent = true,
               isRefreshing = false,
               showScanningProgressBar = false,
-              scanningProgress = ZERO,
-              scanningProgressBarMessage = getString(R.string.reaching_remote_library)
+              scanningProgress = ZERO
             )
           }
         }

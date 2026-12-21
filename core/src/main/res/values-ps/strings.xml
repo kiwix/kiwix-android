@@ -268,9 +268,6 @@
   <string name="system_unable_to_grant_permission_message">غونډال نشي کولی اجازه ورکړي!</string>
   <string name="allow">پرېښول</string>
   <string name="swipe_down_for_library">کتابتون لپاره کښته لاړ شئ</string>
-  <string name="reaching_remote_library">لرې‌پروت کتابتون ته رسېدل</string>
-  <string name="parsing_remote_library">د لرې‌پروت کتابتون ارزول</string>
-  <string name="starting_downloading_remote_library">پرليکه کتابتون بارېږي</string>
   <string name="no_notes">هېڅ يادښت نشته</string>
   <string name="notes_from_all_books">د ټولو کتابتونو يادښتونه کتل</string>
   <string name="search_notes">يادښتونه پلټل</string>

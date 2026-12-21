@@ -399,9 +399,6 @@
   <string name="system_unable_to_grant_permission_message">سامانه نتوانست اجازهٔ دسترسی را صادر کند!</string>
   <string name="allow">اجازه‌دادن</string>
   <string name="swipe_down_for_library">برای کتابخانه، انگشت خود را به پایین بکشید</string>
-  <string name="reaching_remote_library">در حال اتصال به کتابخانهٔ راه‌دور</string>
-  <string name="parsing_remote_library">در حال پردازش کتابخانهٔ راه‌دور</string>
-  <string name="starting_downloading_remote_library">در حال بارگیری کتابخانهٔ آنلاین</string>
   <string name="no_notes">یادداشتی موجود نیست</string>
   <string name="notes_from_all_books">مشاهدهٔ یادداشت‌ها از تمام کتاب‌ها</string>
   <string name="search_notes">جستجوی یادداشت‌ها</string>

@@ -405,9 +405,6 @@
   <string name="system_unable_to_grant_permission_message">시스템이 권한을 부여할 수 없습니다!</string>
   <string name="allow">허용</string>
   <string name="swipe_down_for_library">라이브러리를 보려면 아래로 스와이프하세요</string>
-  <string name="reaching_remote_library">원격라이브러리 찾는 중</string>
-  <string name="parsing_remote_library">원격라이브러리를 구문분석 중</string>
-  <string name="starting_downloading_remote_library">온라인 라이브러리 로딩 중</string>
   <string name="no_notes">노트 없음</string>
   <string name="notes_from_all_books">모든 책의 노트 보기</string>
   <string name="search_notes">노트 검색</string>
