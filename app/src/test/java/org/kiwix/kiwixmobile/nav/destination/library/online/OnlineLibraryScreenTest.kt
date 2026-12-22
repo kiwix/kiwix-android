@@ -18,10 +18,15 @@
 
 package org.kiwix.kiwixmobile.nav.destination.library.online
 
+import android.content.res.Configuration
+import android.icu.text.CompactDecimalFormat
 import android.os.Build
+import android.os.LocaleList
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -65,6 +70,7 @@ import org.kiwix.sharedFunctions.TestApplication
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @RunWith(RobolectricTestRunner::class)
@@ -111,20 +117,27 @@ class OnlineLibraryScreenTest {
     lazyListState: LazyListState = LazyListState(),
     snackbarHostState: SnackbarHostState = SnackbarHostState(),
     onBackPressed: () -> BackPressActivityExtensions.Super = { BackPressActivityExtensions.Super.ShouldCall },
-    navHostController: NavHostController = mockk(relaxed = true)
+    navHostController: NavHostController = mockk(relaxed = true),
+    localesOverride: LocaleList? = null
   ) {
     composeTestRule.setContent {
-      OnlineLibraryScreen(
-        uiState = uiState,
-        onlineLibraryViewModel = viewModel,
-        actionMenuItems = actionMenuItems,
-        listState = lazyListState,
-        snackBarHostState = snackbarHostState,
-        bottomAppBarScrollBehaviour = null,
-        onUserBackPressed = onBackPressed,
-        navHostController = navHostController,
-        navigationIcon = {}
-      )
+      val baseConfiguration = LocalConfiguration.current
+      val overrideConfiguration = localesOverride?.let { locales ->
+        Configuration(baseConfiguration).apply { setLocales(locales) }
+      } ?: baseConfiguration
+      CompositionLocalProvider(LocalConfiguration provides overrideConfiguration) {
+        OnlineLibraryScreen(
+          uiState = uiState,
+          onlineLibraryViewModel = viewModel,
+          actionMenuItems = actionMenuItems,
+          listState = lazyListState,
+          snackBarHostState = snackbarHostState,
+          bottomAppBarScrollBehaviour = null,
+          onUserBackPressed = onBackPressed,
+          navHostController = navHostController,
+          navigationIcon = {}
+        )
+      }
     }
   }
 
@@ -556,5 +569,58 @@ class OnlineLibraryScreenTest {
     composeTestRule
       .onNodeWithTag(LANGUAGE_TABS_ROW_TESTING_TAG)
       .assertDoesNotExist()
+  }
+
+  @Test
+  fun `formats language tab counts compactly for numbers over thousand`() {
+    val tabs = listOf(
+      OnlineLibraryViewModel.LanguageTab(null, "ALL", resultCount = 12345),
+      OnlineLibraryViewModel.LanguageTab("en", "ENGLISH", resultCount = 1234)
+    )
+
+    renderScreen(
+      createUiState(tabs = tabs),
+      localesOverride = LocaleList(Locale.US)
+    )
+
+    composeTestRule.onNodeWithText("12K").assertExists()
+    composeTestRule.onNodeWithText("1.2K").assertExists()
+    composeTestRule.onNodeWithText("12345").assertDoesNotExist()
+    composeTestRule.onNodeWithText("1234").assertDoesNotExist()
+  }
+
+  @Test
+  fun `formats language tab counts using device locale`() {
+    val tabs = listOf(
+      OnlineLibraryViewModel.LanguageTab("fr", "FRENCH", resultCount = 1234)
+    )
+    val expectedFrenchCount = CompactDecimalFormat
+      .getInstance(Locale.FRANCE, CompactDecimalFormat.CompactStyle.SHORT)
+      .format(1234L)
+
+    renderScreen(
+      createUiState(tabs = tabs),
+      localesOverride = LocaleList(Locale.FRANCE)
+    )
+
+    composeTestRule.onNodeWithText(expectedFrenchCount).assertExists()
+    composeTestRule.onNodeWithText("1.2K").assertDoesNotExist()
+  }
+
+  @Test
+  fun `falls back to default locale when configuration locales are empty`() {
+    val tabs = listOf(
+      OnlineLibraryViewModel.LanguageTab("en", "ENGLISH", resultCount = 1234)
+    )
+    val expectedDefaultCount = CompactDecimalFormat
+      .getInstance(Locale.getDefault(), CompactDecimalFormat.CompactStyle.SHORT)
+      .format(1234L)
+
+    renderScreen(
+      createUiState(tabs = tabs),
+      localesOverride = LocaleList.getEmptyLocaleList()
+    )
+
+    composeTestRule.onNodeWithText(expectedDefaultCount).assertExists()
   }
 }
