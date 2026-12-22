@@ -289,10 +289,8 @@
   <string name="all_files_permission_needed_message" fuzzy="true">Lati le wọle si gbogbo awọn faili zim kọja ẹrọ a nilo lati ni Gbogbo Gbigbanilaaye Awọn faili</string>
   <string name="allowed">Ti gba laaye</string>
   <string name="not_allowed">Ko si aaye</string>
-  <string name="denied_internet_permission_message">Jọwọ jẹ ki wifi gba akoonu lati ayelujara</string>
   <string name="system_unable_to_grant_permission_message">Eto ko le funni ni igbanilaaye!</string>
   <string name="allow">Gba laaye</string>
-  <string name="swipe_down_for_library">Ra Isalẹ fun Library</string>
   <string name="no_notes">Ko si Awọn akọsilẹ</string>
   <string name="notes_from_all_books">Wo Itan Lati Gbogbo Awọn Iwe</string>
   <string name="search_notes">Awọn akọsilẹ wiwa</string>

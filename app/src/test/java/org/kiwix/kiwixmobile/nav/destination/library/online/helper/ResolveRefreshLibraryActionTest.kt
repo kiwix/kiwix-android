@@ -21,7 +21,6 @@ package org.kiwix.kiwixmobile.nav.destination.library.online.helper
 import android.net.ConnectivityManager
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
@@ -31,7 +30,6 @@ import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefres
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.NoInternetWithEmptyContent
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.Proceed
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class ResolveRefreshLibraryActionTest {
   private val connectivityManager: ConnectivityManager = mockk()
 

@@ -342,7 +342,6 @@
   <string name="all_files_permission_needed_message">Pentru a accesa toate fișierele ZIM pe dispozitiv, trebuie să avem permisiunea pentru toate fișierele</string>
   <string name="allowed">Permis</string>
   <string name="not_allowed">Nepermis</string>
-  <string name="denied_internet_permission_message">Vă rugăm să activați wifi pentru a descărca conținut</string>
   <string name="system_unable_to_grant_permission_message">Sistemul nu poate acorda permisiunea!</string>
   <string name="allow">Permite</string>
   <string name="swipe_down_for_library">Glisați în jos pentru Bibliotecă</string>

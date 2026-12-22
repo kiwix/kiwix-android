@@ -324,11 +324,9 @@
   <string name="all_files_permission_needed_message">* It is a dialog message shown when the user switches to the library screen. \n* It is telling the user that in order to access/read zim files from the storage, the app needs to have All Files permission.</string>
   <string name="allowed">This currently appears under the “Allow to read and write ZIM files on SD card” preference title</string>
   <string name="not_allowed">This currently appears under the “Allow to read and write ZIM files on SD card” preference title</string>
-  <string name="denied_internet_permission_message">This is used in the toast, to inform the user please enable their wifi to download the content.</string>
   <string name="android_directory_seperator">{{Ignored}}</string>
   <string name="system_unable_to_grant_permission_message">This is used in a toast to inform the user that the system is unable to grant permission.</string>
   <string name="allow">{{identical|Allow}}</string>
-  <string name="swipe_down_for_library">* It is text information shown on the download screen.\n* It is telling the user that they can load content by swiping down on the screen.</string>
   <string name="no_notes">* This shows as a text message that can be found on the Notes screen. \n* When there are no notes found to show to the user.</string>
   <string name="notes_from_all_books">* This is used in the switch as a title text, which can be found in the Notes screen.\n* By enabling this user views the notes list which is saved in all books.</string>
   <string name="search_notes">This is used in the search view as a hint message that can be found in the notes screen.</string>

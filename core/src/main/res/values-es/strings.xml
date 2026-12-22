@@ -378,7 +378,6 @@
   <string name="all_files_permission_needed_message">Para acceder a todos los archivos ZIM en el dispositivo, necesitamos tener permiso para todos los archivos</string>
   <string name="allowed">Permitido</string>
   <string name="not_allowed">No permitido</string>
-  <string name="denied_internet_permission_message">Por favor habilite WiFi para descargar contenido</string>
   <string name="system_unable_to_grant_permission_message">Sistema incapaz de conceder permiso!</string>
   <string name="allow">Permitir</string>
   <string name="swipe_down_for_library">Deslizar hacia abajo para abrir la Biblioteca</string>

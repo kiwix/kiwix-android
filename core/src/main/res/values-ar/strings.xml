@@ -405,7 +405,6 @@
   <string name="all_files_permission_needed_message">من أجل الوصول إلى جميع ملفات ZIM عبر الجهاز، نحتاج إلى الحصول على إذن “جميع الملفات“</string>
   <string name="allowed">مسموح به</string>
   <string name="not_allowed">غير مسموح به</string>
-  <string name="denied_internet_permission_message">يرجى تمكين الواي فاي لتنزيل المحتوي</string>
   <string name="system_unable_to_grant_permission_message">النظام غير قادر على منح الإذن!</string>
   <string name="allow">السماح</string>
   <string name="swipe_down_for_library">اسحب لأسفل للوصول إلى المكتبة</string>

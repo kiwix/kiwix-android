@@ -289,7 +289,6 @@
   <string name="all_files_permission_needed_message" fuzzy="true">Pro přístup k souborům ZIM musíme mít povolenou funkci Povolení pro všechny soubory</string>
   <string name="allowed">Povoleno</string>
   <string name="not_allowed">Není povoleno</string>
-  <string name="denied_internet_permission_message">Pro stahování obsahu prosím povolte wifi</string>
   <string name="system_unable_to_grant_permission_message">Systém nemůže udělit oprávnění!</string>
   <string name="allow">Povolit</string>
   <string name="no_notes">Žádné poznámky</string>

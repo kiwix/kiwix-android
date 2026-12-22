@@ -387,7 +387,6 @@
   <string name="all_files_permission_needed_message">För att kunna komma åt alla ZIM-filer på enheten behöver vi behörighet till alla filer</string>
   <string name="allowed">Tillåten</string>
   <string name="not_allowed">Inte tillåtet</string>
-  <string name="denied_internet_permission_message">Aktivera wifi för att ladda ner innehåll</string>
   <string name="system_unable_to_grant_permission_message">Systemet kunde inte ge behörighet!</string>
   <string name="allow">Tillåt</string>
   <string name="swipe_down_for_library">Svep nedåt för bibliotek</string>

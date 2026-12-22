@@ -21,7 +21,6 @@ package org.kiwix.kiwixmobile.nav.destination.library.online.helper
 import android.net.ConnectivityManager
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
@@ -35,7 +34,6 @@ import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ObserveNetwor
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ObserveNetworkState.Result.ShowNoInternetSnackBar
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ObserveNetworkState.Result.WifiAvailable
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class ObserveNetworkStateTest {
   private val connectivityManager: ConnectivityManager = mockk()
 

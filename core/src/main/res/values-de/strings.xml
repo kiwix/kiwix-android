@@ -389,7 +389,6 @@
   <string name="all_files_permission_needed_message">Um geräteübergreifend auf alle ZIM-Dateien zugreifen zu können, benötigen wir die Berechtigung für alle Dateien</string>
   <string name="allowed">Erlaubt</string>
   <string name="not_allowed">Nicht erlaubt</string>
-  <string name="denied_internet_permission_message">Bitte WLAN aktivieren, um Inhalte herunterzuladen</string>
   <string name="system_unable_to_grant_permission_message">System kann keine Berechtigung erteilen!</string>
   <string name="allow">Erlauben</string>
   <string name="swipe_down_for_library">Nach unten wischen für Bibliothek</string>

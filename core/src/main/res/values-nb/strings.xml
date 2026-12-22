@@ -250,10 +250,8 @@
   <string name="move_file_error_message">Feil ved flytting av ZIM-filen: %s.</string>
   <string name="allowed">Tillatt</string>
   <string name="not_allowed">Ikke tillatt</string>
-  <string name="denied_internet_permission_message">Aktiver wifi for å laste ned innhold</string>
   <string name="system_unable_to_grant_permission_message">Systemet kan ikke gi tillatelse!</string>
   <string name="allow">Tillat</string>
-  <string name="swipe_down_for_library">Sveip ned for Bibliotek</string>
   <string name="no_notes">Ingen merknader</string>
   <string name="notes_from_all_books">Vis merknader fra alle bøker</string>
   <string name="search_notes">Søk i notater</string>

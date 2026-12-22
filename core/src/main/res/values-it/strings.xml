@@ -370,7 +370,6 @@
   <string name="all_files_permission_needed_message">Per poter accedere ai file ZIM sul dispositivo, è necessario fornire all’applicazione l’accesso a tutti i file</string>
   <string name="allowed">Consentita</string>
   <string name="not_allowed">Non consentita</string>
-  <string name="denied_internet_permission_message">Abilita il Wi-Fi per scaricare i contenuti</string>
   <string name="system_unable_to_grant_permission_message">Il sistema non è in grado di concedere l’autorizzazione!</string>
   <string name="allow">Consenti</string>
   <string name="swipe_down_for_library">Scorri verso il basso per la libreria</string>
