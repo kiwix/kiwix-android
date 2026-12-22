@@ -366,9 +366,6 @@
   <string name="system_unable_to_grant_permission_message">Systema incapace de conceder permission!</string>
   <string name="allow">Autorisar</string>
   <string name="swipe_down_for_library">Glissa a basso pro le bibliotheca</string>
-  <string name="reaching_remote_library">Accede al bibliotheca distante…</string>
-  <string name="parsing_remote_library">Analysa le bibliotheca distante…</string>
-  <string name="starting_downloading_remote_library">Le bibliotheca in linea se carga</string>
   <string name="no_notes">Necun nota</string>
   <string name="notes_from_all_books">Vider notas de tote le libros</string>
   <string name="search_notes">Cercar notas</string>

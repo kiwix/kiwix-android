@@ -384,9 +384,6 @@
   <string name="system_unable_to_grant_permission_message">Systému sa nedarí udeliť povolenie!</string>
   <string name="allow">Povoliť</string>
   <string name="swipe_down_for_library">Potiahnutím nadol zobrazíte knižnicu</string>
-  <string name="reaching_remote_library">Pripája sa k vzdialenej knižnici</string>
-  <string name="parsing_remote_library">Spracúva sa vzdialená knižnica</string>
-  <string name="starting_downloading_remote_library">Načítava sa online knižnica</string>
   <string name="no_notes">Žiadne poznámky</string>
   <string name="notes_from_all_books">Zobraziť poznámky zo všetkých kníh</string>
   <string name="search_notes">Hľadať v poznámkach</string>

@@ -341,9 +341,6 @@
   <string name="system_unable_to_grant_permission_message">System nie może udzielić pozwolenia!</string>
   <string name="allow">Zezwól</string>
   <string name="swipe_down_for_library">Przesuń w dół, aby pobrać bibliotekę</string>
-  <string name="reaching_remote_library">Łączenie ze zdalną biblioteką</string>
-  <string name="parsing_remote_library">Analiza zdalnej biblioteki</string>
-  <string name="starting_downloading_remote_library" fuzzy="true">Rozpoczynanie pobierania biblioteki</string>
   <string name="no_notes">Brak notatek</string>
   <string name="search_notes">Szukaj notatek</string>
   <string name="choose_your_action">Wybierz co chcesz zrobić</string>

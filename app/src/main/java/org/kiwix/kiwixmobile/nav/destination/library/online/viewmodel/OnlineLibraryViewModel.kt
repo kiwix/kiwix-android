@@ -119,6 +119,9 @@ import kotlin.collections.map
 import kotlin.collections.toSet
 import kotlin.time.Duration.Companion.milliseconds
 
+private const val IDLE_SCANNING_PROGRESS = 10
+private const val LOADING_SCANNING_PROGRESS = 30
+
 /**
  * ViewModel for the OnlineLibraryRoute composable.
  * Holds dependencies and business logic, emitting UI events for the composable to handle.
@@ -171,7 +174,10 @@ class OnlineLibraryViewModel @Inject constructor(
 
     object WifiOnlyException : OnlineLibraryState()
     object NoInternetConnection : OnlineLibraryState()
-    data class Parsing(val isLoadMore: Boolean) : OnlineLibraryState()
+    data class Parsing(
+      val isLoadMore: Boolean,
+      val progress: Int
+    ) : OnlineLibraryState()
   }
 
   data class LanguageTab(
@@ -193,7 +199,7 @@ class OnlineLibraryViewModel @Inject constructor(
     val isLoadingMore: Boolean = false,
     val searchQuery: String = "",
     val isSearchActive: Boolean = false,
-    val scanningProgressBarMessage: String = "",
+    val scanningProgress: Int = ZERO,
     val showScanningProgressBar: Boolean = false,
     val noContentMessage: String = "",
     val showNoContent: Boolean = false,
@@ -413,6 +419,7 @@ class OnlineLibraryViewModel @Inject constructor(
         _uiState.update {
           it.copy(
             showScanningProgressBar = false,
+            scanningProgress = ZERO,
             isRefreshing = false,
             isLoadingMore = result.isLoadingMore,
             showNoContent = result.books.isEmpty(),
@@ -437,7 +444,7 @@ class OnlineLibraryViewModel @Inject constructor(
             showNoContent = false,
             noContentMessage = "",
             showScanningProgressBar = true,
-            scanningProgressBarMessage = getString(R.string.reaching_remote_library)
+            scanningProgress = IDLE_SCANNING_PROGRESS
           )
         }
         networkBooks.value = emptyList()
@@ -480,7 +487,8 @@ class OnlineLibraryViewModel @Inject constructor(
           it.copy(
             noContentMessage = getString(R.string.swipe_down_for_library),
             showNoContent = true,
-            showScanningProgressBar = false
+            showScanningProgressBar = false,
+            scanningProgress = ZERO
           )
         }
       }
@@ -492,13 +500,18 @@ class OnlineLibraryViewModel @Inject constructor(
               noContentMessage = offlineMessage(R.string.action_load_online_library),
               showNoContent = true,
               isRefreshing = false,
-              showScanningProgressBar = false
+              showScanningProgressBar = false,
+              scanningProgress = ZERO
             )
           }
         } else {
           emitNoInternetSnackbar()
           _uiState.update {
-            it.copy(isRefreshing = false, showScanningProgressBar = false)
+            it.copy(
+              isRefreshing = false,
+              showScanningProgressBar = false,
+              scanningProgress = ZERO
+            )
           }
         }
       }
@@ -509,7 +522,7 @@ class OnlineLibraryViewModel @Inject constructor(
           _uiState.update {
             it.copy(
               showScanningProgressBar = true,
-              scanningProgressBarMessage = getString(R.string.reaching_remote_library),
+              scanningProgress = IDLE_SCANNING_PROGRESS,
               noContentMessage = "",
               showNoContent = false,
               isRefreshing = false
@@ -531,7 +544,7 @@ class OnlineLibraryViewModel @Inject constructor(
     when (state) {
       is Idle -> updateDownloadProgressIfNeeded(
         state.isLoadMore,
-        R.string.reaching_remote_library
+        IDLE_SCANNING_PROGRESS
       )
 
       WifiOnlyException -> {
@@ -539,6 +552,7 @@ class OnlineLibraryViewModel @Inject constructor(
         _uiState.update {
           it.copy(
             showScanningProgressBar = false,
+            scanningProgress = ZERO,
             isLoadingMore = false
           )
         }
@@ -550,6 +564,7 @@ class OnlineLibraryViewModel @Inject constructor(
         _uiState.update {
           it.copy(
             showScanningProgressBar = false,
+            scanningProgress = ZERO,
             isLoadingMore = false
           )
         }
@@ -558,13 +573,13 @@ class OnlineLibraryViewModel @Inject constructor(
       is Loading -> {
         updateDownloadProgressIfNeeded(
           state.isLoadMore,
-          R.string.starting_downloading_remote_library
+          LOADING_SCANNING_PROGRESS
         )
       }
 
       is Parsing -> updateDownloadProgressIfNeeded(
         state.isLoadMore,
-        R.string.parsing_remote_library
+        state.progress
       )
 
       is Success -> handleSuccessState(state)
@@ -633,12 +648,15 @@ class OnlineLibraryViewModel @Inject constructor(
     )
   }
 
-  private fun updateDownloadProgressIfNeeded(isLoadMore: Boolean, messageResId: Int) {
+  private fun updateDownloadProgressIfNeeded(
+    isLoadMore: Boolean,
+    progress: Int
+  ) {
     _uiState.update {
       it.copy(
         showScanningProgressBar = !isLoadMore,
         isLoadingMore = isLoadMore,
-        scanningProgressBarMessage = getString(messageResId),
+        scanningProgress = if (isLoadMore) ZERO else progress,
         noContentMessage = "",
         showNoContent = if (!isLoadMore) false else it.showNoContent
       )
@@ -651,7 +669,8 @@ class OnlineLibraryViewModel @Inject constructor(
       it.copy(
         isRefreshing = false,
         isLoadingMore = false,
-        showScanningProgressBar = false
+        showScanningProgressBar = false,
+        scanningProgress = ZERO
       )
     }
   }
@@ -848,7 +867,7 @@ class OnlineLibraryViewModel @Inject constructor(
                 noContentMessage = "",
                 showNoContent = false,
                 showScanningProgressBar = true,
-                scanningProgressBarMessage = getString(R.string.reaching_remote_library)
+                scanningProgress = IDLE_SCANNING_PROGRESS
               )
             }
           }
@@ -862,7 +881,7 @@ class OnlineLibraryViewModel @Inject constructor(
               showNoContent = true,
               isRefreshing = false,
               showScanningProgressBar = false,
-              scanningProgressBarMessage = getString(R.string.reaching_remote_library)
+              scanningProgress = ZERO
             )
           }
         }

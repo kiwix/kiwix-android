@@ -22,7 +22,12 @@ import android.os.Build
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -41,6 +46,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -77,7 +83,7 @@ class OnlineLibraryScreenTest {
     isLoadingMore: Boolean = false,
     searchQuery: String = "",
     isSearchActive: Boolean = false,
-    scanningProgressBarMessage: String = "",
+    scanningProgress: Int = ZERO,
     showScanningProgressBar: Boolean = false,
     noContentMessage: String = "",
     showNoContent: Boolean = false,
@@ -89,7 +95,7 @@ class OnlineLibraryScreenTest {
     isLoadingMore = isLoadingMore,
     searchQuery = searchQuery,
     isSearchActive = isSearchActive,
-    scanningProgressBarMessage = scanningProgressBarMessage,
+    scanningProgress = scanningProgress,
     showScanningProgressBar = showScanningProgressBar,
     noContentMessage = noContentMessage,
     showNoContent = showNoContent,
@@ -133,12 +139,58 @@ class OnlineLibraryScreenTest {
   @Test
   fun `shows loading when scanning`() {
     renderScreen(
-      createUiState(showScanningProgressBar = true, scanningProgressBarMessage = "Loading...")
+      createUiState(
+        showScanningProgressBar = true,
+        scanningProgress = 60
+      )
     )
 
     composeTestRule
-      .onNodeWithTag(SHOW_FETCHING_LIBRARY_LAYOUT_TESTING_TAG)
-      .assertExists()
+      .onNodeWithTag(CONTENT_LOADING_PROGRESS_BAR_TESTING_TAG)
+      .assertIsDisplayed()
+      .assert(
+        SemanticsMatcher.expectValue(
+          SemanticsProperties.ProgressBarRangeInfo,
+          ProgressBarRangeInfo(0.6f, 0f..1f)
+        )
+      )
+  }
+
+  @Test
+  fun `hides scanning progress bar when not scanning`() {
+    renderScreen(
+      createUiState(showScanningProgressBar = false)
+    )
+
+    composeTestRule
+      .onNodeWithTag(CONTENT_LOADING_PROGRESS_BAR_TESTING_TAG)
+      .assertDoesNotExist()
+  }
+
+  @Test
+  fun `shows scanning progress bar above language tabs`() {
+    renderScreen(
+      createUiState(
+        showScanningProgressBar = true,
+        scanningProgress = 40,
+        tabs = listOf(OnlineLibraryViewModel.LanguageTab("en", "ENGLISH"))
+      )
+    )
+
+    val progressBounds = composeTestRule
+      .onNodeWithTag(CONTENT_LOADING_PROGRESS_BAR_TESTING_TAG)
+      .assertIsDisplayed()
+      .fetchSemanticsNode()
+      .boundsInRoot
+
+    val tabsBounds = composeTestRule
+      .onNodeWithTag(LANGUAGE_TABS_ROW_TESTING_TAG)
+      .assertIsDisplayed()
+      .fetchSemanticsNode()
+      .boundsInRoot
+
+    assertTrue(progressBounds.top <= tabsBounds.top)
+    assertTrue(progressBounds.bottom < tabsBounds.bottom)
   }
 
   @Test

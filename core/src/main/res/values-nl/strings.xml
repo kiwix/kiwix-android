@@ -389,9 +389,6 @@
   <string name="system_unable_to_grant_permission_message">Systeem kan geen toestemming verlenen!</string>
   <string name="allow">Toestaan</string>
   <string name="swipe_down_for_library">Veeg omlaag voor bibliotheek</string>
-  <string name="reaching_remote_library">Met bibliotheek op afstand verbinden</string>
-  <string name="parsing_remote_library">Bibliotheek op afstand verwerken</string>
-  <string name="starting_downloading_remote_library">De online bibliotheek wordt geladen</string>
   <string name="no_notes">Geen aantekeningen</string>
   <string name="notes_from_all_books">Aantekeningen bij alle boeken bekijken</string>
   <string name="search_notes">Aantekeningen zoeken</string>

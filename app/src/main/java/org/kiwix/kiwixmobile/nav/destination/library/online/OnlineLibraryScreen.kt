@@ -24,7 +24,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +36,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
@@ -48,8 +46,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.BottomAppBarScrollBehavior
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -100,23 +96,15 @@ import org.kiwix.kiwixmobile.core.ui.components.KiwixFloatingActionButton
 import org.kiwix.kiwixmobile.core.ui.components.KiwixSearchView
 import org.kiwix.kiwixmobile.core.ui.components.KiwixSnackbarHost
 import org.kiwix.kiwixmobile.core.ui.components.ONE
+import org.kiwix.kiwixmobile.core.ui.components.ProgressBarStyle
 import org.kiwix.kiwixmobile.core.ui.components.SwipeRefreshLayout
 import org.kiwix.kiwixmobile.core.ui.models.ActionMenuItem
-import org.kiwix.kiwixmobile.core.ui.theme.MineShaftGray700
-import org.kiwix.kiwixmobile.core.ui.theme.White
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.DOWNLOADING_LIBRARY_MESSAGE_TEXT_SIZE
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.DOWNLOADING_LIBRARY_PROGRESSBAR_SIZE
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.DOWNLOADING_LIBRARY_PROGRESS_CARD_VIEW_CONTENT_MARGIN
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.DOWNLOADING_LIBRARY_PROGRESS_CARD_VIEW_DEFAULT_MARGIN
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.DOWNLOADING_LIBRARY_PROGRESS_CARD_VIEW_WIDTH
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.EIGHT_DP
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.FORTY_EIGHT_DP
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.NO_ITEMS_AVAILABLE_IMAGE_HEIGHT
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.NO_ITEMS_AVAILABLE_IMAGE_WIDTH
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.ONE_DP
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.SIXTEEN_DP
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.SIX_DP
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.THREE_DP
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.TWENTY_FOUR_DP
 import org.kiwix.kiwixmobile.core.utils.FIVE
 import org.kiwix.kiwixmobile.core.utils.ZERO
@@ -130,7 +118,6 @@ const val ONLINE_LIBRARY_SEARCH_VIEW_TESTING_TAG = "onlineLibrarySearchViewTesti
 const val ONLINE_LIBRARY_SEARCH_VIEW_CLOSE_BUTTON_TESTING_TAG =
   "onlineLibrarySearchViewCloseButtonTestingTag"
 const val NO_CONTENT_VIEW_TEXT_TESTING_TAG = "noContentViewTextTestingTag"
-const val SHOW_FETCHING_LIBRARY_LAYOUT_TESTING_TAG = "showFetchingLibraryLayoutTestingTag"
 const val ONLINE_DIVIDER_ITEM_TEXT_TESTING_TAG = "onlineDividerItemTextTag"
 const val LANGUAGE_TABS_ROW_TESTING_TAG = "languageTabsRowTestingTag"
 const val LANGUAGE_TAB_TESTING_TAG_PREFIX = "languageTabTestingTag_"
@@ -263,7 +250,7 @@ private fun OnlineLibraryMainContent(
   navHostController: NavHostController,
   listState: LazyListState
 ) {
-  Column(
+  Box(
     modifier = Modifier
       .fillMaxSize()
       .padding(
@@ -273,22 +260,31 @@ private fun OnlineLibraryMainContent(
       )
   ) {
     OnBackPressed(onUserBackPressed, navHostController)
+    Column(modifier = Modifier.fillMaxSize()) {
+      if (uiState.tabs.isNotEmpty()) {
+        LanguageTabsRow(
+          tabs = uiState.tabs,
+          selectedTabIndex = uiState.selectedTabIndex,
+          onTabSelected = onlineLibraryViewModel::selectTab
+        )
+      }
 
-    if (uiState.tabs.isNotEmpty()) {
-      LanguageTabsRow(
-        tabs = uiState.tabs,
-        selectedTabIndex = uiState.selectedTabIndex,
-        onTabSelected = onlineLibraryViewModel::selectTab
-      )
+      SwipeRefreshLayout(
+        isRefreshing = uiState.isRefreshing && !uiState.showScanningProgressBar,
+        isEnabled = !uiState.showScanningProgressBar,
+        onRefresh = { onlineLibraryViewModel.refreshScreen(true) },
+        modifier = Modifier
+          .fillMaxWidth()
+          .weight(1f)
+      ) {
+        OnlineLibraryScreenContent(uiState, listState, onlineLibraryViewModel)
+      }
     }
-
-    SwipeRefreshLayout(
-      isRefreshing = uiState.isRefreshing && !uiState.showScanningProgressBar,
-      isEnabled = !uiState.showScanningProgressBar,
-      onRefresh = { onlineLibraryViewModel.refreshScreen(true) },
-      modifier = Modifier.fillMaxSize()
-    ) {
-      OnlineLibraryScreenContent(uiState, listState, onlineLibraryViewModel)
+    if (uiState.showScanningProgressBar) {
+      OnlineLibraryProgressBar(
+        progress = uiState.scanningProgress,
+        modifier = Modifier.align(Alignment.TopCenter)
+      )
     }
   }
 }
@@ -362,9 +358,6 @@ private fun OnlineLibraryScreenContent(
       NoContentView(uiState.noContentMessage)
     } else {
       OnlineLibraryList(uiState, lazyListState, onlineLibraryViewModel)
-    }
-    if (uiState.showScanningProgressBar) {
-      ShowFetchingLibraryLayout(uiState.scanningProgressBarMessage)
     }
   }
 }
@@ -516,40 +509,13 @@ private fun NoContentView(noContentMessage: String) {
 }
 
 @Composable
-private fun ShowFetchingLibraryLayout(message: String) {
-  val cardContainerColor = if (isSystemInDarkTheme()) {
-    MineShaftGray700
-  } else {
-    White
-  }
-  Card(
-    modifier = Modifier
-      .width(DOWNLOADING_LIBRARY_PROGRESS_CARD_VIEW_WIDTH)
-      .padding(DOWNLOADING_LIBRARY_PROGRESS_CARD_VIEW_DEFAULT_MARGIN)
-      .semantics {
-        testTag = SHOW_FETCHING_LIBRARY_LAYOUT_TESTING_TAG
-      },
-    shape = MaterialTheme.shapes.small,
-    elevation = CardDefaults.cardElevation(defaultElevation = SIX_DP),
-    colors = CardDefaults.cardColors(containerColor = cardContainerColor)
-  ) {
-    Column(
-      horizontalAlignment = Alignment.CenterHorizontally,
-      modifier = Modifier
-        .padding(DOWNLOADING_LIBRARY_PROGRESS_CARD_VIEW_CONTENT_MARGIN)
-        .fillMaxWidth()
-    ) {
-      ContentLoadingProgressBar(
-        modifier = Modifier.size(DOWNLOADING_LIBRARY_PROGRESSBAR_SIZE),
-        circularProgressBarStockWidth = THREE_DP,
-        progressBarTrackColor = cardContainerColor
-      )
-      Text(
-        text = message,
-        fontSize = DOWNLOADING_LIBRARY_MESSAGE_TEXT_SIZE,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.padding(top = EIGHT_DP)
-      )
-    }
-  }
+private fun OnlineLibraryProgressBar(
+  progress: Int,
+  modifier: Modifier = Modifier
+) {
+  ContentLoadingProgressBar(
+    progressBarStyle = ProgressBarStyle.HORIZONTAL,
+    progress = progress,
+    modifier = modifier
+  )
 }
