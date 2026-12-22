@@ -132,18 +132,24 @@ class OnlineLibraryTabsUseCase @Inject constructor(
       ZERO
     )
 
-    val requestToTrigger = if (newRequest.query != currentRequest.query ||
-      newRequest.category != currentRequest.category ||
-      newRequest.lang != currentRequest.lang
-    ) {
+    val sameFilters = newRequest.query == currentRequest.query && newRequest.category == currentRequest.category
+    val existingTabs = currentTabs.associateBy { it.languageCode }
+    val tabs = if (sameFilters) {
+      newTabs.map { it.copy(resultCount = existingTabs[it.languageCode]?.resultCount) }
+    } else {
+      newTabs
+    }
+    val requestToTrigger = if (!sameFilters || newRequest.lang != currentRequest.lang) {
       tabDataMap.clear()
+      newRequest
+    } else if (newTabs.any { it.languageCode.orEmpty() != activeLanguage && it.languageCode !in existingTabs }) {
       newRequest
     } else {
       null
     }
 
     return FiltersChangedResult(
-      tabs = newTabs,
+      tabs = tabs,
       selectedTabIndex = newIndex,
       newRequest = requestToTrigger
     )

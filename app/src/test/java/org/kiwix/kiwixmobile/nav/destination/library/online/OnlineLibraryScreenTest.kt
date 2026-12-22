@@ -34,6 +34,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -511,12 +512,14 @@ class OnlineLibraryScreenTest {
   fun `shows language tabs when multiple tabs exist and clicking tab selects it`() {
     val viewModel = createMockViewModel()
     val tabs = listOf(
-      OnlineLibraryViewModel.LanguageTab("en", "ENGLISH"),
-      OnlineLibraryViewModel.LanguageTab("es", "SPANISH")
+      OnlineLibraryViewModel.LanguageTab("en", "ENGLISH", resultCount = 128),
+      OnlineLibraryViewModel.LanguageTab("es", "SPANISH", resultCount = 0)
     )
 
     renderScreen(createUiState(tabs = tabs), viewModel = viewModel)
 
+    composeTestRule.onNodeWithText("128").assertExists()
+    composeTestRule.onNodeWithText("0").assertExists()
     composeTestRule
       .onNodeWithTag(LANGUAGE_TABS_ROW_TESTING_TAG)
       .assertExists()
@@ -538,6 +541,8 @@ class OnlineLibraryScreenTest {
     val tabs = listOf(OnlineLibraryViewModel.LanguageTab(null, "ALL"))
 
     renderScreen(createUiState(tabs = tabs))
+
+    composeTestRule.onNodeWithText("0").assertDoesNotExist()
 
     composeTestRule
       .onNodeWithTag(LANGUAGE_TABS_ROW_TESTING_TAG)
