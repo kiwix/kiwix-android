@@ -79,7 +79,6 @@ class OnlineLibraryTabsUseCase @Inject constructor(
   }
 
   suspend fun createTabs(languageString: String): List<LanguageTab> {
-    val appLocale = LocaleHelper.getAppLocale(context, kiwixDataStore)
     if (languageString.equals("all", ignoreCase = true)) {
       return listOf(
         LanguageTab(
@@ -89,7 +88,9 @@ class OnlineLibraryTabsUseCase @Inject constructor(
       )
     }
     val languageCodes = languageString.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-    val resolvedLanguageCodes = languageCodes.ifEmpty { getAppChosenLanguageCodes() }
+    val appLocales = LocaleHelper.getAppLocales(context, kiwixDataStore)
+    val resolvedLanguageCodes =
+      languageCodes.ifEmpty { LocaleHelper.languageCodesFromLocales(appLocales) }
     return if (resolvedLanguageCodes.isEmpty()) {
       listOf(
         LanguageTab(
@@ -98,6 +99,7 @@ class OnlineLibraryTabsUseCase @Inject constructor(
         )
       )
     } else {
+      val appLocale = appLocales.first()
       resolvedLanguageCodes.map { code ->
         LanguageTab(
           languageCode = code,

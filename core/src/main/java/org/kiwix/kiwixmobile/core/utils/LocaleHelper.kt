@@ -18,12 +18,14 @@
 
 package org.kiwix.kiwixmobile.core.utils
 
+import android.annotation.SuppressLint
 import android.app.LocaleManager
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
 import android.os.LocaleList
+import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import kotlinx.coroutines.flow.first
@@ -57,7 +59,11 @@ object LocaleHelper {
 
   @JvmStatic
   suspend fun getAppLanguageCodes(context: Context, kiwixDataStore: KiwixDataStore): List<String> =
-    getAppLocales(context, kiwixDataStore)
+    languageCodesFromLocales(getAppLocales(context, kiwixDataStore))
+
+  @JvmStatic
+  fun languageCodesFromLocales(locales: List<Locale>): List<String> =
+    locales
       .mapNotNull { locale ->
         runCatching {
           locale.isO3Language.ifEmpty { locale.language }
@@ -80,8 +86,16 @@ object LocaleHelper {
   fun getSystemLocale(context: Context): Locale =
     getSystemLocales(context).first()
 
-  fun getSystemLocales(context: Context): List<Locale> {
-    val systemServiceLocales = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+  fun getSystemLocales(context: Context): List<Locale> =
+    getSystemLocales(
+      context,
+      isAndroid13OrAbove = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    )
+
+  @VisibleForTesting
+  @SuppressLint("NewApi")
+  internal fun getSystemLocales(context: Context, isAndroid13OrAbove: Boolean): List<Locale> {
+    val systemServiceLocales = if (isAndroid13OrAbove) {
       runCatching {
         context.getSystemService(LocaleManager::class.java)?.systemLocales?.toLocaleList()
       }.getOrNull().orEmpty()
