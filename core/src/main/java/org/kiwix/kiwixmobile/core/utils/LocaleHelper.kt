@@ -18,11 +18,14 @@
 
 package org.kiwix.kiwixmobile.core.utils
 
+import android.annotation.SuppressLint
 import android.app.LocaleManager
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
+import android.os.LocaleList
+import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import kotlinx.coroutines.flow.first
@@ -32,8 +35,14 @@ import java.util.Locale
 object LocaleHelper {
   @JvmStatic
   suspend fun getAppLocale(context: Context, kiwixDataStore: KiwixDataStore): Locale =
-    if (!AppCompatDelegate.getApplicationLocales().isEmpty) {
-      AppCompatDelegate.getApplicationLocales()[0] ?: getSystemLocale(context)
+    getAppLocales(context, kiwixDataStore).first()
+
+  @JvmStatic
+  suspend fun getAppLocales(context: Context, kiwixDataStore: KiwixDataStore): List<Locale> {
+    val appLocales = AppCompatDelegate.getApplicationLocales()
+    return if (!appLocales.isEmpty) {
+      (0 until appLocales.size()).mapNotNull { appLocales[it] }
+        .ifEmpty { getSystemLocales(context) }
     } else {
       val pref = try {
         kiwixDataStore.prefLanguage.first()
@@ -41,11 +50,27 @@ object LocaleHelper {
         ""
       }
       if (pref.isNotEmpty() && pref != Locale.ROOT.toString()) {
-        Locale.forLanguageTag(pref)
+        listOf(Locale.forLanguageTag(pref))
       } else {
-        getSystemLocale(context)
+        getSystemLocales(context)
       }
     }
+  }
+
+  @JvmStatic
+  suspend fun getAppLanguageCodes(context: Context, kiwixDataStore: KiwixDataStore): List<String> =
+    languageCodesFromLocales(getAppLocales(context, kiwixDataStore))
+
+  @JvmStatic
+  fun languageCodesFromLocales(locales: List<Locale>): List<String> =
+    locales
+      .mapNotNull { locale ->
+        runCatching {
+          locale.isO3Language.ifEmpty { locale.language }
+        }.getOrElse { locale.language }
+          .takeIf { it.isNotBlank() }
+      }
+      .distinct()
 
   @JvmStatic
   suspend fun syncPrefLanguageWithAppLocales(
@@ -58,18 +83,34 @@ object LocaleHelper {
     }
   }
 
-  fun getSystemLocale(context: Context): Locale {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+  fun getSystemLocale(context: Context): Locale =
+    getSystemLocales(context).first()
+
+  fun getSystemLocales(context: Context): List<Locale> =
+    getSystemLocales(
+      context,
+      isAndroid13OrAbove = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    )
+
+  @VisibleForTesting
+  @SuppressLint("NewApi")
+  internal fun getSystemLocales(context: Context, isAndroid13OrAbove: Boolean): List<Locale> {
+    val systemServiceLocales = if (isAndroid13OrAbove) {
       runCatching {
-        context.getSystemService(LocaleManager::class.java)?.systemLocales?.takeIf { it.size() > 0 }
-          ?.get(0)
-      }.getOrNull()?.let { return@getSystemLocale it }
+        context.getSystemService(LocaleManager::class.java)?.systemLocales?.toLocaleList()
+      }.getOrNull().orEmpty()
+    } else {
+      emptyList()
     }
-    return firstLocaleOrNull(runCatching { Resources.getSystem()?.configuration }.getOrNull())
-      ?: firstLocaleOrNull(runCatching { context.resources?.configuration }.getOrNull())
-      ?: Locale.getDefault()
+    return systemServiceLocales
+      .ifEmpty { localesOrEmpty(runCatching { Resources.getSystem()?.configuration }.getOrNull()) }
+      .ifEmpty { localesOrEmpty(runCatching { context.resources?.configuration }.getOrNull()) }
+      .ifEmpty { listOf(Locale.getDefault()) }
   }
 
-  private fun firstLocaleOrNull(configuration: Configuration?): Locale? =
-    configuration?.locales?.takeIf { it.size() > 0 }?.get(0)
+  private fun localesOrEmpty(configuration: Configuration?): List<Locale> =
+    configuration?.locales?.toLocaleList().orEmpty()
+
+  private fun LocaleList.toLocaleList(): List<Locale> =
+    (0 until size()).mapNotNull { get(it) }
 }

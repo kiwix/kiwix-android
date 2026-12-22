@@ -55,6 +55,7 @@ import org.kiwix.kiwixmobile.language.viewmodel.Action.UpdateLanguages
 import org.kiwix.kiwixmobile.language.viewmodel.State.Content
 import org.kiwix.kiwixmobile.language.viewmodel.State.Loading
 import org.kiwix.kiwixmobile.language.viewmodel.State.Saving
+import java.util.Locale
 import javax.inject.Inject
 
 @HiltViewModel
@@ -107,11 +108,16 @@ open class LanguageViewModel @Inject constructor(
       )
     ) {
       is ObserveLanguages.Result.Success -> {
-        val sortedLanguages = sortLanguages(result.languages)
+        val defaultLocales = LocaleHelper.getAppLocales(context, kiwixDataStore)
+        val sortedLanguages = sortLanguages(result.languages, defaultLocales)
         val savedLangPref = kiwixDataStore.selectedOnlineContentLanguage.first()
         val initialOrder =
           if (savedLangPref.isEmpty() || savedLangPref.equals("all", ignoreCase = true)) {
-            sortedLanguages.filter { it.active && it.languageCode.isNotEmpty() }.map { it.languageCode }
+            defaultLocales
+              .mapNotNull { locale ->
+                sortedLanguages.firstOrNull { it.active && matchesLocale(it, locale) }?.languageCode
+              }
+              .distinct()
           } else {
             savedLangPref
               .split(",")
@@ -126,15 +132,10 @@ open class LanguageViewModel @Inject constructor(
     }
   }
 
-  private suspend fun sortLanguages(languages: List<Language>): List<Language> {
-    val systemLanguageLocale = LocaleHelper.getAppLocale(context, kiwixDataStore)
-    val systemLanguageISO3 = try {
-      systemLanguageLocale.isO3Language
-    } catch (_: Exception) {
-      ""
-    }
-    val systemLanguageISO2 = systemLanguageLocale.language
-
+  private suspend fun sortLanguages(
+    languages: List<Language>,
+    defaultLocales: List<Locale>
+  ): List<Language> {
     val savedLangPref = kiwixDataStore.selectedOnlineContentLanguage.first()
     val isExplicitAll = savedLangPref.equals("all", ignoreCase = true)
     val savedLanguagesSet = if (savedLangPref.isNotEmpty() && !isExplicitAll) {
@@ -150,8 +151,7 @@ open class LanguageViewModel @Inject constructor(
           lang,
           savedLanguagesSet,
           isDefault,
-          systemLanguageISO3,
-          systemLanguageISO2
+          defaultLocales
         )
       )
     }.sortedBy { it.languageLocalized }
@@ -164,20 +164,20 @@ open class LanguageViewModel @Inject constructor(
     lang: Language,
     savedLanguagesSet: Set<String>,
     isDefault: Boolean,
-    systemLanguageISO3: String,
-    systemLanguageISO2: String
+    defaultLocales: List<Locale>
   ): Boolean = when {
     savedLanguagesSet.isNotEmpty() -> lang.languageCode in savedLanguagesSet
-    isDefault -> matchesSystemLanguage(lang, systemLanguageISO3, systemLanguageISO2)
+    isDefault -> defaultLocales.any { matchesLocale(lang, it) }
     else -> false
   }
 
-  private fun matchesSystemLanguage(
+  private fun matchesLocale(
     lang: Language,
-    iso3: String,
-    iso2: String
+    locale: Locale
   ): Boolean {
     if (lang.languageCode.isBlank()) return false
+    val iso3 = runCatching { locale.isO3Language }.getOrDefault("")
+    val iso2 = locale.language
     val matchesIso3 = iso3.isNotBlank() &&
       (
         lang.languageCode.equals(iso3, ignoreCase = true) ||

@@ -18,6 +18,7 @@
 
 package org.kiwix.kiwixmobile.core.utils
 
+import android.app.LocaleManager
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
@@ -33,6 +34,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
@@ -136,4 +138,80 @@ class LocaleHelperTest {
     val locale = LocaleHelper.getSystemLocale(context)
     assertNotNull(locale)
   }
+
+  @Test
+  fun `getSystemLocales returns all configured device locales in order`() {
+    val mockedConfiguration = mockk<Configuration>()
+    val locales = mockLocaleList(Locale.ENGLISH, Locale.FRENCH, Locale.GERMAN)
+    every { resources.configuration } returns mockedConfiguration
+    every { mockedConfiguration.locales } returns locales
+
+    val result = LocaleHelper.getSystemLocales(context)
+
+    assertEquals(listOf(Locale.ENGLISH, Locale.FRENCH, Locale.GERMAN), result)
+  }
+
+  @Test
+  fun `getSystemLocales on API 33+ returns LocaleManager systemLocales`() {
+    val localeManager = mockk<LocaleManager>()
+    val locales = mockLocaleList(Locale.GERMAN, Locale.ENGLISH, Locale.FRENCH)
+    every { context.getSystemService(LocaleManager::class.java) } returns localeManager
+    every { localeManager.systemLocales } returns locales
+
+    val result = LocaleHelper.getSystemLocales(context, isAndroid13OrAbove = true)
+
+    assertEquals(listOf(Locale.GERMAN, Locale.ENGLISH, Locale.FRENCH), result)
+  }
+
+  @Test
+  fun `getSystemLocales on API 33+ falls back when LocaleManager is unavailable`() {
+    every { context.getSystemService(LocaleManager::class.java) } returns null
+
+    val result = LocaleHelper.getSystemLocales(context, isAndroid13OrAbove = true)
+
+    assertTrue(result.isNotEmpty())
+  }
+
+  @Test
+  fun `getSystemLocales on API 33+ falls back when LocaleManager throws`() {
+    every { context.getSystemService(LocaleManager::class.java) } throws RuntimeException("boom")
+
+    val result = LocaleHelper.getSystemLocales(context, isAndroid13OrAbove = true)
+
+    assertTrue(result.isNotEmpty())
+  }
+
+  @Test
+  fun `getAppLocales returns all system locales when no per-app language is set`() = runTest {
+    val mockedConfiguration = mockk<Configuration>()
+    val locales = mockLocaleList(Locale.ENGLISH, Locale.FRENCH, Locale.GERMAN)
+    every { resources.configuration } returns mockedConfiguration
+    every { mockedConfiguration.locales } returns locales
+    every { kiwixDataStore.prefLanguage } returns flowOf("")
+
+    val result = LocaleHelper.getAppLocales(context, kiwixDataStore)
+
+    assertEquals(listOf(Locale.ENGLISH, Locale.FRENCH, Locale.GERMAN), result)
+  }
+
+  @Test
+  fun `getAppLanguageCodes returns deduplicated ISO3 codes in priority order`() = runTest {
+    val mockedConfiguration = mockk<Configuration>()
+    val locales = mockLocaleList(Locale.US, Locale.UK, Locale.FRENCH, Locale.GERMAN)
+    every { resources.configuration } returns mockedConfiguration
+    every { mockedConfiguration.locales } returns locales
+    every { kiwixDataStore.prefLanguage } returns flowOf("")
+
+    val result = LocaleHelper.getAppLanguageCodes(context, kiwixDataStore)
+
+    assertEquals(listOf("eng", "fra", "deu"), result)
+  }
+
+  private fun mockLocaleList(vararg locales: Locale): LocaleList =
+    mockk<LocaleList>().apply {
+      every { size() } returns locales.size
+      locales.forEachIndexed { index, locale ->
+        every { get(index) } returns locale
+      }
+    }
 }
