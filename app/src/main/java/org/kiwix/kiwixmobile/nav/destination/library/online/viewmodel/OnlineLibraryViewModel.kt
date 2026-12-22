@@ -411,7 +411,8 @@ class OnlineLibraryViewModel @Inject constructor(
   private fun clearCachedCountsIfFiltersChanged(newQuery: String?, newCategory: String?) {
     val updatedQuery = newQuery ?: currentRequest.query
     val updatedCategory = newCategory ?: currentRequest.category
-    if ((updatedQuery.orEmpty() to updatedCategory.orEmpty()) != currentFilterKey()) {
+    val updatedFilterKey = updatedQuery.orEmpty() to updatedCategory.orEmpty()
+    if (updatedFilterKey != currentFilterKey()) {
       clearLanguageCounts()
     }
   }
