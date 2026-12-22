@@ -20,7 +20,7 @@ package org.kiwix.kiwixmobile.custom.main
 
 import android.os.Build
 import android.os.Bundle
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost

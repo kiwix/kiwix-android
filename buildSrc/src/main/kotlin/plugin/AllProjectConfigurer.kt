@@ -90,6 +90,7 @@ class AllProjectConfigurer {
       // the debug symbols are not included in the Android App Bundle (AAB).
       ndkVersion = Config.NDK_VERSION
       compileSdk = Config.COMPILE_SDK
+      compileSdkMinor = Config.COMPILE_SDK_MINOR
       defaultConfig.apply {
         minSdk = Config.MIN_SDK
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -290,6 +291,7 @@ class AllProjectConfigurer {
 
       // compose
       implementation(Libs.COMPOSE_MATERIAL3)
+      implementation(Libs.COMPOSE_MATERIAL_ICONS_CORE)
       implementation(Libs.ANDROIDX_ACTIVITY_COMPOSE)
       implementation(Libs.COMPOSE_TOOLING_PREVIEW)
       implementation(Libs.COMPOSE_LIVE_DATA)

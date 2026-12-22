@@ -46,16 +46,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.BottomAppBarScrollBehavior
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -124,7 +122,6 @@ const val LANGUAGE_TAB_TESTING_TAG_PREFIX = "languageTabTestingTag_"
 const val LOAD_MORE_DELAY = 150L
 private const val BACK_TO_TOP_ITEM_THRESHOLD = 5
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Suppress("ComposableLambdaParameterNaming", "LongParameterList")
 @Composable
 fun OnlineLibraryScreen(
@@ -195,18 +192,16 @@ fun LanguageTabsRow(
       color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
       thickness = ONE_DP
     )
-    ScrollableTabRow(
+    SecondaryScrollableTabRow(
       selectedTabIndex = safeIndex,
       edgePadding = SIXTEEN_DP,
       containerColor = Color.Transparent,
       divider = {},
-      indicator = { tabPositions ->
-        tabPositions.getOrNull(safeIndex)?.let { position ->
-          TabRowDefaults.SecondaryIndicator(
-            Modifier.tabIndicatorOffset(position),
-            color = MaterialTheme.colorScheme.primary
-          )
-        }
+      indicator = {
+        TabRowDefaults.SecondaryIndicator(
+          Modifier.tabIndicatorOffset(safeIndex),
+          color = MaterialTheme.colorScheme.primary
+        )
       },
       modifier = Modifier
         .fillMaxWidth()
@@ -240,7 +235,6 @@ fun LanguageTabsRow(
   }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OnlineLibraryMainContent(
   uiState: OnlineLibraryUiState,
@@ -289,7 +283,6 @@ private fun OnlineLibraryMainContent(
   }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun OnlineLibraryBackToTopButton(
   listState: LazyListState,

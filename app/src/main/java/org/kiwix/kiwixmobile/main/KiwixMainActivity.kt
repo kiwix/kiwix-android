@@ -28,7 +28,6 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.view.ActionMode
 import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.LaunchedEffect
@@ -145,7 +144,7 @@ class KiwixMainActivity : CoreMainActivity() {
   private val pendingIntentFlow = MutableStateFlow<Intent?>(null)
 
   @Suppress("LongMethod")
-  @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
+  @OptIn(ExperimentalPermissionsApi::class)
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     setContent {

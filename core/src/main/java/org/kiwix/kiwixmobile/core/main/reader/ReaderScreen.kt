@@ -88,10 +88,12 @@ import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TopAppBarDefaults
@@ -118,7 +120,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
@@ -247,7 +248,6 @@ const val TTS_VOICE_SELECTION_DIALOG_TESTING_TAG = "ttsVoiceSelectionDialogTesti
 const val TTS_FLOATING_SPEAKER_BUTTON_TESTING_TAG = "ttsFloatingSpeakerButtonTestingTag"
 const val TTS_CONTROLS_OVERLAY_DISMISS_TESTING_TAG = "ttsControlsOverlayDismissTestingTag"
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Suppress("ComposableLambdaParameterNaming", "LongMethod", "LongParameterList")
 @Composable
 fun ReaderScreen(
@@ -375,7 +375,6 @@ fun OnBackPressed(
   }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Suppress("ComposableLambdaParameterNaming")
 @Composable
 private fun ReaderTopBar(
@@ -407,7 +406,6 @@ private fun ReaderTopBar(
   }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ReaderContentLayout(
   state: ReaderUiState,
@@ -775,7 +773,6 @@ private fun TtsControlsCard(
   }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TtsProgressSlider(
   displayProgress: Float,
@@ -783,7 +780,7 @@ private fun TtsProgressSlider(
   onSeek: (Long) -> Unit,
   onDraggingChanged: (Boolean, Float) -> Unit
 ) {
-  var sliderValue by remember(displayProgress) { mutableFloatStateOf(displayProgress) }
+  val sliderState = remember(displayProgress) { SliderState(value = displayProgress) }
 
   val sliderColors = SliderDefaults.colors(
     thumbColor = MaterialTheme.colorScheme.primary,
@@ -791,14 +788,14 @@ private fun TtsProgressSlider(
     inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
   )
   Slider(
-    value = sliderValue,
+    state = sliderState,
     onValueChange = { newProgress ->
-      sliderValue = newProgress
+      sliderState.value = newProgress
       onDraggingChanged(true, newProgress)
     },
     onValueChangeFinished = {
-      val targetMs = (sliderValue * totalDurationMs).toLong()
-      onDraggingChanged(false, sliderValue)
+      val targetMs = (sliderState.value * totalDurationMs).toLong()
+      onDraggingChanged(false, sliderState.value)
       onSeek(targetMs)
     },
     modifier = Modifier
@@ -852,7 +849,7 @@ private fun PlayerTooltip(
   content: @Composable () -> Unit
 ) {
   TooltipBox(
-    positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+    positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
     tooltip = {
       PlainTooltip(
         shape = RoundedCornerShape(EIGHT_DP),
@@ -1111,7 +1108,6 @@ private fun BackToTopFab(
   )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BottomAppBarOfReaderScreen(
   bookmarkButtonItem: BookmarkButtonItem,
@@ -1252,10 +1248,10 @@ fun TabSwitcherView(
     state = state
   ) {
     itemsIndexed(tabsState.webViews, key = { _, item -> item.hashCode() }) { index, webView ->
-      val context = LocalContext.current
+      val menuHomeTitle = stringResource(R.string.menu_home)
       val title = remember(webView, webView.title) {
         webView.title?.fromHtml()?.toString()
-          ?: context.getString(R.string.menu_home)
+          ?: menuHomeTitle
       }
 
       TabItemView(

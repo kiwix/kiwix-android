@@ -2227,7 +2227,6 @@ abstract class CoreReaderViewModel(
     findInPageManager.stop()
     onImageSelected(null)
     cameraPhotoFileManager.discardPendingCapture()
-    super.onCleared()
   }
 
   protected fun mainDispatcherImmediate() = mainDispatcher.immediate

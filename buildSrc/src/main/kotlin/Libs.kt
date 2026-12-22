@@ -302,6 +302,8 @@ object Libs {
    */
   const val COMPOSE_MATERIAL3: String =
     "androidx.compose.material3:material3:${Versions.COMPOSE_MATERIAL3}"
+  const val COMPOSE_MATERIAL_ICONS_CORE: String =
+    "androidx.compose.material:material-icons-core:${Versions.COMPOSE_MATERIAL_ICONS_CORE}"
 
   /**
    * https://developer.android.com/reference/kotlin/androidx/activity/compose

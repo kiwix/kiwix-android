@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -32,7 +32,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,7 +65,6 @@ import org.kiwix.kiwixmobile.core.utils.ComposeDimens.SIXTEEN_DP
 const val TOOLBAR_TITLE_TESTING_TAG = "toolbarTitle"
 const val OVERFLOW_MENU_BUTTON_TESTING_TAG = "overflowMenuButtonTestingTag"
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KiwixAppBar(
   modifier: Modifier = Modifier,
@@ -104,7 +102,7 @@ private fun AppBarTitleSection(
 ) {
   Box(
     modifier = Modifier
-      .fillMaxSize()
+      .fillMaxWidth()
       .padding(start = SIXTEEN_DP),
     contentAlignment = Alignment.CenterStart
   ) {

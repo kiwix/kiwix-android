@@ -21,7 +21,6 @@ package org.kiwix.kiwixmobile.core.settings
 import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
 import android.annotation.SuppressLint
 import android.app.Activity.RESULT_OK
-import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.LocalActivity
@@ -49,12 +48,12 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -67,9 +66,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -284,7 +283,6 @@ private fun showExportBookmarkDialog(coreSettingsViewModel: CoreSettingsViewMode
   )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("ComposableLambdaParameterNaming")
 @Composable
 @VisibleForTesting
@@ -396,7 +394,7 @@ private fun LanguageCategory(
   coreSettingsViewModel: CoreSettingsViewModel
 ) {
   if (settingsUiState.shouldShowLanguageCategory) {
-    val uiLocale = LocalConfiguration.current.locales.get(ZERO) ?: Locale.getDefault()
+    val uiLocale = LocalLocale.current.platformLocale
     LaunchedEffect(uiLocale) { coreSettingsViewModel.loadLanguages() }
 
     val languageList = settingsUiState.languageList
@@ -551,16 +549,11 @@ private fun DisplayCategory(coreSettingsViewModel: CoreSettingsViewModel) {
 
 @Composable
 fun AppThemePreference(
-  context: Context = LocalContext.current,
   themeLabel: String,
   coreSettingsViewModel: CoreSettingsViewModel,
 ) {
-  val entries = remember {
-    context.resources.getStringArray(R.array.pref_themes_entries).toList()
-  }
-  val values = remember {
-    context.resources.getStringArray(R.array.pref_themes_values).toList()
-  }
+  val entries = stringArrayResource(R.array.pref_themes_entries).toList()
+  val values = stringArrayResource(R.array.pref_themes_values).toList()
 
   ListPreference(
     titleId = R.string.pref_theme,
@@ -654,14 +647,21 @@ private fun SeekBarPreference(
   ) {
     PreferenceTitleText(title)
     PreferenceSummaryText(summary)
+    val sliderState = remember(valueRange) {
+      SliderState(
+        value = value.toFloat(),
+        steps = valueRange.last - valueRange.first - 1,
+        trackRange = valueRange.first.toFloat()..valueRange.last.toFloat()
+      )
+    }
+    sliderState.value = value.toFloat()
     Slider(
-      value = value.toFloat(),
+      state = sliderState,
       onValueChange = { newValue ->
         val rounded = newValue.roundToInt().coerceIn(valueRange)
+        sliderState.value = newValue
         onValueChange(rounded)
       },
-      valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
-      steps = valueRange.last - valueRange.first - 1,
       modifier = Modifier.semantics {
         contentDescription = title
         stateDescription = summary

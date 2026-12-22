@@ -26,7 +26,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.core.os.LocaleListCompat
-import androidx.hilt.navigation.HiltViewModelFactory
+import androidx.hilt.lifecycle.viewmodel.HiltViewModelFactory
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -253,7 +253,10 @@ class SearchScreenTestForBrandedApp {
         brandedMainActivity.navController.getBackStackEntry(CustomDestination.Search.route)
       val searchViewModel = ViewModelProvider(
         searchBackStackEntry,
-        HiltViewModelFactory(brandedMainActivity, searchBackStackEntry)
+        HiltViewModelFactory(
+          brandedMainActivity,
+          searchBackStackEntry.defaultViewModelProviderFactory
+        )
       )[SearchViewModel::class.java]
       for (i in 1..100) {
         // This will execute the render method 100 times frequently.

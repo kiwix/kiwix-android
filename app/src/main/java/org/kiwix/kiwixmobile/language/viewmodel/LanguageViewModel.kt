@@ -202,7 +202,6 @@ open class LanguageViewModel @Inject constructor(
     }
     coroutineJobs.clear()
     connectivityObserver.unregister()
-    super.onCleared()
   }
 
   private fun reduce(

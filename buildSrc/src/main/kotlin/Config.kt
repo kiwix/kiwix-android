@@ -23,6 +23,7 @@ object Config {
   // Here is a list of all Android versions with their corresponding API
   // levels: https://apilevels.com/
   const val COMPILE_SDK = 37 // SDK version used by Gradle to compile our app.
+  const val COMPILE_SDK_MINOR = 1 // Compose UI 1.9+ requires compiling against SDK 37.1 or later.
   const val MIN_SDK = 25 // Minimum SDK (Minimum Support Device) is 25 (Android 7.1 Nougat).
   const val TARGET_SDK = 37 // Target SDK (Maximum Support Device) is 37 (Android 17).
 

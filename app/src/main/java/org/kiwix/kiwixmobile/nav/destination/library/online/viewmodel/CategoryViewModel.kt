@@ -143,6 +143,5 @@ open class CategoryViewModel @Inject constructor(
     }
     coroutineJobs.clear()
     connectivityObserver.unregister()
-    super.onCleared()
   }
 }

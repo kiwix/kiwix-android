@@ -59,8 +59,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextStyle
@@ -121,7 +121,7 @@ private fun AnimatedShowCase(
 
   val (width, height) = with(density) {
     val size = target.customSizeForShowcaseViewCircle?.toPx()
-    Pair(size ?: targetRect.width, size ?: targetRect.height)
+    (size ?: targetRect.width) to (size ?: targetRect.height)
   }
 
   val radiusBase = max(width, height) / TWO.toFloat()
@@ -249,7 +249,6 @@ private fun defaultBlurOffsetForMessageAndNextButton() =
  */
 @Composable
 private fun NextButton(onClick: () -> Unit) {
-  val context = LocalContext.current
   Column(
     modifier = Modifier
       .fillMaxSize()
@@ -262,7 +261,7 @@ private fun NextButton(onClick: () -> Unit) {
       modifier = Modifier.semantics { testTag = SHOWCASE_VIEW_NEXT_BUTTON_TESTING_TAG }
     ) {
       Text(
-        text = context.getString(R.string.next),
+        text = stringResource(R.string.next),
         style = LocalTextStyle.current.copy(
           fontSize = SHOWCASE_VIEW_NEXT_BUTTON_TEXT_SIZE,
           fontWeight = FontWeight.Bold,

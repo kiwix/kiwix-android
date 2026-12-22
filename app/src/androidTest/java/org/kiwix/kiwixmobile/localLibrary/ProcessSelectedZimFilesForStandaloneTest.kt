@@ -23,7 +23,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.core.os.LocaleListCompat
-import androidx.hilt.navigation.HiltViewModelFactory
+import androidx.hilt.lifecycle.viewmodel.HiltViewModelFactory
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -137,7 +137,10 @@ class ProcessSelectedZimFilesForStandaloneTest : BaseActivityTest() {
         kiwixMainActivity.navController.getBackStackEntry(KiwixDestination.Library.route)
       val localLibraryViewModel = ViewModelProvider(
         libraryBackStackEntry,
-        HiltViewModelFactory(kiwixMainActivity, libraryBackStackEntry)
+        HiltViewModelFactory(
+          kiwixMainActivity,
+          libraryBackStackEntry.defaultViewModelProviderFactory
+        )
       )[LocalLibraryViewModel::class.java]
       kiwixMainActivity.lifecycleScope.launch {
         localLibraryViewModel.handleSelectedFileUri(urisList)

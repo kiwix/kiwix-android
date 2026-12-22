@@ -18,7 +18,6 @@
 
 package org.kiwix.kiwixmobile.localFileTransfer
 
-import android.content.Context
 import android.net.wifi.p2p.WifiP2pDevice
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,7 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -94,7 +91,6 @@ const val FILE_FOR_TRANSFER_SHOW_CASE_TAG = "fileForTransferShowCaseTag"
 const val URIS_KEY = "localFileTransferUriKey"
 const val FILE_ITEM_STATUS_ICON_TESTING_TAG = "fileItemStatusIconTestingTag"
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Suppress("ComposableLambdaParameterNaming")
 @Composable
 fun LocalFileTransferScreen(
@@ -105,7 +101,7 @@ fun LocalFileTransferScreen(
   navigationIcon: @Composable () -> Unit
 ) {
   val targets = remember { mutableStateMapOf<String, ShowcaseProperty>() }
-  val context = LocalContext.current
+  val clickNearbyDevicesMessage = stringResource(string.click_nearby_devices_message)
   Scaffold(
     topBar = {
       KiwixAppBar(
@@ -117,7 +113,7 @@ fun LocalFileTransferScreen(
                 targets[SEARCH_ICON_TESTING_TAG] = ShowcaseProperty(
                   index = ZERO,
                   coordinates = coordinates,
-                  showCaseMessage = context.getString(string.click_nearby_devices_message)
+                  showCaseMessage = clickNearbyDevicesMessage
                 )
               }
           )
@@ -132,7 +128,7 @@ fun LocalFileTransferScreen(
         .padding(padding)
         .background(Color.Transparent)
     ) {
-      YourDeviceHeader(state.deviceName, context, targets)
+      YourDeviceHeader(state.deviceName, targets)
       HorizontalDivider(
         color = DodgerBlue,
         thickness = ONE_DP,
@@ -142,7 +138,6 @@ fun LocalFileTransferScreen(
         state.peers,
         state.isPeerSearching,
         onDeviceItemClick,
-        context,
         targets
       )
       HorizontalDivider(
@@ -151,7 +146,7 @@ fun LocalFileTransferScreen(
         modifier = Modifier
           .padding(horizontal = FIVE_DP)
       )
-      TransferFilesSection(state.transferFiles, context, targets)
+      TransferFilesSection(state.transferFiles, targets)
     }
   }
   ShowShowCaseToUserIfNotShown(targets, state.shouldShowShowCase, onShowCaseDisplayed)
@@ -182,9 +177,9 @@ fun NearbyDevicesSection(
   peerDeviceList: List<WifiP2pDevice>,
   isPeerSearching: Boolean,
   onDeviceItemClick: (WifiP2pDevice) -> Unit,
-  context: Context,
   targets: SnapshotStateMap<String, ShowcaseProperty>
 ) {
+  val nearbyDevicesListMessage = stringResource(string.nearby_devices_list_message)
   Column(
     modifier = Modifier
       .fillMaxWidth()
@@ -218,7 +213,7 @@ fun NearbyDevicesSection(
             targets[PEER_DEVICE_LIST_SHOW_CASE_TAG] = ShowcaseProperty(
               index = 2,
               coordinates = coordinates,
-              showCaseMessage = context.getString(string.nearby_devices_list_message),
+              showCaseMessage = nearbyDevicesListMessage,
               customSizeForShowcaseViewCircle = NEARBY_DEVICES_SHOW_CASE_VIEW_SIZE
             )
           },
@@ -242,9 +237,9 @@ fun NearbyDevicesSection(
 @Composable
 private fun TransferFilesSection(
   transferFileList: List<FileItem>,
-  context: Context,
   targets: SnapshotStateMap<String, ShowcaseProperty>
 ) {
+  val transferZimFilesListMessage = stringResource(string.transfer_zim_files_list_message)
   Column(modifier = Modifier.fillMaxWidth()) {
     Text(
       text = stringResource(R.string.files_for_transfer),
@@ -257,7 +252,7 @@ private fun TransferFilesSection(
           targets[FILE_FOR_TRANSFER_SHOW_CASE_TAG] = ShowcaseProperty(
             index = 3,
             coordinates = coordinates,
-            showCaseMessage = context.getString(string.transfer_zim_files_list_message),
+            showCaseMessage = transferZimFilesListMessage,
             customSizeForShowcaseViewCircle = FILE_FOR_TRANSFER_SHOW_CASE_VIEW_SIZE
           )
         },
@@ -276,9 +271,9 @@ private fun TransferFilesSection(
 @Composable
 private fun YourDeviceHeader(
   deviceName: String,
-  context: Context,
   targets: SnapshotStateMap<String, ShowcaseProperty>
 ) {
+  val yourDeviceNameMessage = stringResource(string.your_device_name_message)
   Column(modifier = Modifier.padding(horizontal = FIFTEEN_DP, vertical = FIVE_DP)) {
     Text(
       text = stringResource(R.string.your_device),
@@ -290,7 +285,7 @@ private fun YourDeviceHeader(
           targets[YOUR_DEVICE_SHOW_CASE_TAG] = ShowcaseProperty(
             index = 1,
             coordinates = coordinates,
-            showCaseMessage = context.getString(string.your_device_name_message)
+            showCaseMessage = yourDeviceNameMessage
           )
         },
       color = MaterialTheme.colorScheme.onSurface.copy(alpha = DEFAULT_TEXT_ALPHA)

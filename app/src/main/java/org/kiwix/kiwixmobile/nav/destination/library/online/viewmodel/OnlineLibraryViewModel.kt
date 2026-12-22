@@ -961,7 +961,6 @@ class OnlineLibraryViewModel @Inject constructor(
     coroutineJobs.clear()
     connectivityObserver.unregister()
     observeOnlineLibraryItems.dispose()
-    super.onCleared()
   }
 
   fun onNotificationPermissionResult(isGranted: Boolean) {
