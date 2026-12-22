@@ -37,7 +37,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -1043,7 +1043,6 @@ class SettingsScreenTest {
     val viewModel = createMockViewModel(themeLabel = "Dark")
     composeTestRule.setContent {
       AppThemePreference(
-        context = context,
         themeLabel = "Dark",
         coreSettingsViewModel = viewModel
       )
@@ -1058,7 +1057,6 @@ class SettingsScreenTest {
     val viewModel = createMockViewModel()
     composeTestRule.setContent {
       AppThemePreference(
-        context = context,
         themeLabel = "System default",
         coreSettingsViewModel = viewModel
       )

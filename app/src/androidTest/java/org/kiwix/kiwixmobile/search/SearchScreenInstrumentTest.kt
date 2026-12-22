@@ -20,7 +20,7 @@ package org.kiwix.kiwixmobile.search
 import android.os.Build
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.hilt.navigation.HiltViewModelFactory
+import androidx.hilt.lifecycle.viewmodel.HiltViewModelFactory
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.internal.runner.junit4.statement.UiThreadStatement
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -238,7 +238,10 @@ class SearchScreenInstrumentTest : BaseActivityTest() {
         kiwixMainActivity.navController.getBackStackEntry(KiwixDestination.Search.route)
       val searchViewModel = ViewModelProvider(
         searchBackStackEntry,
-        HiltViewModelFactory(kiwixMainActivity, searchBackStackEntry)
+        HiltViewModelFactory(
+          kiwixMainActivity,
+          searchBackStackEntry.defaultViewModelProviderFactory
+        )
       )[SearchViewModel::class.java]
 
       for (i in 1..100) {
