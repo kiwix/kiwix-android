@@ -349,7 +349,8 @@ class OnlineLibraryViewModel @Inject constructor(
   internal data class FiltersInput(
     val category: String,
     val language: String,
-    val searchQuery: String
+    val searchQuery: String,
+    val appLanguage: String
   )
 
   internal val tabDataMap: ConcurrentHashMap<String, TabData>
@@ -367,8 +368,8 @@ class OnlineLibraryViewModel @Inject constructor(
       kiwixDataStore.selectedOnlineContentLanguage,
       uiState.map { it.searchQuery }.distinctUntilChanged().debounce(500.milliseconds),
       kiwixDataStore.prefLanguage
-    ) { showCategoryDialog, category, language, searchQuery, _ ->
-      FiltersInput(category, language, searchQuery).takeUnless { showCategoryDialog }
+    ) { showCategoryDialog, category, language, searchQuery, appLanguage ->
+      FiltersInput(category, language, searchQuery, appLanguage).takeUnless { showCategoryDialog }
     }
       .distinctUntilChanged()
       .filterNotNull()
