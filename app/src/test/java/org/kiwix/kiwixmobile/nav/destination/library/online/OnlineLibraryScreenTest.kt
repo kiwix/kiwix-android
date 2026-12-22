@@ -18,15 +18,11 @@
 
 package org.kiwix.kiwixmobile.nav.destination.library.online
 
-import android.content.res.Configuration
 import android.icu.text.CompactDecimalFormat
 import android.os.Build
-import android.os.LocaleList
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -117,27 +113,20 @@ class OnlineLibraryScreenTest {
     lazyListState: LazyListState = LazyListState(),
     snackbarHostState: SnackbarHostState = SnackbarHostState(),
     onBackPressed: () -> BackPressActivityExtensions.Super = { BackPressActivityExtensions.Super.ShouldCall },
-    navHostController: NavHostController = mockk(relaxed = true),
-    localesOverride: LocaleList? = null
+    navHostController: NavHostController = mockk(relaxed = true)
   ) {
     composeTestRule.setContent {
-      val baseConfiguration = LocalConfiguration.current
-      val overrideConfiguration = localesOverride?.let { locales ->
-        Configuration(baseConfiguration).apply { setLocales(locales) }
-      } ?: baseConfiguration
-      CompositionLocalProvider(LocalConfiguration provides overrideConfiguration) {
-        OnlineLibraryScreen(
-          uiState = uiState,
-          onlineLibraryViewModel = viewModel,
-          actionMenuItems = actionMenuItems,
-          listState = lazyListState,
-          snackBarHostState = snackbarHostState,
-          bottomAppBarScrollBehaviour = null,
-          onUserBackPressed = onBackPressed,
-          navHostController = navHostController,
-          navigationIcon = {}
-        )
-      }
+      OnlineLibraryScreen(
+        uiState = uiState,
+        onlineLibraryViewModel = viewModel,
+        actionMenuItems = actionMenuItems,
+        listState = lazyListState,
+        snackBarHostState = snackbarHostState,
+        bottomAppBarScrollBehaviour = null,
+        onUserBackPressed = onBackPressed,
+        navHostController = navHostController,
+        navigationIcon = {}
+      )
     }
   }
 
@@ -572,16 +561,14 @@ class OnlineLibraryScreenTest {
   }
 
   @Test
+  @Config(qualifiers = "en-rUS")
   fun `formats language tab counts compactly for numbers over thousand`() {
     val tabs = listOf(
       OnlineLibraryViewModel.LanguageTab(null, "ALL", resultCount = 12345),
       OnlineLibraryViewModel.LanguageTab("en", "ENGLISH", resultCount = 1234)
     )
 
-    renderScreen(
-      createUiState(tabs = tabs),
-      localesOverride = LocaleList(Locale.US)
-    )
+    renderScreen(createUiState(tabs = tabs))
 
     composeTestRule.onNodeWithText("12K").assertExists()
     composeTestRule.onNodeWithText("1.2K").assertExists()
@@ -590,6 +577,7 @@ class OnlineLibraryScreenTest {
   }
 
   @Test
+  @Config(qualifiers = "fr-rFR")
   fun `formats language tab counts using device locale`() {
     val tabs = listOf(
       OnlineLibraryViewModel.LanguageTab("fr", "FRENCH", resultCount = 1234)
@@ -598,28 +586,23 @@ class OnlineLibraryScreenTest {
       .getInstance(Locale.FRANCE, CompactDecimalFormat.CompactStyle.SHORT)
       .format(1234L)
 
-    renderScreen(
-      createUiState(tabs = tabs),
-      localesOverride = LocaleList(Locale.FRANCE)
-    )
+    renderScreen(createUiState(tabs = tabs))
 
     composeTestRule.onNodeWithText(expectedFrenchCount).assertExists()
     composeTestRule.onNodeWithText("1.2K").assertDoesNotExist()
   }
 
   @Test
-  fun `falls back to default locale when configuration locales are empty`() {
+  fun `uses default observable locale when no override is provided`() {
     val tabs = listOf(
       OnlineLibraryViewModel.LanguageTab("en", "ENGLISH", resultCount = 1234)
     )
+    val expectedLocale = context.resources.configuration.locales.get(ZERO) ?: Locale.getDefault()
     val expectedDefaultCount = CompactDecimalFormat
-      .getInstance(Locale.getDefault(), CompactDecimalFormat.CompactStyle.SHORT)
+      .getInstance(expectedLocale, CompactDecimalFormat.CompactStyle.SHORT)
       .format(1234L)
 
-    renderScreen(
-      createUiState(tabs = tabs),
-      localesOverride = LocaleList.getEmptyLocaleList()
-    )
+    renderScreen(createUiState(tabs = tabs))
 
     composeTestRule.onNodeWithText(expectedDefaultCount).assertExists()
   }

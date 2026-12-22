@@ -71,8 +71,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -117,7 +117,6 @@ import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibr
 import org.kiwix.kiwixmobile.ui.TagChip
 import org.kiwix.kiwixmobile.zimManager.libraryView.LibraryListItem
 import org.kiwix.kiwixmobile.zimManager.libraryView.LibraryListItem.DividerItem
-import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 
 const val ONLINE_LIBRARY_SEARCH_VIEW_TESTING_TAG = "onlineLibrarySearchViewTestingTag"
@@ -192,7 +191,7 @@ fun LanguageTabsRow(
     minimumValue = ZERO,
     maximumValue = (tabs.size - ONE).coerceAtLeast(ZERO)
   )
-  val locale = LocalConfiguration.current.locales.get(ZERO) ?: Locale.getDefault()
+  val locale = LocalLocale.current.platformLocale
   val countFormatter = remember(locale) {
     CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
   }
