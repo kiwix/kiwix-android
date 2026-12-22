@@ -1419,6 +1419,40 @@ class OnlineLibraryViewModelTest {
       }
 
     @Test
+    fun `when app language changes without other filter changes tabs are recreated with updated display names`() =
+      runTest {
+        val prefLanguageFlow = MutableStateFlow("")
+        every { kiwixDataStore.prefLanguage } returns prefLanguageFlow
+        viewModel = OnlineLibraryViewModel(
+          downloaderProvider,
+          kiwixDataStore,
+          bookUtils,
+          libkiwixBookOnDisk,
+          downloadDao,
+          availableSpaceCalculator,
+          permissionChecker,
+          context,
+          connectivityObserver,
+          connectivityManager,
+          observeItems,
+          resolveClick,
+          observeLibrary,
+          refreshAction,
+          observeNetwork,
+          storageDeviceProvider,
+          onlineLibraryTabsUseCase,
+          mainDispatcherRule.dispatcher
+        )
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.tabs.firstOrNull()?.languageCode).isEqualTo("eng")
+
+        prefLanguageFlow.value = "fr"
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.tabs.firstOrNull()?.languageCode).isEqualTo("fra")
+      }
+
+    @Test
     fun `when language string is all createTabs returns single all languages tab`() = runTest {
       val tabs = viewModel.createTabs("all")
       assertThat(tabs).hasSize(1)
@@ -1567,14 +1601,16 @@ class OnlineLibraryViewModelTest {
         val initialInput = OnlineLibraryViewModel.FiltersInput(
           category = "",
           language = "eng",
-          searchQuery = ""
+          searchQuery = "",
+          appLanguage = "en"
         )
         viewModel.handleFiltersChanged(initialInput)
 
         val allLanguagesInput = OnlineLibraryViewModel.FiltersInput(
           category = "",
           language = "all",
-          searchQuery = ""
+          searchQuery = "",
+          appLanguage = "en"
         )
 
         viewModel.onlineLibraryRequest.test {
