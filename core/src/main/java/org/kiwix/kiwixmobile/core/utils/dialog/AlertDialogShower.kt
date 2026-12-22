@@ -22,7 +22,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.net.Uri
 import android.widget.Toast
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -40,7 +39,6 @@ import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -100,7 +98,6 @@ const val ALERT_DIALOG_COPY_BUTTON_TESTING_TAG = "alertDialogCopyButtonTestingTa
 class AlertDialogShower @Inject constructor() : DialogShower {
   val dialogState = mutableStateOf<Triple<KiwixDialog, Array<out () -> Unit>, Uri?>?>(null)
 
-  @OptIn(ExperimentalMaterial3Api::class)
   override fun show(dialog: KiwixDialog, vararg clickListeners: () -> Unit, uri: Uri?) {
     dialogState.value = Triple(dialog, clickListeners, uri)
   }
@@ -110,7 +107,6 @@ class AlertDialogShower @Inject constructor() : DialogShower {
   }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DialogHost(alertDialogShower: AlertDialogShower) {
   val dialogData = alertDialogShower.dialogState.value
@@ -150,7 +146,6 @@ fun DialogHost(alertDialogShower: AlertDialogShower) {
  * @param topPaddingForContent Top padding applied to the dialog content.
  * @param content The content displayed inside the dialog.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KiwixBasicDialogFrame(
   onDismissRequest: () -> Unit,
@@ -355,7 +350,6 @@ private fun DialogMessage(dialog: KiwixDialog) {
   }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ShowUri(
   uri: Uri?,
@@ -385,7 +379,6 @@ private fun ShowUri(
 }
 
 @Suppress("LongMethod")
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun UriDisplayRow(
   uri: Uri,

@@ -130,19 +130,18 @@ private fun DrawerGroup(
 @Composable
 private fun DrawerMenuItemView(item: DrawerMenuItem) {
   ListItem(
+    modifier = Modifier
+      .fillMaxWidth()
+      .clickable { item.onClick.invoke() }
+      .semantics { testTag = item.testingTag },
     leadingContent = {
       Icon(
         painter = painterResource(id = item.iconRes),
         contentDescription = null,
         tint = item.iconTint ?: LocalContentColor.current
       )
-    },
-    headlineContent = {
-      Text(text = item.title)
-    },
-    modifier = Modifier
-      .fillMaxWidth()
-      .clickable { item.onClick.invoke() }
-      .semantics { testTag = item.testingTag }
-  )
+    }
+  ) {
+    Text(text = item.title)
+  }
 }

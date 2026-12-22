@@ -5,6 +5,7 @@ plugins {
 android {
   namespace = "org.kiwix.kiwixmobile.benchmark"
   compileSdk = Config.COMPILE_SDK
+  compileSdkMinor = Config.COMPILE_SDK_MINOR
 
   defaultConfig {
     minSdk = Config.MIN_SDK
