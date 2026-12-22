@@ -176,7 +176,8 @@
   <string name="previous">{{Identical|Previous}}</string>
   <string name="wifi_only_title">This confirmation message shows in the “Android Dialog” when the user tries to download zim files via the mobile network.</string>
   <string name="wifi_only_msg">This confirmation message shows in the “Android Dialog” to take confirmation from the user that if he selects the yes he won’t see this dialog again but he changes this setting from the settings screen.</string>
-  <string name="pref_wifi_only">* This message shows in the preference settings screen if the user enables this setting then he can only download the content via wifi.\n* Enable this setting to restrict content downloads to WiFi only.</string>
+  <string name="pref_wifi_only">Title of the switch in the settings screen. When it is on, books (ZIM files) are only downloaded via WiFi. It does not apply to loading the online library.</string>
+  <string name="pref_wifi_only_summary">Summary shown under the “Download books only via WiFi” switch in the settings screen.</string>
   <string name="time_day">{{Identical|Day}}</string>
   <string name="time_hour">This message appears while downloading online content to inform the user how much time is left in hours.</string>
   <string name="time_minute">This message appears while downloading online content to inform the user how much time is left in minutes.</string>
