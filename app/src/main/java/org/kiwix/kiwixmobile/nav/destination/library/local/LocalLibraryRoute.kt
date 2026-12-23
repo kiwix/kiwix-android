@@ -30,7 +30,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,7 +72,7 @@ const val VALIDATE_ZIM_FILES_MENU_BUTTON_TESTING_TAG = "validateZimFilesMenuButt
  * Complexity suppressed as this is a Route-level composable managing
  * multiple app-level concerns that shouldn't be split.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
+@OptIn(ExperimentalPermissionsApi::class)
 @Suppress("LongMethod")
 @Composable
 fun LocalLibraryRoute(
@@ -224,7 +223,7 @@ private fun normalModeMenuItems(
     ActionMenuItem(
       IconItem.Drawable(R.drawable.ic_baseline_mobile_screen_share_24px),
       string.get_content_from_nearby_device,
-      { navController.navigate(KiwixDestination.LocalFileTransfer.route) },
+      { navController.navigate(KiwixDestination.LocalFileTransfer.createRoute()) },
       isEnabled = true,
       testingTag = LOCAL_FILE_TRANSFER_MENU_BUTTON_TESTING_TAG
     )

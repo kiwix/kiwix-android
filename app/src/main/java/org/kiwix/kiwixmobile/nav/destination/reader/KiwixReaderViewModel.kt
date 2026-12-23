@@ -69,6 +69,7 @@ import org.kiwix.kiwixmobile.core.utils.files.Log
 import org.kiwix.kiwixmobile.ui.KiwixDestination
 import java.io.File
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 @Suppress("LongParameterList")
 @HiltViewModel
@@ -288,7 +289,7 @@ class KiwixReaderViewModel @Inject constructor(
   override fun openHomeScreen() {
     launchInMainScope {
       // Run safely because it is runs after 300 MS.
-      delay(OPEN_HOME_SCREEN_DELAY)
+      delay(OPEN_HOME_SCREEN_DELAY.milliseconds)
       runCatching {
         if (readerWebViewManager.webViewList().isEmpty()) {
           hideTabSwitcher(false)
@@ -345,7 +346,7 @@ class KiwixReaderViewModel @Inject constructor(
       .Builder()
       .setPopUpTo(KiwixDestination.Reader.route, inclusive = true)
       .build()
-    emitEffect(ReaderEffect.NavigateTo(KiwixDestination.Library.route, navOptions))
+    emitEffect(ReaderEffect.NavigateTo(KiwixDestination.Library.createRoute(), navOptions))
   }
 
   override fun onResume() {
