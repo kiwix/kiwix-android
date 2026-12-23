@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -70,6 +71,7 @@ import org.kiwix.sharedFunctions.TestApplication
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.kiwix.kiwixmobile.R as AppR
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.R], application = TestApplication::class)
@@ -499,6 +501,68 @@ class OnlineBookItemUITest {
       .onNodeWithTag(ONLINE_BOOK_OVERLAY_TESTING_TAG)
       .performClick()
     verify(exactly = 1) { mockOnBookItemClick.invoke(item) }
+  }
+
+  @Test
+  fun onlineBookItem_whenNotEnoughSpace_overlayDescribesBookAndReason() {
+    assertOverlayDescription(
+      size = (FOUR_GIGABYTES_IN_BYTES + 1).toString(),
+      fileSystemState = CanWrite4GbFile,
+      hasAvailableSpace = false,
+      expectedReason = R.string.download_no_space
+    )
+  }
+
+  @Test
+  fun onlineBookItem_whenDetectingFileSystem_overlayDescribesBookAndReason() {
+    assertOverlayDescription(
+      size = (FOUR_GIGABYTES_IN_BYTES + 1).toString(),
+      fileSystemState = DetectingFileSystem,
+      hasAvailableSpace = true,
+      expectedReason = AppR.string.detecting_file_system
+    )
+  }
+
+  @Test
+  fun onlineBookItem_whenCannotWrite4GbFile_overlayDescribesBookAndReason() {
+    assertOverlayDescription(
+      size = (FOUR_GIGABYTES_IN_BYTES + 1).toString(),
+      fileSystemState = CannotWrite4GbFile,
+      hasAvailableSpace = true,
+      expectedReason = AppR.string.file_system_does_not_support_4gb
+    )
+  }
+
+  @Test
+  fun onlineBookItem_whenSmallBookAndNotEnoughSpace_overlayDoesNotBlameFileSystem() {
+    assertOverlayDescription(
+      size = "51200",
+      fileSystemState = CannotWrite4GbFile,
+      hasAvailableSpace = false,
+      expectedReason = R.string.download_no_space
+    )
+  }
+
+  private fun assertOverlayDescription(
+    size: String,
+    fileSystemState: FileSystemState,
+    hasAvailableSpace: Boolean,
+    expectedReason: Int
+  ) {
+    coEvery {
+      mockAvailableSpaceCalculator.hasAvailableSpaceForBook(any())
+    } returns hasAvailableSpace
+    setContent(
+      item = mockBookItem(
+        book = mockLibkiwixBook(title = "Kotlin", size = size),
+        fileSystemState = fileSystemState
+      )
+    )
+    composeTestRule
+      .onNodeWithTag(ONLINE_BOOK_OVERLAY_TESTING_TAG)
+      .assertContentDescriptionEquals(
+        "Kotlin, ${Byte(size).humanReadable}. ${context.getString(expectedReason)}"
+      )
   }
 
   @Test

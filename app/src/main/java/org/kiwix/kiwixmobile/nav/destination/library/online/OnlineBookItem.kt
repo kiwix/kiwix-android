@@ -42,12 +42,14 @@ import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.ui.theme.KiwixTheme
 import org.kiwix.kiwixmobile.core.ui.theme.PureGrey
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.ONLINE_BOOK_DISABLED_COLOR_ALPHA
+import org.kiwix.kiwixmobile.core.zim_manager.Byte
 import org.kiwix.kiwixmobile.ui.BookContent
 import org.kiwix.kiwixmobile.ui.LibraryCard
 import org.kiwix.kiwixmobile.zimManager.Fat32Checker.FileSystemState.CannotWrite4GbFile
 import org.kiwix.kiwixmobile.zimManager.Fat32Checker.FileSystemState.DetectingFileSystem
 import org.kiwix.kiwixmobile.zimManager.libraryView.AvailableSpaceCalculator
 import org.kiwix.kiwixmobile.zimManager.libraryView.LibraryListItem.BookItem
+import org.kiwix.kiwixmobile.core.R as CoreR
 
 const val ONLINE_BOOK_ITEM_TESTING_TAG = "onlineBookItemTestingTag"
 const val ONLINE_BOOK_SIZE_TEXT_TESTING_TAG = "onlineBookSizeTextTestingTag"
@@ -102,7 +104,7 @@ private fun ShowDetectingFileSystemUi(
 ) {
   if (!isClickable) {
     val context = LocalContext.current
-    val detectingFileSystemMessage = stringResource(R.string.detecting_file_system)
+    val overlayDescription = overlayContentDescription(item)
     val handleStorageCheckClick = {
       when (item.fileSystemState) {
         CannotWrite4GbFile -> context.toast(R.string.file_system_does_not_support_4gb)
@@ -126,7 +128,7 @@ private fun ShowDetectingFileSystemUi(
             }
           }
         }.semantics {
-          contentDescription = detectingFileSystemMessage
+          contentDescription = overlayDescription
         }.testTag(ONLINE_BOOK_OVERLAY_TESTING_TAG)
         .throttledClickable(
           onClick = handleStorageCheckClick,
@@ -134,4 +136,16 @@ private fun ShowDetectingFileSystemUi(
         )
     )
   }
+}
+
+@Composable
+private fun overlayContentDescription(item: BookItem): String {
+  val reason = stringResource(
+    when {
+      item.canBeDownloaded -> CoreR.string.download_no_space
+      item.fileSystemState == DetectingFileSystem -> R.string.detecting_file_system
+      else -> R.string.file_system_does_not_support_4gb
+    }
+  )
+  return "${item.book.title}, ${Byte(item.book.size).humanReadable}. $reason"
 }
