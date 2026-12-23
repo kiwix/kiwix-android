@@ -53,8 +53,8 @@ class DownloadRoomEntityConvertersTest {
   }
 
   @Test
-  fun `ErrorConverter maps unknown database value to Error UNKNOWN`() {
-    assertEquals(Error.UNKNOWN, errorConverter.convertToEntityProperty(UNKNOWN_DB_VALUE))
+  fun `ErrorConverter maps unmapped database value to Error UNKNOWN`() {
+    assertEquals(Error.UNKNOWN, errorConverter.convertToEntityProperty(UNMAPPED_ERROR_DB_VALUE))
   }
 
   @Test
@@ -79,5 +79,6 @@ class DownloadRoomEntityConvertersTest {
 
   companion object {
     private const val UNKNOWN_DB_VALUE = 9999
+    private const val UNMAPPED_ERROR_DB_VALUE = 14
   }
 }
