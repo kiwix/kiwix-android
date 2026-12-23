@@ -23,6 +23,7 @@ import android.os.Build
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
+import com.tonyodev.fetch2.Error
 import com.tonyodev.fetch2.Status
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -220,11 +221,48 @@ class DownloadRoomDaoTest {
     assertThat(ids).containsExactlyInAnyOrder(1, 4)
   }
 
+  @Test
+  fun `saveDownload preserves Fetch error and status values through Room converters`() = runTest {
+    val failedNoNetwork = downloadRoomEntity(
+      downloadId = 1,
+      status = Status.FAILED,
+      error = Error.NO_NETWORK_CONNECTION
+    )
+    val failedUnknown = downloadRoomEntity(
+      downloadId = 2,
+      status = Status.FAILED,
+      error = Error.UNKNOWN
+    )
+    val completed = downloadRoomEntity(
+      downloadId = 3,
+      status = Status.COMPLETED,
+      error = Error.NONE
+    )
+
+    saveTestDownloads(listOf(failedNoNetwork, failedUnknown, completed))
+
+    val savedNoNetwork = downloadRoomDao.getEntityForDownloadId(1)
+    assertNotNull(savedNoNetwork)
+    assertEquals(Status.FAILED, savedNoNetwork?.status)
+    assertEquals(Error.NO_NETWORK_CONNECTION, savedNoNetwork?.error)
+
+    val savedUnknown = downloadRoomDao.getEntityForDownloadId(2)
+    assertNotNull(savedUnknown)
+    assertEquals(Status.FAILED, savedUnknown?.status)
+    assertEquals(Error.UNKNOWN, savedUnknown?.error)
+
+    val savedCompleted = downloadRoomDao.getEntityForDownloadId(3)
+    assertNotNull(savedCompleted)
+    assertEquals(Status.COMPLETED, savedCompleted?.status)
+    assertEquals(Error.NONE, savedCompleted?.error)
+  }
+
   private fun downloadRoomEntity(
     downloadId: Long = 1,
     bookId: String = "bookId",
     title: String = "title",
     status: Status = Status.NONE,
+    error: Error = Error.NONE,
     file: String = "file",
     pauseReason: PauseReason = PauseReason.NONE
   ): DownloadRoomEntity =
@@ -244,6 +282,7 @@ class DownloadRoomDaoTest {
       name = "name",
       favIcon = "favicon",
       status = status,
+      error = error,
       file = file,
       pauseReason = pauseReason
     )
