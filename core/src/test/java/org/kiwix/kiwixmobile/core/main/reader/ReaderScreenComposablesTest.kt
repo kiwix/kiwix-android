@@ -22,7 +22,6 @@ import android.os.Build
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,7 +71,6 @@ import org.robolectric.annotation.Config
  * This ensures we test real user-visible behavior, not internal
  * composable implementation details.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.R])
 class ReaderScreenComposablesTest {
@@ -961,7 +959,8 @@ class ReaderScreenComposablesTest {
     if (root.contentDescription == contentDescription && root.hasOnClickListeners()) return root
     if (root is ViewGroup) {
       for (i in 0 until root.childCount) {
-        findPreviewOverlay(root.getChildAt(i), contentDescription)?.let { return it }
+        findPreviewOverlay(root.getChildAt(i), contentDescription)
+          ?.let { return@findPreviewOverlay it }
       }
     }
     return null
