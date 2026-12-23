@@ -66,6 +66,7 @@ import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.core.utils.dialog.KiwixDialog
 import org.kiwix.kiwixmobile.core.zim_manager.ConnectivityObserver
 import org.kiwix.kiwixmobile.core.zim_manager.NetworkState
+import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem.BookOnDisk
 import org.kiwix.kiwixmobile.main.KiwixMainActivity
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ObserveNetworkState
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ObserveOnlineLibrary
@@ -1614,6 +1615,134 @@ class OnlineLibraryViewModelTest {
       coVerify(exactly = 1) { observeLibrary.prefetchLanguageTab("", "", "fra") }
       coVerify(exactly = 1) { observeLibrary.prefetchLanguageTab("", "", "deu") }
     }
+
+    @Test
+    fun `tab counts subtract downloaded books and update live when local books change`() =
+      runTest {
+        val localBooksFlow = MutableStateFlow(
+          listOf(
+            BookOnDisk(book = LibkiwixBook(_id = "sun-1"), zimReaderSource = mockk(relaxed = true)),
+            BookOnDisk(book = LibkiwixBook(_id = "sun-2"), zimReaderSource = mockk(relaxed = true))
+          )
+        )
+        every { libkiwixBookOnDisk.books() } returns localBooksFlow
+        viewModel.onClearedExposed()
+        viewModel = OnlineLibraryViewModel(
+          downloaderProvider,
+          kiwixDataStore,
+          bookUtils,
+          libkiwixBookOnDisk,
+          downloadDao,
+          availableSpaceCalculator,
+          permissionChecker,
+          context,
+          connectivityObserver,
+          connectivityManager,
+          observeItems,
+          resolveClick,
+          observeLibrary,
+          refreshAction,
+          observeNetwork,
+          storageDeviceProvider,
+          onlineLibraryTabsUseCase,
+          mainDispatcherRule.dispatcher
+        )
+        advanceUntilIdle()
+
+        val sunBooks = (1..5).map { index -> LibkiwixBook(_id = "sun-$index") }
+        val engBooks = (1..3).map { index -> LibkiwixBook(_id = "eng-$index") }
+        coEvery { observeLibrary.prefetchLanguageTab("", "", "sun") } returns
+          OnlineLibraryViewModel.LanguagePrefetchResult(
+            books = sunBooks,
+            totalPages = 1,
+            totalResults = 5
+          )
+
+        viewModel.handleFiltersChanged(OnlineLibraryViewModel.FiltersInput("", "eng,sun", "", ""))
+        viewModel.handleLibraryState(
+          Success(
+            books = engBooks,
+            totalPages = 4,
+            request = viewModel.currentRequest,
+            totalResults = 100
+          )
+        )
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.tabs.map { it.languageCode to it.resultCount })
+          .containsExactly("eng" to 100, "sun" to 3)
+
+        localBooksFlow.value = listOf(
+          BookOnDisk(book = LibkiwixBook(_id = "sun-1"), zimReaderSource = mockk(relaxed = true))
+        )
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.tabs.map { it.languageCode to it.resultCount })
+          .containsExactly("eng" to 100, "sun" to 4)
+      }
+
+    @Test
+    fun `active tab count subtracts downloaded books without double subtracting on loadMore`() =
+      runTest {
+        val localBooksFlow = MutableStateFlow(
+          listOf(
+            BookOnDisk(book = LibkiwixBook(_id = "eng-1"), zimReaderSource = mockk(relaxed = true)),
+            BookOnDisk(book = LibkiwixBook(_id = "eng-4"), zimReaderSource = mockk(relaxed = true))
+          )
+        )
+        every { libkiwixBookOnDisk.books() } returns localBooksFlow
+        viewModel.onClearedExposed()
+        viewModel = OnlineLibraryViewModel(
+          downloaderProvider,
+          kiwixDataStore,
+          bookUtils,
+          libkiwixBookOnDisk,
+          downloadDao,
+          availableSpaceCalculator,
+          permissionChecker,
+          context,
+          connectivityObserver,
+          connectivityManager,
+          observeItems,
+          resolveClick,
+          observeLibrary,
+          refreshAction,
+          observeNetwork,
+          storageDeviceProvider,
+          onlineLibraryTabsUseCase,
+          mainDispatcherRule.dispatcher
+        )
+        advanceUntilIdle()
+
+        viewModel.handleFiltersChanged(OnlineLibraryViewModel.FiltersInput("", "eng", "", ""))
+        val page0Request = viewModel.currentRequest
+        viewModel.handleLibraryState(
+          Success(
+            books = listOf(
+              LibkiwixBook(_id = "eng-1"),
+              LibkiwixBook(_id = "eng-2"),
+              LibkiwixBook(_id = "eng-3")
+            ),
+            totalPages = 2,
+            request = page0Request,
+            totalResults = 50
+          )
+        )
+        assertThat(viewModel.uiState.value.tabs.single().resultCount).isEqualTo(49)
+
+        viewModel.handleLibraryState(
+          Success(
+            books = listOf(
+              LibkiwixBook(_id = "eng-4"),
+              LibkiwixBook(_id = "eng-5")
+            ),
+            totalPages = 2,
+            request = page0Request.copy(isLoadMoreItem = true, page = 1),
+            totalResults = 50
+          )
+        )
+        assertThat(viewModel.uiState.value.tabs.single().resultCount).isEqualTo(48)
+      }
 
     @Test
     fun `selectTab restores cached books without emitting new request`() = runTest {

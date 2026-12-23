@@ -283,6 +283,7 @@ class OnlineLibraryViewModel @Inject constructor(
   internal var totalPages: Int = 0
   private val cachedLanguageCounts = ConcurrentHashMap<String, Int>()
   private val attemptedCountLanguages = ConcurrentHashMap.newKeySet<String>()
+  private val localBookIds = MutableStateFlow<Set<String>>(emptySet())
   private var languageCountJob: Job? = null
   private var activeCountFilterKey: Pair<String, String>? = null
   private val coroutineJobs: MutableList<Job> = mutableListOf()
@@ -304,6 +305,7 @@ class OnlineLibraryViewModel @Inject constructor(
   private fun observeFlows() {
     coroutineJobs.apply {
       add(observeLibraryItems())
+      add(observeLocalBookIds())
       add(updateNetworkStates())
       add(observeLibrary())
       add(observeFilters())
@@ -334,6 +336,19 @@ class OnlineLibraryViewModel @Inject constructor(
     throwable.printStackTrace()
     Log.e("OnlineLibraryViewModel", "Error----$throwable")
   }.launchIn(viewModelScope)
+
+  private fun observeLocalBookIds() =
+    libkiwixBookOnDisk.books()
+      .map { bookOnDiskList ->
+        bookOnDiskList.mapNotNull { it.book.id.takeIf(String::isNotBlank) }.toSet()
+      }
+      .distinctUntilChanged()
+      .flowOn(ioDispatcher)
+      .onEach { ids ->
+        localBookIds.value = ids
+        refreshTabCountsFromCache()
+      }
+      .launchIn(viewModelScope)
 
   private fun updateLibraryItems(items: List<LibraryListItem>) {
     _uiState.update { current ->
@@ -401,7 +416,7 @@ class OnlineLibraryViewModel @Inject constructor(
     )
     clearCachedCountsIfFiltersChanged(result.newRequest?.query, result.newRequest?.category)
     val tabsWithCounts = result.tabs.map { tab ->
-      tab.copy(resultCount = tab.resultCount ?: cachedLanguageCounts[tab.languageCode.orEmpty()])
+      tab.copy(resultCount = resolveVisibleTabCount(tab))
     }
     _uiState.update { current ->
       current.copy(
@@ -603,14 +618,13 @@ class OnlineLibraryViewModel @Inject constructor(
       )
 
       is Success -> {
-        state.totalResults?.let {
-          updateLanguageCount(
-            filterKey = state.request.query.orEmpty() to state.request.category.orEmpty(),
-            language = state.request.lang.orEmpty(),
-            count = it
-          )
-        }
         handleSuccessState(state)
+        val language = runCatching { state.request.lang.orEmpty() }.getOrDefault("")
+        val rawTotal = state.totalResults ?: cachedLanguageCounts[language]
+        rawTotal?.let {
+          val filterKey = state.request.query.orEmpty() to state.request.category.orEmpty()
+          updateLanguageCount(filterKey = filterKey, language = language, count = it)
+        }
         refreshMissingLanguageCounts()
       }
 
@@ -651,9 +665,6 @@ class OnlineLibraryViewModel @Inject constructor(
     prefetched: LanguagePrefetchResult
   ) {
     if (filterKey != currentFilterKey()) return
-    prefetched.totalResults?.let { count ->
-      updateLanguageCount(filterKey, language, count)
-    }
     onlineLibraryTabsUseCase.populatePrefetchedTab(
       tabKey = language,
       books = prefetched.books,
@@ -661,6 +672,9 @@ class OnlineLibraryViewModel @Inject constructor(
       totalResults = prefetched.totalResults,
       isActiveTab = language == currentRequest.lang.orEmpty()
     )
+    prefetched.totalResults?.let { count ->
+      updateLanguageCount(filterKey, language, count)
+    }
   }
 
   private fun findNextLanguageNeedingCount(): String? {
@@ -683,12 +697,35 @@ class OnlineLibraryViewModel @Inject constructor(
   ) {
     if (filterKey != currentFilterKey()) return
     cachedLanguageCounts[language] = count
+    val visibleCount = computeVisibleTabCount(language, count)
     _uiState.update { state ->
       val tabs = state.tabs.map { tab ->
-        if (tab.languageCode.orEmpty() == language) tab.copy(resultCount = count) else tab
+        if (tab.languageCode.orEmpty() == language) tab.copy(resultCount = visibleCount) else tab
       }
       state.copy(tabs = tabs)
     }
+  }
+
+  private fun refreshTabCountsFromCache() {
+    if (cachedLanguageCounts.isEmpty()) return
+    _uiState.update { state ->
+      val tabs = state.tabs.map { tab ->
+        tab.copy(resultCount = resolveVisibleTabCount(tab))
+      }
+      state.copy(tabs = tabs)
+    }
+  }
+
+  private fun resolveVisibleTabCount(tab: LanguageTab): Int? {
+    val lang = tab.languageCode.orEmpty()
+    return cachedLanguageCounts[lang]?.let { computeVisibleTabCount(lang, it) }
+      ?: tab.resultCount
+  }
+
+  private fun computeVisibleTabCount(language: String, rawTotal: Int): Int {
+    val loadedBooks = onlineLibraryTabsUseCase.tabDataMap[language]?.books.orEmpty()
+    val downloadedCount = loadedBooks.count { it.id in localBookIds.value }
+    return (rawTotal - downloadedCount).coerceAtLeast(ZERO)
   }
 
   private suspend fun handleSuccessState(state: Success) {
