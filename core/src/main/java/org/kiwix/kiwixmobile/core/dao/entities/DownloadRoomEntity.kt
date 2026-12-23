@@ -111,7 +111,7 @@ class StatusConverter {
   fun convertToEntityProperty(databaseValue: Int): Status = Status.valueOf(databaseValue)
 
   @TypeConverter
-  fun convertToDatabaseValue(status: Status): Int = status.ordinal
+  fun convertToDatabaseValue(status: Status): Int = status.value
 }
 
 class ErrorConverter {
@@ -119,7 +119,7 @@ class ErrorConverter {
   fun convertToEntityProperty(databaseValue: Int) = Error.valueOf(databaseValue)
 
   @TypeConverter
-  fun convertToDatabaseValue(error: Error): Int = error.ordinal
+  fun convertToDatabaseValue(error: Error): Int = error.value
 }
 
 class PauseReasonConverter {
