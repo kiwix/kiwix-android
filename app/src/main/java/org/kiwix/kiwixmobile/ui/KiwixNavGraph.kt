@@ -158,7 +158,7 @@ fun KiwixNavGraph(
             .Builder()
             .setPopUpTo(KiwixDestination.Intro.route, inclusive = true)
             .build()
-          navController.navigate(KiwixDestination.Library.route, navOptions)
+          navController.navigate(KiwixDestination.Library.createRoute(), navOptions)
         }
       )
     }
