@@ -1423,12 +1423,17 @@ private fun ColumnScope.TabItemCard(
             )
             val clickableView = View(context).apply {
               layoutParams = FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
-              // Prevent clicking inside the webView when tabs are active.
-              setOnClickListener { onReaderAction(SelectTab(index)) }
-              contentDescription = title
             }
             addView(clickableView)
           }
+        },
+        update = { frameLayout ->
+          val clickableView = frameLayout.getChildAt(1)
+          // Prevent clicking inside the webView when tabs are active.
+          // Re-set on every recomposition so a stale `index`/`title` from an
+          // earlier tab close is never captured (factory runs only once).
+          clickableView.setOnClickListener { onReaderAction(SelectTab(index)) }
+          clickableView.contentDescription = title
         },
         modifier = Modifier
           .fillMaxSize()

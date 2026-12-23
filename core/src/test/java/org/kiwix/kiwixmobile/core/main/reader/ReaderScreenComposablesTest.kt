@@ -19,11 +19,14 @@
 package org.kiwix.kiwixmobile.core.main.reader
 
 import android.os.Build
+import android.view.View
+import android.view.ViewGroup
 import android.widget.FrameLayout
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -42,6 +45,8 @@ import androidx.navigation.compose.rememberNavController
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,7 +71,6 @@ import org.robolectric.annotation.Config
  * This ensures we test real user-visible behavior, not internal
  * composable implementation details.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.R])
 class ReaderScreenComposablesTest {
@@ -939,5 +943,176 @@ class ReaderScreenComposablesTest {
     composeTestRule
       .onNodeWithText("Tab 2 Title", useUnmergedTree = true)
       .assertIsDisplayed()
+  }
+
+  private fun createMockTabWebView(tabTitle: String): KiwixWebView =
+    mockk<KiwixWebView>(relaxed = true).also { webView ->
+      every { webView.title } returns tabTitle
+      every { webView.parent } returns null
+      every { webView.layoutParams } returns FrameLayout.LayoutParams(
+        FrameLayout.LayoutParams.MATCH_PARENT,
+        FrameLayout.LayoutParams.MATCH_PARENT
+      )
+    }
+
+  private fun findPreviewOverlay(root: View, contentDescription: String): View? {
+    if (root.contentDescription == contentDescription && root.hasOnClickListeners()) return root
+    if (root is ViewGroup) {
+      for (i in 0 until root.childCount) {
+        findPreviewOverlay(root.getChildAt(i), contentDescription)
+          ?.let { return@findPreviewOverlay it }
+      }
+    }
+    return null
+  }
+
+  private fun renderStatefulTabSwitcher(
+    initialWebViews: List<KiwixWebView>,
+    initialSelectedIndex: Int = 0,
+    onSelectTab: (Int) -> Unit
+  ): Pair<() -> View, () -> Unit> {
+    val tabsState = mutableStateOf(
+      TabsManager.TabsState(
+        webViews = initialWebViews,
+        selectedIndex = initialSelectedIndex
+      )
+    )
+    lateinit var rootView: View
+    composeTestRule.setContent {
+      rootView = LocalView.current
+      val navController = rememberNavController()
+      val snackBarHostState = remember { SnackbarHostState() }
+      ReaderScreen(
+        state = createTestState(
+          showTabSwitcher = true,
+          tabsState = tabsState.value
+        ),
+        snackBarHost = snackBarHostState,
+        onReaderAction = { action ->
+          when (action) {
+            is ReaderAction.CloseTab -> {
+              val current = tabsState.value
+              val updated = current.webViews.toMutableList().apply { removeAt(action.position) }
+              val selected = when {
+                updated.isEmpty() -> 0
+                current.selectedIndex > updated.lastIndex -> updated.lastIndex
+                current.selectedIndex > action.position -> current.selectedIndex - 1
+                else -> current.selectedIndex
+              }
+              tabsState.value = current.copy(webViews = updated, selectedIndex = selected)
+            }
+
+            is ReaderAction.SelectTab -> onSelectTab(action.position)
+            else -> Unit
+          }
+        },
+        actionMenuItems = emptyList(),
+        onUserBackPressed = { BackPressActivityExtensions.Super.ShouldCall },
+        navHostController = navController,
+        mainActivityBottomAppBarScrollBehaviour = null,
+        navigationIcon = {}
+      )
+    }
+    composeTestRule.waitForIdle()
+    return { rootView } to { composeTestRule.waitForIdle() }
+  }
+
+  @Test
+  fun readerScreen_tabSwitcher_closeFirstTab_tappingSecondPreviewSelectsIndexZero() {
+    val webViewA = createMockTabWebView("Tab A")
+    val webViewB = createMockTabWebView("Tab B")
+    val webViewC = createMockTabWebView("Tab C")
+    val selectedIndices = mutableListOf<Int>()
+    val (getRootView, waitForIdle) = renderStatefulTabSwitcher(
+      initialWebViews = listOf(webViewA, webViewB, webViewC),
+      initialSelectedIndex = 0,
+      onSelectTab = { selectedIndices.add(it) }
+    )
+
+    val previewBeforeClose = findPreviewOverlay(getRootView(), "Tab B")
+    assertNotNull(previewBeforeClose)
+
+    composeTestRule.onNodeWithTag("${CLOSE_TAB_BUTTON_TESTING_TAG}0").performClick()
+    waitForIdle()
+
+    val previewAfterClose = findPreviewOverlay(getRootView(), "Tab B")
+    assertNotNull(previewAfterClose)
+    assertSame(previewBeforeClose, previewAfterClose)
+
+    previewAfterClose!!.performClick()
+    assertEquals(listOf(0), selectedIndices)
+  }
+
+  @Test
+  fun readerScreen_tabSwitcher_closeMiddleTab_tappingThirdPreviewSelectsIndexOne() {
+    val webViewA = createMockTabWebView("Tab A")
+    val webViewB = createMockTabWebView("Tab B")
+    val webViewC = createMockTabWebView("Tab C")
+    val selectedIndices = mutableListOf<Int>()
+    val (getRootView, waitForIdle) = renderStatefulTabSwitcher(
+      initialWebViews = listOf(webViewA, webViewB, webViewC),
+      initialSelectedIndex = 0,
+      onSelectTab = { selectedIndices.add(it) }
+    )
+
+    val previewBeforeClose = findPreviewOverlay(getRootView(), "Tab C")
+    assertNotNull(previewBeforeClose)
+
+    composeTestRule.onNodeWithTag("${CLOSE_TAB_BUTTON_TESTING_TAG}1").performClick()
+    waitForIdle()
+
+    val previewAfterClose = findPreviewOverlay(getRootView(), "Tab C")
+    assertNotNull(previewAfterClose)
+    assertSame(previewBeforeClose, previewAfterClose)
+
+    previewAfterClose!!.performClick()
+    assertEquals(listOf(1), selectedIndices)
+  }
+
+  @Test
+  fun readerScreen_tabSwitcher_closeFirstOfTwoTabs_tappingRemainingPreviewSelectsIndexZero() {
+    val webViewA = createMockTabWebView("Tab A")
+    val webViewB = createMockTabWebView("Tab B")
+    val selectedIndices = mutableListOf<Int>()
+    val (getRootView, waitForIdle) = renderStatefulTabSwitcher(
+      initialWebViews = listOf(webViewA, webViewB),
+      initialSelectedIndex = 1,
+      onSelectTab = { selectedIndices.add(it) }
+    )
+
+    val previewBeforeClose = findPreviewOverlay(getRootView(), "Tab B")
+    assertNotNull(previewBeforeClose)
+
+    composeTestRule.onNodeWithTag("${CLOSE_TAB_BUTTON_TESTING_TAG}0").performClick()
+    waitForIdle()
+
+    val previewAfterClose = findPreviewOverlay(getRootView(), "Tab B")
+    assertNotNull(previewAfterClose)
+    assertSame(previewBeforeClose, previewAfterClose)
+
+    previewAfterClose!!.performClick()
+    assertEquals(listOf(0), selectedIndices)
+  }
+
+  @Test
+  fun readerScreen_tabSwitcher_closeLastTab_tappingMiddlePreviewSelectsIndexOne() {
+    val webViewA = createMockTabWebView("Tab A")
+    val webViewB = createMockTabWebView("Tab B")
+    val webViewC = createMockTabWebView("Tab C")
+    val selectedIndices = mutableListOf<Int>()
+    val (getRootView, waitForIdle) = renderStatefulTabSwitcher(
+      initialWebViews = listOf(webViewA, webViewB, webViewC),
+      initialSelectedIndex = 0,
+      onSelectTab = { selectedIndices.add(it) }
+    )
+
+    composeTestRule.onNodeWithTag("${CLOSE_TAB_BUTTON_TESTING_TAG}2").performClick()
+    waitForIdle()
+
+    val previewAfterClose = findPreviewOverlay(getRootView(), "Tab B")
+    assertNotNull(previewAfterClose)
+
+    previewAfterClose!!.performClick()
+    assertEquals(listOf(1), selectedIndices)
   }
 }
