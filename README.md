@@ -98,7 +98,7 @@ This variable should only be set when building an APK. If you set this variable 
 
 - 📚 [Libkiwix](https://github.com/kiwix/java-libkiwix) - Kotlin/Java binding for the core Kiwix library.
 - 🗡️ [Dagger Hilt](https://dagger.dev/hilt/) - Dependency injector for Android and Java.
-- 🔄 [Retrofit](https://square.github.io/retrofit/) - Turns REST API into a Java interface.
+- 🔄 [Retrofit](https://lysine.dev/retrofit/) - Turns REST API into a Java interface.
 - 🌐 [OkHttp](https://github.com/square/okhttp) - HTTP client for Android and Java.
 - 🎭  [Mockito](https://github.com/mockito/mockito) - Mocking framework for unit tests.
 - 🗃️ [ObjectBox](https://github.com/objectbox/objectbox-java) - Reactive NoSQL Database.
