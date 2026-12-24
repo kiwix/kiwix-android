@@ -41,8 +41,6 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.isNetworkAvailable
-import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.isWifi
-import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.nav.destination.library.online.repository.OnlineLibraryRepository
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryRequest
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState
@@ -50,12 +48,11 @@ import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibr
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Loading
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.NoInternetConnection
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Success
-import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.WifiOnlyException
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ObserveOnlineLibraryTest {
   private val repository: OnlineLibraryRepository = mockk()
-  private val kiwixDataStore: KiwixDataStore = mockk()
   private val connectivityManager: ConnectivityManager = mockk()
 
   private lateinit var observeOnlineLibrary: ObserveOnlineLibrary
@@ -64,7 +61,6 @@ class ObserveOnlineLibraryTest {
   fun setup() {
     observeOnlineLibrary = ObserveOnlineLibrary(
       repository,
-      kiwixDataStore,
       connectivityManager
     )
   }
@@ -99,26 +95,8 @@ class ObserveOnlineLibraryTest {
   }
 
   @Test
-  fun `mobile with wifiOnly true emits WifiOnlyException`() = runTest {
+  fun `network available emits Idle then repository data`() = runTest {
     every { connectivityManager.isNetworkAvailable() } returns true
-    every { connectivityManager.isWifi() } returns false
-    every { kiwixDataStore.wifiOnly } returns flowOf(true)
-    val request = onlineLibraryRequest()
-    val results = observeOnlineLibrary(
-      flowOf(request)
-    ).toList()
-
-    assertThat(listOf(WifiOnlyException)).isEqualTo(results)
-
-    coVerify(exactly = 0) {
-      repository.fetchOnlineLibrary(request)
-    }
-  }
-
-  @Test
-  fun `wifi emits Idle then repository data`() = runTest {
-    every { connectivityManager.isNetworkAvailable() } returns true
-    every { connectivityManager.isWifi() } returns true
     val request = onlineLibraryRequest()
     val repoFlow = flowOf(
       Loading(false),
@@ -144,36 +122,8 @@ class ObserveOnlineLibraryTest {
   }
 
   @Test
-  fun `mobile with wifiOnly false proceeds to repository`() = runTest {
-    every { connectivityManager.isNetworkAvailable() } returns true
-    every { connectivityManager.isWifi() } returns false
-    every { kiwixDataStore.wifiOnly } returns flowOf(false)
-    val request = onlineLibraryRequest()
-    val repoFlow = flowOf(
-      Success(request, emptyList(), 1)
-    )
-
-    coEvery {
-      repository.fetchOnlineLibrary(request)
-    } returns repoFlow
-
-    val results = observeOnlineLibrary(
-      flowOf(request)
-    ).toList()
-
-    assertEquals(
-      listOf(
-        Idle(false),
-        Success(request, emptyList(), 1)
-      ),
-      results
-    )
-  }
-
-  @Test
   fun `latest request cancels previous one`() = runTest {
     every { connectivityManager.isNetworkAvailable() } returns true
-    every { connectivityManager.isWifi() } returns true
 
     val requestFlow = MutableSharedFlow<OnlineLibraryRequest>()
 
@@ -182,7 +132,7 @@ class ObserveOnlineLibraryTest {
 
     val slowFlow = flow {
       emit(Loading(false))
-      delay(1000)
+      delay(1000.milliseconds)
       emit(Success(request1, emptyList(), 1))
     }
 
@@ -204,7 +154,7 @@ class ObserveOnlineLibraryTest {
       observeOnlineLibrary(requestFlow).toList(results)
     }
     requestFlow.emit(request1)
-    advanceTimeBy(1)
+    advanceTimeBy(1.milliseconds)
     requestFlow.emit(request2)
 
     advanceUntilIdle()

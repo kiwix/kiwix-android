@@ -283,10 +283,8 @@
   <string name="all_files_permission_needed_message" fuzzy="true">Pro pòdere atzèdere a totu sos documentos ZIM subra de su dispositivu est netzessàriu frunire a s\'aplicatzione s\'atzessu a totu sos documentos</string>
   <string name="allowed">Permìtidu</string>
   <string name="not_allowed">Non permìtidu</string>
-  <string name="denied_internet_permission_message">Abìlita su wifi pro iscarrigare cuntenutos</string>
   <string name="system_unable_to_grant_permission_message">Su sistema no est in gradu de frunire su permissu!</string>
   <string name="allow">Permite</string>
-  <string name="swipe_down_for_library">Iscurre cara a bassu pro sa biblioteca</string>
   <string name="no_notes">Peruna nota</string>
   <string name="notes_from_all_books">Pòmpia sas notas de totu sos libros</string>
   <string name="search_notes">Chirca notas</string>

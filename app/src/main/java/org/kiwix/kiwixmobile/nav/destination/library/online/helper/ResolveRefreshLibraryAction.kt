@@ -19,36 +19,28 @@
 package org.kiwix.kiwixmobile.nav.destination.library.online.helper
 
 import android.net.ConnectivityManager
-import kotlinx.coroutines.flow.first
 import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.isNetworkAvailable
-import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.isWifi
-import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.NoInternetWithContent
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.NoInternetWithEmptyContent
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.Proceed
-import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.WifiOnlyBlocked
 import javax.inject.Inject
 
 class ResolveRefreshLibraryAction @Inject constructor(
-  private val kiwixDataStore: KiwixDataStore,
   private val connectivityManager: ConnectivityManager
 ) {
   sealed class Result {
     object Proceed : Result()
     object NoInternetWithContent : Result()
     object NoInternetWithEmptyContent : Result()
-    object WifiOnlyBlocked : Result()
   }
 
-  suspend operator fun invoke(hasItems: Boolean): Result =
+  operator fun invoke(hasItems: Boolean): Result =
     if (!connectivityManager.isNetworkAvailable()) {
       if (hasItems) {
         NoInternetWithContent
       } else {
         NoInternetWithEmptyContent
       }
-    } else if (kiwixDataStore.wifiOnly.first() && !connectivityManager.isWifi()) {
-      WifiOnlyBlocked
     } else {
       Proceed
     }

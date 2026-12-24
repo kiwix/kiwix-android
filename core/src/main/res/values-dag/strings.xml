@@ -305,10 +305,8 @@
   <string name="all_files_permission_needed_message" fuzzy="true">Di yi niŋ ka a bori ni a nya zim fasara nima zaa bimbuɣisirigu ni din ŋuna di to ni ti nya soli a fasara nima zaa ni</string>
   <string name="allowed">Soli beni</string>
   <string name="not_allowed">Soli kani</string>
-  <string name="denied_internet_permission_message">Pahimi suɣilo niŋmi Wifi din yɛn chɛ ka a tooi deei lahabali</string>
   <string name="system_unable_to_grant_permission_message">Di puuni bi tooi ti soli!</string>
   <string name="allow">Saɣima</string>
-  <string name="swipe_down_for_library">Dihimi gbuni zaŋ n-ti Karimbu shee</string>
   <string name="no_notes">Lahabaya kani</string>
   <string name="notes_from_all_books">Lihimi Lahabaya din Yina Buku nima Zaa ni</string>
   <string name="search_notes">Vihimi lahabaya</string>
