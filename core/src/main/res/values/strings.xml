@@ -341,7 +341,6 @@
   <string name="no_devices_found" tools:keep="@string/no_devices_found">No devices detected. Tap on search button to try again.</string>
   <string name="no_nearby_devices_title">No nearby devices found</string>
   <string name="searching_nearby_devices">Searching for nearby devices…</string>
-  <string name="keep_kiwix_open_hint">Keep Kiwix open on the other device with Wi-Fi turned on.</string>
   <string name="scan_for_devices">Scan for devices</string>
   <string name="files_for_transfer" tools:keep="@string/files_for_transfer">FILES FOR TRANSFER</string>
   <string name="files_for_transfer_section_title">Books to send</string>
@@ -349,11 +348,10 @@
   <string name="file_status_sending">Transferring…</string>
   <string name="file_status_sent">Done</string>
   <string name="file_status_failed">Failed</string>
-  <string name="transfer_files_title">Transfer Files</string>
+  <string name="transfer_files_title">Transfer Books</string>
   <string name="transfer_tab_receive">Receive</string>
   <string name="transfer_tab_send">Send</string>
   <string name="select_books_to_send_title">No books selected</string>
-  <string name="select_books_to_send_hint">Long-press books in your Library or pick ZIM files to send to a nearby device.</string>
   <string name="select_books_button">Select books</string>
   <string name="select_books_sheet_title">Select books to send</string>
   <string name="confirm_selected_books">Select (%1$d)</string>

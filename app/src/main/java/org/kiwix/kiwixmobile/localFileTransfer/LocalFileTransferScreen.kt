@@ -132,6 +132,11 @@ fun LocalFileTransferScreen(
     }
   ) { padding ->
     Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+      ConnectedPeerBanner(
+        state = state,
+        isTransferActive = isTransferActive,
+        onDisconnectClick = onCancelTransferClick
+      )
       TransferModeTabs(
         selectedTabIndex = selectedTabIndex,
         enabled = !isTransferActive,
@@ -336,15 +341,32 @@ private fun SendTabContent(
 }
 
 @Composable
+private fun ConnectedPeerBanner(
+  state: LocalFileTransferUiState,
+  isTransferActive: Boolean,
+  onDisconnectClick: () -> Unit
+) {
+  if (!isTransferActive) return
+  val peerLabel = state.connectedDeviceName.ifBlank {
+    state.peers.firstOrNull()?.deviceName.orEmpty()
+  }
+  if (peerLabel.isBlank()) return
+  val allFinished = state.transferFiles.isNotEmpty() &&
+    state.transferFiles.all { it.fileStatus == SENT || it.fileStatus == ERROR }
+  ConnectedPeerHeader(
+    peerLabel = peerLabel,
+    showDisconnect = !allFinished,
+    onDisconnectClick = onDisconnectClick
+  )
+}
+
+@Composable
 private fun ActiveTransferList(
   state: LocalFileTransferUiState,
   isReceiverTab: Boolean,
   onCancelTransferClick: () -> Unit,
   onDoneClick: () -> Unit
 ) {
-  val peerLabel = state.connectedDeviceName.ifBlank {
-    state.peers.firstOrNull()?.deviceName.orEmpty()
-  }
   val allCompleted = state.transferFiles.isNotEmpty() &&
     state.transferFiles.all { it.fileStatus == SENT }
   val allFinished = state.transferFiles.isNotEmpty() &&
@@ -358,16 +380,6 @@ private fun ActiveTransferList(
         .fillMaxWidth(),
       contentPadding = PaddingValues(bottom = SIXTEEN_DP)
     ) {
-      if (peerLabel.isNotBlank()) {
-        item(key = "connected_peer") {
-          ConnectedPeerHeader(
-            peerLabel = peerLabel,
-            showDisconnect = !allFinished,
-            onDisconnectClick = onCancelTransferClick,
-            modifier = Modifier.animateItem()
-          )
-        }
-      }
       item(key = "transfer_header") {
         TransferProgressHeader(
           isReceiverTab = isReceiverTab,
@@ -747,13 +759,6 @@ private fun EmptyPeersBody(
     color = MaterialTheme.colorScheme.onSurface,
     textAlign = TextAlign.Center
   )
-  Spacer(modifier = Modifier.height(EIGHT_DP))
-  Text(
-    text = stringResource(R.string.keep_kiwix_open_hint),
-    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = W400),
-    color = MaterialTheme.colorScheme.onSecondary,
-    textAlign = TextAlign.Center
-  )
   if (!isSearching) {
     Spacer(modifier = Modifier.height(TWENTY_FOUR_DP))
     KiwixButton(buttonText = stringResource(R.string.scan_for_devices), clickListener = onScanClick)
@@ -781,13 +786,6 @@ private fun EmptySendState(onSelectBooksClick: () -> Unit) {
       text = stringResource(R.string.select_books_to_send_title),
       style = MaterialTheme.typography.titleMedium,
       color = MaterialTheme.colorScheme.onSurface,
-      textAlign = TextAlign.Center
-    )
-    Spacer(modifier = Modifier.height(EIGHT_DP))
-    Text(
-      text = stringResource(R.string.select_books_to_send_hint),
-      style = MaterialTheme.typography.bodyMedium.copy(fontWeight = W400),
-      color = MaterialTheme.colorScheme.onSecondary,
       textAlign = TextAlign.Center
     )
     Spacer(modifier = Modifier.height(TWENTY_FOUR_DP))
