@@ -19,358 +19,815 @@
 package org.kiwix.kiwixmobile.localFileTransfer
 
 import android.net.wifi.p2p.WifiP2pDevice
-import androidx.compose.foundation.background
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SecondaryTabRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshots.SnapshotStateMap
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontWeight.Companion.W400
 import androidx.compose.ui.text.style.TextAlign
-import org.kiwix.kiwixmobile.R.drawable
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import org.kiwix.kiwixmobile.core.R
-import org.kiwix.kiwixmobile.core.R.string
-import org.kiwix.kiwixmobile.core.page.SEARCH_ICON_TESTING_TAG
 import org.kiwix.kiwixmobile.core.ui.components.ContentLoadingProgressBar
 import org.kiwix.kiwixmobile.core.ui.components.KiwixAppBar
-import org.kiwix.kiwixmobile.core.ui.components.KiwixShowCaseView
-import org.kiwix.kiwixmobile.core.ui.components.ShowcaseProperty
+import org.kiwix.kiwixmobile.core.ui.components.KiwixButton
+import org.kiwix.kiwixmobile.core.ui.components.SwipeRefreshLayout
 import org.kiwix.kiwixmobile.core.ui.models.ActionMenuItem
-import org.kiwix.kiwixmobile.core.ui.theme.DodgerBlue
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.DEFAULT_TEXT_ALPHA
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.FIFTEEN_DP
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.FILE_FOR_TRANSFER_SHOW_CASE_VIEW_SIZE
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.FILE_FOR_TRANSFER_TEXT_SIZE
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.FILE_ITEM_ICON_SIZE
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.FILE_ITEM_TEXT_SIZE
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.FIVE_DP
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.NEARBY_DEVICES_SHOW_CASE_VIEW_SIZE
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.NEARBY_DEVICES_TEXT_SIZE
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.NEARBY_DEVICE_LIST_HEIGHT
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.NO_DEVICE_FOUND_TEXT_PADDING
+import org.kiwix.kiwixmobile.core.ui.theme.StopServerRed
+import org.kiwix.kiwixmobile.core.utils.ComposeDimens.EIGHT_DP
+import org.kiwix.kiwixmobile.core.utils.ComposeDimens.FORTY_EIGHT_DP
+import org.kiwix.kiwixmobile.core.utils.ComposeDimens.FOUR_DP
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.ONE_DP
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.PEER_DEVICE_ITEM_TEXT_SIZE
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.TEN_DP
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.YOUR_DEVICE_TEXT_SIZE
-import org.kiwix.kiwixmobile.core.utils.ZERO
+import org.kiwix.kiwixmobile.core.utils.ComposeDimens.SIXTEEN_DP
+import org.kiwix.kiwixmobile.core.utils.ComposeDimens.TWELVE_DP
+import org.kiwix.kiwixmobile.core.utils.ComposeDimens.TWENTY_FOUR_DP
+import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem.BookOnDisk
 import org.kiwix.kiwixmobile.localFileTransfer.FileItem.FileStatus.ERROR
 import org.kiwix.kiwixmobile.localFileTransfer.FileItem.FileStatus.SENDING
 import org.kiwix.kiwixmobile.localFileTransfer.FileItem.FileStatus.SENT
-import org.kiwix.kiwixmobile.localFileTransfer.FileItem.FileStatus.TO_BE_SENT
 
-const val YOUR_DEVICE_SHOW_CASE_TAG = "yourDeviceShowCaseTag"
-const val PEER_DEVICE_LIST_SHOW_CASE_TAG = "peerDeviceListShowCaseTag"
-const val FILE_FOR_TRANSFER_SHOW_CASE_TAG = "fileForTransferShowCaseTag"
 const val URIS_KEY = "localFileTransferUriKey"
-const val FILE_ITEM_STATUS_ICON_TESTING_TAG = "fileItemStatusIconTestingTag"
+private const val RECEIVE_TAB_INDEX = 0
+private const val SEND_TAB_INDEX = 1
+private const val DIVIDER_ALPHA = 0.5f
+private val DEVICE_HERO_CIRCLE_SIZE = 56.dp
+private val DEVICE_HERO_ICON_SIZE = 26.dp
+private val PEER_DIVIDER_START_PADDING = 72.dp
 
-@Suppress("ComposableLambdaParameterNaming")
+private enum class ReceiveTabState { EMPTY, DISCOVERY, TRANSFER }
+
+@Suppress("ComposableLambdaParameterNaming", "LongParameterList")
 @Composable
 fun LocalFileTransferScreen(
   state: LocalFileTransferUiState,
   actionMenuItems: List<ActionMenuItem>,
   onDeviceItemClick: (WifiP2pDevice) -> Unit,
-  onShowCaseDisplayed: () -> Unit,
+  onTabSelected: (Boolean) -> Unit = {},
+  onScanClick: () -> Unit = {},
+  onBooksSelected: (List<BookOnDisk>) -> Unit = {},
+  onCancelTransferClick: () -> Unit = {},
+  onDoneClick: () -> Unit = {},
   navigationIcon: @Composable () -> Unit
 ) {
-  val targets = remember { mutableStateMapOf<String, ShowcaseProperty>() }
-  val clickNearbyDevicesMessage = stringResource(string.click_nearby_devices_message)
+  var selectedTabIndex by rememberSaveable(state.isReceiver) {
+    mutableIntStateOf(if (state.isReceiver) RECEIVE_TAB_INDEX else SEND_TAB_INDEX)
+  }
+  var showBookPicker by remember { mutableStateOf(false) }
+  val isTransferActive = state.transferFiles.any {
+    it.fileStatus == SENDING || it.fileStatus == SENT || it.fileStatus == ERROR
+  }
+  val showScanAction =
+    !isTransferActive && (selectedTabIndex == RECEIVE_TAB_INDEX || state.transferFiles.isNotEmpty())
+
   Scaffold(
     topBar = {
       KiwixAppBar(
-        title = stringResource(getAppBarTitle(state.isReceiver)),
-        actionMenuItems = actionMenuItems.map {
-          it.copy(
-            modifier =
-              Modifier.onGloballyPositioned { coordinates ->
-                targets[SEARCH_ICON_TESTING_TAG] = ShowcaseProperty(
-                  index = ZERO,
-                  coordinates = coordinates,
-                  showCaseMessage = clickNearbyDevicesMessage
-                )
-              }
-          )
-        },
+        title = stringResource(R.string.transfer_files_title),
+        actionMenuItems = if (showScanAction) actionMenuItems else emptyList(),
         navigationIcon = navigationIcon
       )
     }
   ) { padding ->
-    Column(
-      modifier = Modifier
-        .fillMaxSize()
-        .padding(padding)
-        .background(Color.Transparent)
-    ) {
-      YourDeviceHeader(state.deviceName, targets)
-      HorizontalDivider(
-        color = DodgerBlue,
-        thickness = ONE_DP,
-        modifier = Modifier.padding(horizontal = FIVE_DP)
+    Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+      TransferModeTabs(
+        selectedTabIndex = selectedTabIndex,
+        enabled = !isTransferActive,
+        onTabSelected = { index ->
+          selectedTabIndex = index
+          onTabSelected(index == RECEIVE_TAB_INDEX)
+        }
       )
-      NearbyDevicesSection(
-        state.peers,
-        state.isPeerSearching,
-        onDeviceItemClick,
-        targets
+      TransferTabBody(
+        selectedTabIndex = selectedTabIndex,
+        state = state,
+        isTransferActive = isTransferActive,
+        onDeviceItemClick = onDeviceItemClick,
+        onScanClick = onScanClick,
+        onSelectBooksClick = {
+          if (state.availableBooks.isNotEmpty()) showBookPicker = true else onDoneClick()
+        },
+        onCancelTransferClick = onCancelTransferClick,
+        onDoneClick = onDoneClick,
+        modifier = Modifier.weight(1f)
       )
-      HorizontalDivider(
-        color = DodgerBlue,
-        thickness = ONE_DP,
-        modifier = Modifier
-          .padding(horizontal = FIVE_DP)
-      )
-      TransferFilesSection(state.transferFiles, targets)
     }
   }
-  ShowShowCaseToUserIfNotShown(targets, state.shouldShowShowCase, onShowCaseDisplayed)
-}
 
-private fun getAppBarTitle(isReceiver: Boolean) =
-  if (isReceiver) {
-    org.kiwix.kiwixmobile.R.string.receive_files_title
-  } else {
-    org.kiwix.kiwixmobile.R.string.send_files_title
-  }
-
-@Composable
-fun ShowShowCaseToUserIfNotShown(
-  targets: SnapshotStateMap<String, ShowcaseProperty>,
-  shouldShowShowCase: Boolean,
-  onShowCaseDisplayed: () -> Unit
-) {
-  if (shouldShowShowCase) {
-    KiwixShowCaseView(targets = targets) {
-      onShowCaseDisplayed.invoke()
-    }
+  if (showBookPicker) {
+    BookPickerBottomSheet(
+      books = state.availableBooks,
+      initiallySelectedFileNames = state.transferFiles.map { it.fileName }.toSet(),
+      onDismiss = { showBookPicker = false },
+      onConfirm = { selected ->
+        showBookPicker = false
+        onBooksSelected(selected)
+      }
+    )
   }
 }
 
+@Suppress("LongParameterList")
 @Composable
-fun NearbyDevicesSection(
-  peerDeviceList: List<WifiP2pDevice>,
-  isPeerSearching: Boolean,
+private fun TransferTabBody(
+  selectedTabIndex: Int,
+  state: LocalFileTransferUiState,
+  isTransferActive: Boolean,
   onDeviceItemClick: (WifiP2pDevice) -> Unit,
-  targets: SnapshotStateMap<String, ShowcaseProperty>
+  onScanClick: () -> Unit,
+  onSelectBooksClick: () -> Unit,
+  onCancelTransferClick: () -> Unit,
+  onDoneClick: () -> Unit,
+  modifier: Modifier = Modifier
 ) {
-  val nearbyDevicesListMessage = stringResource(string.nearby_devices_list_message)
-  Column(
-    modifier = Modifier
-      .fillMaxWidth()
-      .defaultMinSize(minHeight = NEARBY_DEVICE_LIST_HEIGHT)
+  SwipeRefreshLayout(
+    isRefreshing = state.isPeerSearching,
+    isEnabled = !isTransferActive,
+    onRefresh = onScanClick,
+    modifier = modifier
   ) {
-    Text(
-      text = stringResource(R.string.nearby_devices),
-      fontSize = NEARBY_DEVICES_TEXT_SIZE,
-      fontFamily = FontFamily.Monospace,
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(top = FIVE_DP)
-        .align(Alignment.CenterHorizontally),
-      textAlign = TextAlign.Center,
-      color = MaterialTheme.colorScheme.onSurface.copy(alpha = DEFAULT_TEXT_ALPHA)
-    )
-
-    when {
-      isPeerSearching -> ContentLoadingProgressBar(
-        modifier = Modifier
-          .padding(NO_DEVICE_FOUND_TEXT_PADDING)
-          .align(Alignment.CenterHorizontally)
-      )
-
-      peerDeviceList.isEmpty() -> Text(
-        text = stringResource(R.string.no_devices_found),
-        modifier = Modifier
-          .padding(NO_DEVICE_FOUND_TEXT_PADDING)
-          .align(Alignment.CenterHorizontally)
-          .onGloballyPositioned { coordinates ->
-            targets[PEER_DEVICE_LIST_SHOW_CASE_TAG] = ShowcaseProperty(
-              index = 2,
-              coordinates = coordinates,
-              showCaseMessage = nearbyDevicesListMessage,
-              customSizeForShowcaseViewCircle = NEARBY_DEVICES_SHOW_CASE_VIEW_SIZE
-            )
-          },
-        textAlign = TextAlign.Center,
-        color = MaterialTheme.colorScheme.onSurface.copy(alpha = DEFAULT_TEXT_ALPHA)
-      )
-
-      else -> LazyColumn(
-        modifier = Modifier
-          .fillMaxWidth()
-          .defaultMinSize(minHeight = NEARBY_DEVICE_LIST_HEIGHT)
-      ) {
-        items(peerDeviceList) { device ->
-          PeerDeviceItem(device, onDeviceItemClick)
-        }
-      }
-    }
-  }
-}
-
-@Composable
-private fun TransferFilesSection(
-  transferFileList: List<FileItem>,
-  targets: SnapshotStateMap<String, ShowcaseProperty>
-) {
-  val transferZimFilesListMessage = stringResource(string.transfer_zim_files_list_message)
-  Column(modifier = Modifier.fillMaxWidth()) {
-    Text(
-      text = stringResource(R.string.files_for_transfer),
-      fontSize = FILE_FOR_TRANSFER_TEXT_SIZE,
-      fontFamily = FontFamily.Monospace,
-      modifier = Modifier
-        .fillMaxWidth()
-        .padding(top = TEN_DP)
-        .onGloballyPositioned { coordinates ->
-          targets[FILE_FOR_TRANSFER_SHOW_CASE_TAG] = ShowcaseProperty(
-            index = 3,
-            coordinates = coordinates,
-            showCaseMessage = transferZimFilesListMessage,
-            customSizeForShowcaseViewCircle = FILE_FOR_TRANSFER_SHOW_CASE_VIEW_SIZE
-          )
-        },
-      textAlign = TextAlign.Center,
-      color = MaterialTheme.colorScheme.onSurface.copy(alpha = DEFAULT_TEXT_ALPHA)
-    )
-
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-      itemsIndexed(transferFileList) { index, file ->
-        TransferFileItem(index, file)
-      }
-    }
-  }
-}
-
-@Composable
-private fun YourDeviceHeader(
-  deviceName: String,
-  targets: SnapshotStateMap<String, ShowcaseProperty>
-) {
-  val yourDeviceNameMessage = stringResource(string.your_device_name_message)
-  Column(modifier = Modifier.padding(horizontal = FIFTEEN_DP, vertical = FIVE_DP)) {
-    Text(
-      text = stringResource(R.string.your_device),
-      fontStyle = FontStyle.Italic,
-      fontSize = YOUR_DEVICE_TEXT_SIZE,
-      modifier = Modifier
-        .padding(top = FIVE_DP, bottom = ONE_DP)
-        .onGloballyPositioned { coordinates ->
-          targets[YOUR_DEVICE_SHOW_CASE_TAG] = ShowcaseProperty(
-            index = 1,
-            coordinates = coordinates,
-            showCaseMessage = yourDeviceNameMessage
-          )
-        },
-      color = MaterialTheme.colorScheme.onSurface.copy(alpha = DEFAULT_TEXT_ALPHA)
-    )
-    val contentDescription = stringResource(R.string.device_name)
-    Text(
-      text = deviceName,
-      fontWeight = FontWeight.Bold,
-      fontSize = PEER_DEVICE_ITEM_TEXT_SIZE,
-      modifier = Modifier
-        .minimumInteractiveComponentSize()
-        .semantics { this.contentDescription = contentDescription },
-      color = MaterialTheme.colorScheme.onSurface.copy(alpha = DEFAULT_TEXT_ALPHA)
-    )
-  }
-}
-
-@Composable
-fun TransferFileItem(
-  index: Int,
-  fileItem: FileItem
-) {
-  Row(
-    modifier = Modifier
-      .fillMaxWidth()
-      .padding(TEN_DP),
-    verticalAlignment = Alignment.CenterVertically
-  ) {
-    Text(
-      text = fileItem.fileName,
-      fontSize = FILE_ITEM_TEXT_SIZE,
-      modifier = Modifier
-        .weight(1f)
-        .padding(horizontal = FIVE_DP, vertical = ONE_DP),
-      color = MaterialTheme.colorScheme.onSurface.copy(alpha = DEFAULT_TEXT_ALPHA)
-    )
-
-    val modifier = Modifier
-      .size(FILE_ITEM_ICON_SIZE)
-      .padding(horizontal = FIVE_DP, vertical = ONE_DP)
-    when (fileItem.fileStatus) {
-      SENDING -> ContentLoadingProgressBar(modifier)
-
-      TO_BE_SENT,
-      SENT,
-      ERROR -> {
-        val iconRes = when (fileItem.fileStatus) {
-          FileItem.FileStatus.TO_BE_SENT -> R.drawable.ic_baseline_wait_24px
-          FileItem.FileStatus.SENT -> drawable.ic_baseline_check_24px
-          FileItem.FileStatus.ERROR -> R.drawable.ic_baseline_error_24px
-          else -> error("Unhandled status: ${fileItem.fileStatus}")
-        }
-
-        Icon(
-          painter = painterResource(iconRes),
-          contentDescription = stringResource(R.string.status),
-          modifier = modifier.testTag("$FILE_ITEM_STATUS_ICON_TESTING_TAG$index")
+    AnimatedContent(targetState = selectedTabIndex, label = "TransferTabContent") { tabIndex ->
+      if (tabIndex == RECEIVE_TAB_INDEX) {
+        ReceiveTabContent(
+          state = state,
+          isTransferActive = isTransferActive,
+          onDeviceItemClick = onDeviceItemClick,
+          onScanClick = onScanClick,
+          onCancelTransferClick = onCancelTransferClick,
+          onDoneClick = onDoneClick
+        )
+      } else {
+        SendTabContent(
+          state = state,
+          isTransferActive = isTransferActive,
+          onDeviceItemClick = onDeviceItemClick,
+          onScanClick = onScanClick,
+          onSelectBooksClick = onSelectBooksClick,
+          onCancelTransferClick = onCancelTransferClick,
+          onDoneClick = onDoneClick
         )
       }
     }
   }
 }
 
-@Suppress("MagicNumber")
 @Composable
-fun PeerDeviceItem(
-  wifiP2PDevice: WifiP2pDevice,
-  onDeviceItemClick: (WifiP2pDevice) -> Unit
+private fun TransferModeTabs(
+  selectedTabIndex: Int,
+  enabled: Boolean,
+  onTabSelected: (Int) -> Unit
+) {
+  val tabs = listOf(
+    stringResource(R.string.transfer_tab_receive),
+    stringResource(R.string.transfer_tab_send)
+  )
+  Box(modifier = Modifier.fillMaxWidth()) {
+    HorizontalDivider(
+      modifier = Modifier
+        .fillMaxWidth()
+        .align(Alignment.BottomCenter),
+      color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = DIVIDER_ALPHA),
+      thickness = ONE_DP
+    )
+    SecondaryTabRow(
+      selectedTabIndex = selectedTabIndex,
+      containerColor = Color.Transparent,
+      divider = {},
+      indicator = {
+        TabRowDefaults.SecondaryIndicator(
+          Modifier.tabIndicatorOffset(selectedTabIndex),
+          color = MaterialTheme.colorScheme.primary
+        )
+      }
+    ) {
+      tabs.forEachIndexed { index, title ->
+        val isSelected = index == selectedTabIndex
+        Tab(
+          selected = isSelected,
+          enabled = enabled,
+          onClick = { onTabSelected(index) },
+          text = {
+            Text(
+              text = title,
+              style = MaterialTheme.typography.labelLarge,
+              fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+              color = if (isSelected) {
+                MaterialTheme.colorScheme.primary
+              } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+              }
+            )
+          },
+          modifier = Modifier.height(FORTY_EIGHT_DP)
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun ReceiveTabContent(
+  state: LocalFileTransferUiState,
+  isTransferActive: Boolean,
+  onDeviceItemClick: (WifiP2pDevice) -> Unit,
+  onScanClick: () -> Unit,
+  onCancelTransferClick: () -> Unit,
+  onDoneClick: () -> Unit
+) {
+  val receiveState = when {
+    isTransferActive -> ReceiveTabState.TRANSFER
+    state.peers.isEmpty() -> ReceiveTabState.EMPTY
+    else -> ReceiveTabState.DISCOVERY
+  }
+  AnimatedContent(targetState = receiveState, label = "ReceiveTabState") { mode ->
+    when (mode) {
+      ReceiveTabState.EMPTY -> EmptyReceiveState(
+        deviceName = state.deviceName,
+        isSearching = state.isPeerSearching,
+        onScanClick = onScanClick
+      )
+
+      ReceiveTabState.DISCOVERY -> PeerDiscoveryList(
+        state = state,
+        isReceiverTab = true,
+        onDeviceItemClick = onDeviceItemClick,
+        onScanClick = onScanClick
+      )
+
+      ReceiveTabState.TRANSFER -> ActiveTransferList(
+        state = state,
+        isReceiverTab = true,
+        onCancelTransferClick = onCancelTransferClick,
+        onDoneClick = onDoneClick
+      )
+    }
+  }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun SendTabContent(
+  state: LocalFileTransferUiState,
+  isTransferActive: Boolean,
+  onDeviceItemClick: (WifiP2pDevice) -> Unit,
+  onScanClick: () -> Unit,
+  onSelectBooksClick: () -> Unit,
+  onCancelTransferClick: () -> Unit,
+  onDoneClick: () -> Unit
+) {
+  when {
+    state.transferFiles.isEmpty() -> EmptySendState(onSelectBooksClick = onSelectBooksClick)
+    isTransferActive -> ActiveTransferList(
+      state = state,
+      isReceiverTab = false,
+      onCancelTransferClick = onCancelTransferClick,
+      onDoneClick = onDoneClick
+    )
+
+    else -> PeerDiscoveryList(
+      state = state,
+      isReceiverTab = false,
+      onDeviceItemClick = onDeviceItemClick,
+      onScanClick = onScanClick
+    )
+  }
+}
+
+@Composable
+private fun ActiveTransferList(
+  state: LocalFileTransferUiState,
+  isReceiverTab: Boolean,
+  onCancelTransferClick: () -> Unit,
+  onDoneClick: () -> Unit
+) {
+  val peerLabel = state.connectedDeviceName.ifBlank {
+    state.peers.firstOrNull()?.deviceName.orEmpty()
+  }
+  val allCompleted = state.transferFiles.isNotEmpty() &&
+    state.transferFiles.all { it.fileStatus == SENT }
+  val allFinished = state.transferFiles.isNotEmpty() &&
+    state.transferFiles.all { it.fileStatus == SENT || it.fileStatus == ERROR }
+  val completedCount = state.transferFiles.count { it.fileStatus == SENT }
+
+  Column(modifier = Modifier.fillMaxSize()) {
+    LazyColumn(
+      modifier = Modifier
+        .weight(1f)
+        .fillMaxWidth(),
+      contentPadding = PaddingValues(bottom = SIXTEEN_DP)
+    ) {
+      if (peerLabel.isNotBlank()) {
+        item(key = "connected_peer") {
+          ConnectedPeerHeader(
+            peerLabel = peerLabel,
+            showDisconnect = !allFinished,
+            onDisconnectClick = onCancelTransferClick,
+            modifier = Modifier.animateItem()
+          )
+        }
+      }
+      item(key = "transfer_header") {
+        TransferProgressHeader(
+          isReceiverTab = isReceiverTab,
+          allCompleted = allCompleted,
+          completedCount = completedCount,
+          totalCount = state.transferFiles.size,
+          modifier = Modifier.animateItem()
+        )
+      }
+      transferFileItems(
+        files = state.transferFiles,
+        showStatus = true,
+        onCancelTransferClick = onCancelTransferClick
+      )
+      if (!allFinished) {
+        item(key = "transfer_footer_hint") {
+          ListFooterHint(
+            text = stringResource(R.string.transfer_keep_nearby_hint),
+            modifier = Modifier.animateItem()
+          )
+        }
+      }
+    }
+    if (allFinished) {
+      TransferCompletedFooter(
+        isReceiverTab = isReceiverTab,
+        allCompleted = allCompleted,
+        onDoneClick = onDoneClick
+      )
+    }
+  }
+}
+
+@Composable
+private fun ConnectedPeerHeader(
+  peerLabel: String,
+  showDisconnect: Boolean,
+  onDisconnectClick: () -> Unit,
+  modifier: Modifier = Modifier
 ) {
   Row(
-    modifier = Modifier
+    modifier = modifier
       .fillMaxWidth()
-      .padding(TEN_DP)
-      .clickable(onClick = { onDeviceItemClick.invoke(wifiP2PDevice) }),
+      .padding(start = SIXTEEN_DP, end = EIGHT_DP, top = TWELVE_DP, bottom = TWELVE_DP),
+    verticalAlignment = Alignment.CenterVertically
+  ) {
+    Column(modifier = Modifier.weight(1f)) {
+      Text(
+        text = stringResource(R.string.connected_to_device),
+        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = W400),
+        color = MaterialTheme.colorScheme.onSecondary
+      )
+      Spacer(modifier = Modifier.height(FOUR_DP))
+      Text(
+        text = peerLabel,
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+      )
+    }
+    if (showDisconnect) {
+      Spacer(modifier = Modifier.width(EIGHT_DP))
+      Box(
+        modifier = Modifier
+          .minimumInteractiveComponentSize()
+          .clip(RoundedCornerShape(FOUR_DP))
+          .clickable(onClick = onDisconnectClick)
+          .padding(horizontal = TWELVE_DP, vertical = EIGHT_DP),
+        contentAlignment = Alignment.Center
+      ) {
+        Text(
+          text = stringResource(R.string.disconnect_device_action),
+          style = MaterialTheme.typography.labelLarge,
+          fontWeight = FontWeight.Medium,
+          color = StopServerRed
+        )
+      }
+    }
+  }
+  SectionDivider()
+}
+
+@Composable
+private fun TransferProgressHeader(
+  isReceiverTab: Boolean,
+  allCompleted: Boolean,
+  completedCount: Int,
+  totalCount: Int,
+  modifier: Modifier = Modifier
+) {
+  val headerRes = when {
+    isReceiverTab && allCompleted -> R.string.transfer_section_received
+    isReceiverTab -> R.string.transfer_section_receiving
+    allCompleted -> R.string.transfer_section_sent
+    else -> R.string.transfer_section_sending
+  }
+  Row(
+    modifier = modifier
+      .fillMaxWidth()
+      .padding(start = SIXTEEN_DP, end = SIXTEEN_DP, top = SIXTEEN_DP, bottom = EIGHT_DP),
     verticalAlignment = Alignment.CenterVertically
   ) {
     Text(
-      text = wifiP2PDevice.deviceName,
-      fontSize = PEER_DEVICE_ITEM_TEXT_SIZE,
-      fontWeight = FontWeight.Bold,
-      textAlign = TextAlign.Center,
-      modifier = Modifier
-        .weight(3f)
-        .padding(horizontal = FIVE_DP, vertical = ONE_DP),
-      color = MaterialTheme.colorScheme.onSurface.copy(alpha = DEFAULT_TEXT_ALPHA)
+      text = stringResource(headerRes),
+      style = MaterialTheme.typography.titleMedium,
+      fontWeight = FontWeight.SemiBold,
+      color = MaterialTheme.colorScheme.onSurface,
+      modifier = Modifier.weight(1f)
+    )
+    if (!allCompleted && totalCount > 1) {
+      Text(
+        text = "$completedCount / $totalCount",
+        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = W400),
+        color = MaterialTheme.colorScheme.onSecondary
+      )
+    }
+  }
+}
+
+@Composable
+private fun TransferCompletedFooter(
+  isReceiverTab: Boolean,
+  allCompleted: Boolean,
+  onDoneClick: () -> Unit
+) {
+  val hintRes = when {
+    !allCompleted -> R.string.error_during_transfer
+    isReceiverTab -> R.string.all_files_saved_hint
+    else -> R.string.all_files_sent_hint
+  }
+  val buttonRes = if (allCompleted && isReceiverTab) {
+    R.string.transfer_complete_open_library
+  } else {
+    R.string.transfer_done_button
+  }
+  Column(
+    modifier = Modifier
+      .fillMaxWidth()
+      .padding(horizontal = SIXTEEN_DP, vertical = TWELVE_DP),
+    horizontalAlignment = Alignment.CenterHorizontally
+  ) {
+    Text(
+      text = stringResource(hintRes),
+      style = MaterialTheme.typography.bodyMedium.copy(fontWeight = W400),
+      color = MaterialTheme.colorScheme.onSecondary,
+      textAlign = TextAlign.Center
+    )
+    Spacer(modifier = Modifier.height(TWELVE_DP))
+    KiwixButton(
+      buttonText = stringResource(buttonRes),
+      clickListener = onDoneClick,
+      modifier = Modifier.fillMaxWidth()
     )
   }
+}
+
+@Composable
+private fun PeerDiscoveryList(
+  state: LocalFileTransferUiState,
+  isReceiverTab: Boolean,
+  onDeviceItemClick: (WifiP2pDevice) -> Unit,
+  onScanClick: () -> Unit
+) {
+  LazyColumn(
+    modifier = Modifier.fillMaxSize(),
+    contentPadding = PaddingValues(bottom = TWENTY_FOUR_DP)
+  ) {
+    if (isReceiverTab && state.deviceName.isNotBlank()) {
+      item(key = "device_visibility_header") {
+        DeviceVisibilityHeader(deviceName = state.deviceName, modifier = Modifier.animateItem())
+      }
+    }
+    if (!isReceiverTab && state.transferFiles.isNotEmpty()) {
+      item(key = "files_header") {
+        SectionCategoryHeader(
+          title = stringResource(R.string.files_for_transfer_section_title),
+          modifier = Modifier.animateItem()
+        )
+      }
+      transferFileItems(files = state.transferFiles, showStatus = false)
+      item(key = "files_divider") { SectionDivider() }
+    }
+    item(key = "peers_header") {
+      SectionCategoryHeader(
+        title = stringResource(R.string.nearby_devices_section_title),
+        modifier = Modifier.animateItem()
+      )
+    }
+    if (state.peers.isEmpty()) {
+      item(key = "peers_empty") {
+        EmptyPeersRow(
+          isSearching = state.isPeerSearching,
+          onScanClick = onScanClick,
+          modifier = Modifier.animateItem()
+        )
+      }
+    } else {
+      peerDeviceItems(state.peers, isReceiverTab, onDeviceItemClick)
+    }
+  }
+}
+
+private fun LazyListScope.transferFileItems(
+  files: List<FileItem>,
+  showStatus: Boolean,
+  onCancelTransferClick: () -> Unit = {}
+) {
+  itemsIndexed(
+    items = files,
+    key = { index, file -> "file_${showStatus}_${index}_${file.fileName}" }
+  ) { index, file ->
+    TransferFileItem(
+      index = index,
+      fileItem = file,
+      modifier = Modifier.animateItem(),
+      showStatus = showStatus,
+      onCancelClick = onCancelTransferClick
+    )
+    if (index < files.lastIndex) {
+      HorizontalDivider(
+        modifier = Modifier.padding(horizontal = SIXTEEN_DP),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = DIVIDER_ALPHA),
+        thickness = ONE_DP
+      )
+    }
+  }
+}
+
+private fun LazyListScope.peerDeviceItems(
+  peers: List<WifiP2pDevice>,
+  isReceiverTab: Boolean,
+  onDeviceItemClick: (WifiP2pDevice) -> Unit
+) {
+  itemsIndexed(
+    items = peers,
+    key = { _, device -> "peer_${device.deviceAddress}" }
+  ) { index, device ->
+    PeerDeviceItem(
+      wifiP2PDevice = device,
+      onDeviceItemClick = onDeviceItemClick,
+      modifier = Modifier.animateItem(),
+      isReceiver = isReceiverTab
+    )
+    if (index < peers.lastIndex) {
+      HorizontalDivider(
+        modifier = Modifier.padding(start = PEER_DIVIDER_START_PADDING),
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = DIVIDER_ALPHA),
+        thickness = ONE_DP
+      )
+    }
+  }
+  if (isReceiverTab) {
+    item(key = "peers_footer") {
+      ListFooterHint(
+        text = stringResource(R.string.receive_footer_hint),
+        modifier = Modifier.animateItem()
+      )
+    }
+  }
+}
+
+@Composable
+private fun DeviceVisibilityHeader(
+  deviceName: String,
+  modifier: Modifier = Modifier
+) {
+  val deviceNameDescription = stringResource(R.string.device_name)
+  Column(
+    modifier = modifier
+      .fillMaxWidth()
+      .padding(horizontal = TWENTY_FOUR_DP, vertical = TWENTY_FOUR_DP)
+      .semantics { contentDescription = deviceNameDescription },
+    horizontalAlignment = Alignment.CenterHorizontally
+  ) {
+    Surface(
+      modifier = Modifier.size(DEVICE_HERO_CIRCLE_SIZE),
+      shape = CircleShape,
+      color = MaterialTheme.colorScheme.surfaceVariant
+    ) {
+      Box(contentAlignment = Alignment.Center) {
+        Icon(
+          painter = painterResource(R.drawable.ic_hotspot),
+          contentDescription = null,
+          tint = MaterialTheme.colorScheme.onSurfaceVariant,
+          modifier = Modifier.size(DEVICE_HERO_ICON_SIZE)
+        )
+      }
+    }
+    Spacer(modifier = Modifier.height(TWELVE_DP))
+    Text(
+      text = deviceName,
+      style = MaterialTheme.typography.titleLarge,
+      fontWeight = FontWeight.Medium,
+      color = MaterialTheme.colorScheme.onSurface
+    )
+    Spacer(modifier = Modifier.height(FOUR_DP))
+    Text(
+      text = stringResource(R.string.visible_to_nearby_kiwix),
+      style = MaterialTheme.typography.bodyMedium.copy(fontWeight = W400),
+      color = MaterialTheme.colorScheme.onSecondary
+    )
+  }
+  SectionDivider()
+}
+
+@Composable
+private fun EmptyReceiveState(
+  deviceName: String,
+  isSearching: Boolean,
+  onScanClick: () -> Unit
+) {
+  val deviceNameDescription = stringResource(R.string.device_name)
+  Column(
+    modifier = Modifier
+      .fillMaxSize()
+      .verticalScroll(rememberScrollState())
+      .padding(horizontal = TWENTY_FOUR_DP),
+    verticalArrangement = Arrangement.Center,
+    horizontalAlignment = Alignment.CenterHorizontally
+  ) {
+    if (isSearching) {
+      ContentLoadingProgressBar()
+    } else {
+      Icon(
+        painter = painterResource(R.drawable.ic_hotspot),
+        contentDescription = null,
+        modifier = Modifier.size(FORTY_EIGHT_DP),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant
+      )
+    }
+    Spacer(modifier = Modifier.height(SIXTEEN_DP))
+    if (deviceName.isNotBlank()) {
+      Text(
+        text = stringResource(R.string.visible_as_device, deviceName),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.semantics { contentDescription = deviceNameDescription }
+      )
+      Spacer(modifier = Modifier.height(EIGHT_DP))
+    }
+    EmptyPeersBody(isSearching = isSearching, onScanClick = onScanClick)
+  }
+}
+
+@Composable
+private fun EmptyPeersRow(
+  isSearching: Boolean,
+  onScanClick: () -> Unit,
+  modifier: Modifier = Modifier
+) {
+  Column(
+    modifier = modifier
+      .fillMaxWidth()
+      .padding(SIXTEEN_DP),
+    horizontalAlignment = Alignment.CenterHorizontally
+  ) {
+    if (isSearching) {
+      ContentLoadingProgressBar()
+      Spacer(modifier = Modifier.height(TWELVE_DP))
+    }
+    EmptyPeersBody(isSearching = isSearching, onScanClick = onScanClick)
+  }
+}
+
+@Composable
+private fun EmptyPeersBody(
+  isSearching: Boolean,
+  onScanClick: () -> Unit
+) {
+  Text(
+    text = stringResource(
+      if (isSearching) R.string.searching_nearby_devices else R.string.no_nearby_devices_title
+    ),
+    style = MaterialTheme.typography.bodyLarge,
+    color = MaterialTheme.colorScheme.onSurface,
+    textAlign = TextAlign.Center
+  )
+  Spacer(modifier = Modifier.height(EIGHT_DP))
+  Text(
+    text = stringResource(R.string.keep_kiwix_open_hint),
+    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = W400),
+    color = MaterialTheme.colorScheme.onSecondary,
+    textAlign = TextAlign.Center
+  )
+  if (!isSearching) {
+    Spacer(modifier = Modifier.height(TWENTY_FOUR_DP))
+    KiwixButton(buttonText = stringResource(R.string.scan_for_devices), clickListener = onScanClick)
+  }
+}
+
+@Composable
+private fun EmptySendState(onSelectBooksClick: () -> Unit) {
+  Column(
+    modifier = Modifier
+      .fillMaxSize()
+      .verticalScroll(rememberScrollState())
+      .padding(horizontal = TWENTY_FOUR_DP),
+    verticalArrangement = Arrangement.Center,
+    horizontalAlignment = Alignment.CenterHorizontally
+  ) {
+    Icon(
+      painter = painterResource(R.drawable.baseline_share_24),
+      contentDescription = null,
+      modifier = Modifier.size(FORTY_EIGHT_DP),
+      tint = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    Spacer(modifier = Modifier.height(SIXTEEN_DP))
+    Text(
+      text = stringResource(R.string.select_books_to_send_title),
+      style = MaterialTheme.typography.titleMedium,
+      color = MaterialTheme.colorScheme.onSurface,
+      textAlign = TextAlign.Center
+    )
+    Spacer(modifier = Modifier.height(EIGHT_DP))
+    Text(
+      text = stringResource(R.string.select_books_to_send_hint),
+      style = MaterialTheme.typography.bodyMedium.copy(fontWeight = W400),
+      color = MaterialTheme.colorScheme.onSecondary,
+      textAlign = TextAlign.Center
+    )
+    Spacer(modifier = Modifier.height(TWENTY_FOUR_DP))
+    KiwixButton(
+      buttonText = stringResource(R.string.select_books_button),
+      clickListener = onSelectBooksClick
+    )
+  }
+}
+
+@Composable
+internal fun SectionCategoryHeader(title: String, modifier: Modifier = Modifier) {
+  Text(
+    text = title,
+    style = MaterialTheme.typography.titleMedium,
+    fontWeight = FontWeight.SemiBold,
+    color = MaterialTheme.colorScheme.onSurface,
+    modifier = modifier
+      .fillMaxWidth()
+      .padding(start = SIXTEEN_DP, end = SIXTEEN_DP, top = SIXTEEN_DP, bottom = EIGHT_DP)
+  )
+}
+
+@Composable
+internal fun SectionDivider() {
+  HorizontalDivider(
+    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = DIVIDER_ALPHA),
+    thickness = ONE_DP
+  )
+}
+
+@Composable
+private fun ListFooterHint(text: String, modifier: Modifier = Modifier) {
+  SectionDivider()
+  Text(
+    text = text,
+    style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSecondary,
+    modifier = modifier
+      .fillMaxWidth()
+      .padding(horizontal = SIXTEEN_DP, vertical = SIXTEEN_DP)
+  )
 }

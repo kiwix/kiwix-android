@@ -4,6 +4,7 @@ import android.Manifest.permission.ACCESS_FINE_LOCATION
 import android.Manifest.permission.ACCESS_LOCAL_NETWORK
 import android.Manifest.permission.NEARBY_WIFI_DEVICES
 import android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+import android.content.Context
 import android.location.LocationManager
 import android.net.Uri
 import android.net.wifi.p2p.WifiP2pDevice
@@ -11,14 +12,12 @@ import android.net.wifi.p2p.WifiP2pDeviceList
 import app.cash.turbine.test
 import io.mockk.clearAllMocks
 import io.mockk.coEvery
-import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -29,21 +28,25 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
+import org.kiwix.kiwixmobile.core.dao.LibkiwixBookOnDisk
+import org.kiwix.kiwixmobile.core.entity.LibkiwixBook
+import org.kiwix.kiwixmobile.core.reader.ZimReaderSource
 import org.kiwix.kiwixmobile.core.utils.KiwixPermissionChecker
-import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.core.utils.dialog.AlertDialogShower
 import org.kiwix.kiwixmobile.core.utils.files.Log
+import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem.BookOnDisk
 import org.kiwix.kiwixmobile.localFileTransfer.DialogEvent.ShowEnableLocationServices
 import org.kiwix.kiwixmobile.localFileTransfer.DialogEvent.ShowEnableWifiP2p
 import org.kiwix.sharedFunctions.MainDispatcherRule
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class LocalFileTransferViewModelTest {
-  private val kiwixDataStore: KiwixDataStore = mockk()
   private val wifiDirectManager: WifiDirectManager = mockk(relaxed = true)
   private val alertDialogShower: AlertDialogShower = mockk()
   private val locationManager: LocationManager = mockk()
   private val permissionChecker: KiwixPermissionChecker = mockk()
+  private val libkiwixBookOnDisk: LibkiwixBookOnDisk = mockk()
+  private val context: Context = mockk(relaxed = true)
 
   private lateinit var viewModel: LocalFileTransferViewModel
 
@@ -61,16 +64,18 @@ class LocalFileTransferViewModelTest {
     every { permissionChecker.isAndroid17orAbove() } returns false
     every { permissionChecker.isAndroid8OrAbove() } returns true
     coEvery { permissionChecker.isWriteExternalStoragePermissionRequired() } returns false
-    every { kiwixDataStore.showShowCaseToUser } returns flowOf(false)
+    every { libkiwixBookOnDisk.books() } returns flowOf(emptyList())
     createViewModel()
   }
 
   private fun createViewModel() {
     viewModel = LocalFileTransferViewModel(
-      kiwixDataStore,
       wifiDirectManager,
       locationManager,
-      permissionChecker
+      permissionChecker,
+      libkiwixBookOnDisk,
+      context,
+      mainDispatcherRule.dispatcher
     )
   }
 
@@ -127,30 +132,7 @@ class LocalFileTransferViewModelTest {
   }
 
   @Test
-  fun `should update shouldShowShowCase when datastore emits`() = runTest {
-    val flow = MutableSharedFlow<Boolean>(replay = 1)
-
-    every { kiwixDataStore.showShowCaseToUser } returns flow
-    every { permissionChecker.isAndroid13orAbove() } returns false
-    coEvery { permissionChecker.isWriteExternalStoragePermissionRequired() } returns false
-
-    createViewModel()
-
-    flow.emit(true)
-    advanceUntilIdle()
-
-    assertTrue(viewModel.uiState.value.shouldShowShowCase)
-
-    flow.emit(false)
-    advanceUntilIdle()
-
-    assertFalse(viewModel.uiState.value.shouldShowShowCase)
-  }
-
-  @Test
   fun `should set isWritePermissionRequired to true when permission required`() = runTest {
-    every { kiwixDataStore.showShowCaseToUser } returns flowOf(false)
-    coEvery { kiwixDataStore.isPlayStoreBuildWithAndroid11OrAbove() } returns false
     every { permissionChecker.isAndroid13orAbove() } returns false
     coEvery { permissionChecker.isWriteExternalStoragePermissionRequired() } returns true
 
@@ -162,8 +144,6 @@ class LocalFileTransferViewModelTest {
 
   @Test
   fun `should set isWritePermissionRequired to false when permission is not required`() = runTest {
-    every { kiwixDataStore.showShowCaseToUser } returns flowOf(false)
-    coEvery { kiwixDataStore.isPlayStoreBuildWithAndroid11OrAbove() } returns true
     every { permissionChecker.isAndroid13orAbove() } returns true
     coEvery { permissionChecker.isWriteExternalStoragePermissionRequired() } returns false
 
@@ -345,14 +325,6 @@ class LocalFileTransferViewModelTest {
   }
 
   @Test
-  fun `onFileTransferComplete emits NavigateBack event`() = runTest {
-    viewModel.events.test {
-      viewModel.onFileTransferComplete()
-      assertThat(awaitItem()).isEqualTo(UiEvent.NavigateBack)
-    }
-  }
-
-  @Test
   fun `showDialog emits ShowDialog event through events flow`() = runTest {
     val dialog = DialogEvent.ShowEnableWifiP2p
     viewModel.events.test {
@@ -420,11 +392,122 @@ class LocalFileTransferViewModelTest {
   }
 
   @Test
-  fun `onShowCaseDisplayed marks showcase as shown in data store`() = runTest {
-    coEvery { kiwixDataStore.setShowCaseViewForFileTransferShown() } returns Unit
-    viewModel.onShowCaseDisplayed()
-    mainDispatcherRule.dispatcher.scheduler.advanceUntilIdle()
-    coVerify { kiwixDataStore.setShowCaseViewForFileTransferShown() }
+  fun `onConnectedToPeer updates connectedDeviceName`() = runTest {
+    viewModel.onConnectedToPeer("Moto G86 Power")
+    assertThat(viewModel.uiState.value.connectedDeviceName).isEqualTo("Moto G86 Power")
+  }
+
+  @Test
+  fun `onFileProgressChanged updates progress percentage and byte counts`() = runTest {
+    val uri: Uri = mockk()
+    every { WifiDirectManager.getFileName(uri) } returns "wikimed.zim"
+    viewModel.initialize(listOf(uri), alertDialogShower)
+
+    viewModel.onFileProgressChanged(0, 500L, 1000L)
+
+    val updated = viewModel.uiState.value.transferFiles.first()
+    assertThat(updated.progress).isEqualTo(50)
+    assertThat(updated.transferredBytes).isEqualTo(500L)
+    assertThat(updated.totalBytes).isEqualTo(1000L)
+  }
+
+  @Test
+  fun `onCancelTransfer cancels active transfer and resets sender state`() = runTest {
+    val uri: Uri = mockk()
+    every { WifiDirectManager.getFileName(uri) } returns "wikimed.zim"
+    viewModel.initialize(listOf(uri), alertDialogShower)
+    viewModel.onConnectedToPeer("Moto G86 Power")
+    viewModel.onFileStatusChanged(0, FileItem.FileStatus.SENDING)
+    viewModel.onFileProgressChanged(0, 250L, 1000L)
+
+    viewModel.onCancelTransfer()
+
+    verify { wifiDirectManager.cancelTransfer() }
+    val state = viewModel.uiState.value
+    assertThat(state.connectedDeviceName).isEmpty()
+    assertThat(state.transferFiles.first().fileStatus).isEqualTo(FileItem.FileStatus.TO_BE_SENT)
+    assertThat(state.transferFiles.first().progress).isEqualTo(0)
+  }
+
+  @Test
+  fun `onBooksSelected enriches files with book metadata and updates manager`() = runTest {
+    val uri: Uri = mockk()
+    val zimReaderSource: ZimReaderSource = mockk()
+    coEvery { zimReaderSource.getUri(context) } returns uri
+    every { zimReaderSource.toDatabase() } returns "/storage/emulated/0/Kiwix/wikimed.zim"
+    every { WifiDirectManager.getFileName(uri) } returns "wikimed.zim"
+    val book: LibkiwixBook = mockk(relaxed = true) {
+      every { title } returns "WikiMed"
+      every { description } returns "Medical encyclopedia"
+      every { size } returns "410000"
+      every { favicon } returns "iconBase64"
+    }
+    val bookOnDisk: BookOnDisk = mockk(relaxed = true) {
+      every { this@mockk.book } returns book
+      every { this@mockk.zimReaderSource } returns zimReaderSource
+    }
+
+    viewModel.onBooksSelected(listOf(bookOnDisk))
+    advanceUntilIdle()
+
+    val item = viewModel.uiState.value.transferFiles.single()
+    assertThat(item.bookTitle).isEqualTo("WikiMed")
+    assertThat(item.bookDescription).isEqualTo("Medical encyclopedia")
+    assertThat(item.totalBytes).isEqualTo(410_000L)
+    assertThat(item.bookFavicon).isEqualTo("iconBase64")
+    verify { wifiDirectManager.updateFilesForTransfer(any()) }
+  }
+
+  @Test
+  fun `onTabSelected updates isReceiver and notifies manager`() = runTest {
+    viewModel.onTabSelected(isReceiver = true)
+    assertThat(viewModel.uiState.value.isReceiver).isTrue()
+    verify { wifiDirectManager.setTransferMode(true) }
+
+    viewModel.onTabSelected(isReceiver = false)
+    assertThat(viewModel.uiState.value.isReceiver).isFalse()
+    verify { wifiDirectManager.setTransferMode(false) }
+  }
+
+  @Test
+  fun `initialize ignores repeated calls on rotation and updates alertDialogShower`() = runTest {
+    val uri: Uri = mockk()
+    every { WifiDirectManager.getFileName(uri) } returns "book.zim"
+    val secondDialogShower: AlertDialogShower = mockk()
+
+    viewModel.initialize(listOf(uri), alertDialogShower)
+    viewModel.initialize(emptyList(), secondDialogShower)
+
+    assertThat(viewModel.uiState.value.transferFiles).hasSize(1)
+    verify(exactly = 1) { wifiDirectManager.startWifiDirectManager(any()) }
+    verify { wifiDirectManager.setAlertDialogShower(secondDialogShower) }
+  }
+
+  @Test
+  fun `onConnectionToPeersLost clears peers connectedDeviceName and searching`() = runTest {
+    val device: WifiP2pDevice = mockk()
+    val p2pDeviceList: WifiP2pDeviceList = mockk()
+    every { p2pDeviceList.deviceList } returns listOf(device)
+    viewModel.updateListOfAvailablePeers(p2pDeviceList)
+    viewModel.onConnectedToPeer("Moto G86 Power")
+
+    viewModel.onConnectionToPeersLost()
+
+    val state = viewModel.uiState.value
+    assertThat(state.peers).isEmpty()
+    assertThat(state.connectedDeviceName).isEmpty()
+    assertThat(state.isPeerSearching).isFalse()
+  }
+
+  @Test
+  fun `onFileTransferComplete emits NavigateBack only on failure`() = runTest {
+    viewModel.events.test {
+      viewModel.onFileTransferComplete(wereAllFilesTransferred = true)
+      expectNoEvents()
+
+      viewModel.onFileTransferComplete(wereAllFilesTransferred = false)
+      assertThat(awaitItem()).isEqualTo(UiEvent.NavigateBack)
+    }
   }
 
   @Test
