@@ -22,10 +22,17 @@ package org.kiwix.kiwixmobile.localFileTransfer
 
 import android.net.wifi.p2p.WifiP2pInfo
 import android.os.Build
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,7 +41,12 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
 import java.io.ObjectOutputStream
+import java.net.ServerSocket
+import java.net.Socket
+import java.nio.file.Files
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.R], application = TestApplication::class)
@@ -191,5 +203,105 @@ class TransferBookMetadataTest {
 
     assertThat(progressEvents).isNotEmpty()
     assertThat(output.size()).isLessThan(input.size)
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun `ReceiverDevice writes via part file and renames to target on success`() = runBlocking {
+    val tempDir = Files.createTempDirectory("kiwix-receive-test").toFile()
+    val payload = "hello-zim-bytes".toByteArray()
+    val port = ServerSocket(0).use { it.localPort }
+    val previousPort = WifiDirectManager.fileTransferPort
+    WifiDirectManager.fileTransferPort = port
+    Dispatchers.setMain(Dispatchers.Unconfined)
+    try {
+      val manager = mockk<WifiDirectManager>(relaxed = true) {
+        coEvery { zimStorageRootPath() } returns "${tempDir.absolutePath}/"
+        every { getFilesForTransfer() } returns listOf(
+          FileItem(
+            fileUri = null,
+            fileName = "received.zim",
+            totalBytes = payload.size.toLong()
+          )
+        )
+      }
+      val receiver = ReceiverDevice(manager, Dispatchers.IO, Dispatchers.Main)
+      val receiveJob = async(Dispatchers.IO) { receiver.receive() }
+
+      sendPayloadToLoopback(port, payload)
+
+      assertThat(receiveJob.await()).isTrue()
+      val targetFile = File(tempDir, "received.zim")
+      assertThat(targetFile).exists()
+      assertThat(targetFile.readBytes()).isEqualTo(payload)
+      assertThat(File(tempDir, "received.zim.part")).doesNotExist()
+      verify { manager.changeStatus(0, FileItem.FileStatus.SENDING) }
+      verify { manager.changeStatus(0, FileItem.FileStatus.SENT) }
+      verify { manager.updateProgress(0, payload.size.toLong(), payload.size.toLong()) }
+    } finally {
+      Dispatchers.resetMain()
+      WifiDirectManager.fileTransferPort = previousPort
+      tempDir.deleteRecursively()
+    }
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun `ReceiverDevice deletes part file and marks error on truncated transfer`() = runBlocking {
+    val tempDir = Files.createTempDirectory("kiwix-receive-truncated").toFile()
+    val partialPayload = "short".toByteArray()
+    val port = ServerSocket(0).use { it.localPort }
+    val previousPort = WifiDirectManager.fileTransferPort
+    WifiDirectManager.fileTransferPort = port
+    Dispatchers.setMain(Dispatchers.Unconfined)
+    try {
+      val manager = mockk<WifiDirectManager>(relaxed = true) {
+        coEvery { zimStorageRootPath() } returns "${tempDir.absolutePath}/"
+        every { getFilesForTransfer() } returns listOf(
+          FileItem(
+            fileUri = null,
+            fileName = "truncated.zim",
+            totalBytes = 100L
+          )
+        )
+      }
+      val receiver = ReceiverDevice(manager, Dispatchers.IO, Dispatchers.Main)
+      val receiveJob = async(Dispatchers.IO) { receiver.receive() }
+
+      sendPayloadToLoopback(port, partialPayload)
+
+      assertThat(receiveJob.await()).isFalse()
+      assertThat(File(tempDir, "truncated.zim")).doesNotExist()
+      assertThat(File(tempDir, "truncated.zim.part")).doesNotExist()
+      verify { manager.changeStatus(0, FileItem.FileStatus.ERROR) }
+    } finally {
+      Dispatchers.resetMain()
+      WifiDirectManager.fileTransferPort = previousPort
+      tempDir.deleteRecursively()
+    }
+  }
+
+  private fun sendPayloadToLoopback(port: Int, payload: ByteArray) {
+    var lastError: IOException? = null
+    repeat(SOCKET_CONNECT_RETRIES) {
+      try {
+        Socket("127.0.0.1", port).use { socket ->
+          socket.getOutputStream().use { out ->
+            out.write(payload)
+            out.flush()
+          }
+        }
+        return
+      } catch (e: IOException) {
+        lastError = e
+        Thread.sleep(SOCKET_RETRY_DELAY_MS)
+      }
+    }
+    throw lastError ?: IOException("Failed to connect to loopback port $port")
+  }
+
+  companion object {
+    private const val SOCKET_CONNECT_RETRIES = 40
+    private const val SOCKET_RETRY_DELAY_MS = 50L
   }
 }

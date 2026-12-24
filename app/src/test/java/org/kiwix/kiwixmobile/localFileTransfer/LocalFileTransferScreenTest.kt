@@ -26,13 +26,18 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.kiwix.kiwixmobile.core.R
+import org.kiwix.kiwixmobile.core.entity.LibkiwixBook
 import org.kiwix.kiwixmobile.core.page.SEARCH_ICON_TESTING_TAG
+import org.kiwix.kiwixmobile.core.reader.ZimReaderSource
 import org.kiwix.kiwixmobile.core.ui.models.ActionMenuItem
 import org.kiwix.kiwixmobile.core.ui.models.IconItem
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem.BookOnDisk
@@ -73,6 +78,7 @@ class LocalFileTransferScreenTest {
     state: LocalFileTransferUiState,
     actionMenuItems: List<ActionMenuItem> = emptyList(),
     onDeviceItemClick: (WifiP2pDevice) -> Unit = {},
+    onTabSelected: (Boolean) -> Unit = {},
     onScanClick: () -> Unit = {},
     onBooksSelected: (List<BookOnDisk>) -> Unit = {},
     onCancelTransferClick: () -> Unit = {},
@@ -83,12 +89,36 @@ class LocalFileTransferScreenTest {
         state = state,
         actionMenuItems = actionMenuItems,
         onDeviceItemClick = onDeviceItemClick,
+        onTabSelected = onTabSelected,
         onScanClick = onScanClick,
         onBooksSelected = onBooksSelected,
         onCancelTransferClick = onCancelTransferClick,
         onDoneClick = onDoneClick,
         navigationIcon = {}
       )
+    }
+  }
+
+  private fun createBookOnDisk(
+    id: String,
+    title: String,
+    description: String,
+    fileName: String,
+    sizeBytes: String
+  ): BookOnDisk {
+    val book: LibkiwixBook = mockk(relaxed = true) {
+      every { this@mockk.id } returns id
+      every { this@mockk.title } returns title
+      every { this@mockk.description } returns description
+      every { this@mockk.size } returns sizeBytes
+      every { this@mockk.favicon } returns ""
+    }
+    val zimReaderSource: ZimReaderSource = mockk(relaxed = true) {
+      every { toDatabase() } returns "/storage/emulated/0/Kiwix/$fileName"
+    }
+    return mockk(relaxed = true) {
+      every { this@mockk.book } returns book
+      every { this@mockk.zimReaderSource } returns zimReaderSource
     }
   }
 
@@ -323,5 +353,102 @@ class LocalFileTransferScreenTest {
     composeTestRule.onNodeWithTag(SEARCH_ICON_TESTING_TAG).performClick()
 
     assertTrue(actionClicked)
+  }
+
+  @Test
+  fun localFileTransferScreen_sendEmptyState_opensBookPickerAndConfirmsSelection() {
+    val book1 = createBookOnDisk(
+      id = "book-1",
+      title = "WikiMed",
+      description = "Offline medical encyclopedia",
+      fileName = "wikimed.zim",
+      sizeBytes = "410000"
+    )
+    val book2 = createBookOnDisk(
+      id = "book-2",
+      title = "TED Science",
+      description = "",
+      fileName = "ted.zim",
+      sizeBytes = "620000"
+    )
+    var confirmedBooks: List<BookOnDisk> = emptyList()
+    renderScreen(
+      state = createTestState(
+        isReceiver = false,
+        transferFiles = emptyList(),
+        availableBooks = listOf(book1, book2)
+      ),
+      onBooksSelected = { confirmedBooks = it }
+    )
+
+    composeTestRule
+      .onNodeWithText(context.getString(R.string.select_books_button), ignoreCase = true)
+      .performClick()
+
+    composeTestRule
+      .onNodeWithText(context.getString(R.string.select_books_sheet_title))
+      .assertIsDisplayed()
+    composeTestRule.onNodeWithText("WikiMed").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Offline medical encyclopedia").assertIsDisplayed()
+    composeTestRule.onNodeWithText("TED Science").assertExists()
+
+    composeTestRule.onNodeWithText("WikiMed").performClick()
+    composeTestRule.onNodeWithText("WikiMed").performClick()
+    composeTestRule.onNodeWithText("WikiMed").performClick()
+
+    composeTestRule
+      .onNodeWithText(context.getString(R.string.confirm_selected_books, 1), ignoreCase = true)
+      .performClick()
+
+    assertEquals(listOf(book1), confirmedBooks)
+  }
+
+  @Test
+  fun localFileTransferScreen_sendTab_displaysSelectedFilesAndSearchingPeers() {
+    val file = FileItem(
+      fileUri = null,
+      fileName = "wikimed.zim",
+      totalBytes = 410_000L,
+      bookTitle = "WikiMed"
+    )
+    renderScreen(
+      state = createTestState(
+        isReceiver = false,
+        isPeerSearching = true,
+        peers = emptyList(),
+        transferFiles = listOf(file)
+      )
+    )
+
+    composeTestRule
+      .onNodeWithText(context.getString(R.string.files_for_transfer_section_title))
+      .assertIsDisplayed()
+    composeTestRule.onNodeWithText("WikiMed").assertIsDisplayed()
+    composeTestRule
+      .onNodeWithText(context.getString(R.string.nearby_devices_section_title))
+      .assertIsDisplayed()
+    composeTestRule
+      .onNodeWithText(context.getString(R.string.searching_nearby_devices))
+      .assertIsDisplayed()
+  }
+
+  @Test
+  fun localFileTransferScreen_switchingTabs_invokesOnTabSelected() {
+    val selectedModes = mutableListOf<Boolean>()
+    renderScreen(
+      state = createTestState(isReceiver = true),
+      onTabSelected = { selectedModes.add(it) }
+    )
+
+    composeTestRule
+      .onNodeWithText(context.getString(R.string.transfer_tab_send))
+      .performClick()
+    composeTestRule
+      .onNodeWithText(context.getString(R.string.transfer_tab_receive))
+      .performClick()
+
+    assertEquals(2, selectedModes.size)
+    assertFalse(selectedModes[0])
+    assertTrue(selectedModes[1])
   }
 }
