@@ -91,10 +91,11 @@ class TopLevelDestinationRobot : BaseRobot() {
 
   private fun inNavDrawer(
     coreMainActivity: CoreMainActivity,
+    composeTestRule: ComposeContentTestRule,
     isMultiWindowCompose: Boolean = false,
     navDrawerAction: () -> Unit
   ) {
-    openDrawer(coreMainActivity)
+    openDrawer(coreMainActivity, composeTestRule)
     navDrawerAction.invoke()
     if (!isMultiWindowCompose) {
       pressBack()
@@ -106,7 +107,7 @@ class TopLevelDestinationRobot : BaseRobot() {
     composeTestRule: ComposeContentTestRule,
     func: BookmarksRobot.() -> Unit
   ) {
-    inNavDrawer(coreMainActivity = coreMainActivity) {
+    inNavDrawer(coreMainActivity = coreMainActivity, composeTestRule = composeTestRule) {
       testFlakyView({
         composeTestRule.onNodeWithTag(LEFT_DRAWER_BOOKMARK_ITEM_TESTING_TAG).performClick()
       })
@@ -120,7 +121,7 @@ class TopLevelDestinationRobot : BaseRobot() {
     composeTestRule: ComposeContentTestRule,
     func: HistoryRobot.() -> Unit
   ) {
-    inNavDrawer(coreMainActivity) {
+    inNavDrawer(coreMainActivity, composeTestRule) {
       testFlakyView({
         composeTestRule.onNodeWithTag(LEFT_DRAWER_HISTORY_ITEM_TESTING_TAG).performClick()
       })
@@ -134,7 +135,7 @@ class TopLevelDestinationRobot : BaseRobot() {
     composeTestRule: ComposeContentTestRule,
     func: ZimHostRobot.() -> Unit
   ) {
-    inNavDrawer(coreMainActivity) {
+    inNavDrawer(coreMainActivity, composeTestRule) {
       testFlakyView({
         composeTestRule.onNodeWithTag(LEFT_DRAWER_ZIM_HOST_ITEM_TESTING_TAG).performClick()
       })
@@ -148,7 +149,7 @@ class TopLevelDestinationRobot : BaseRobot() {
     isMultiWindowCompose: Boolean = false,
     func: SettingsRobot.() -> Unit
   ) {
-    inNavDrawer(coreMainActivity, isMultiWindowCompose) {
+    inNavDrawer(coreMainActivity, composeTestRule, isMultiWindowCompose) {
       testFlakyView({
         composeTestRule.onNodeWithTag(LEFT_DRAWER_SETTINGS_ITEM_TESTING_TAG).performClick()
       })
@@ -161,7 +162,7 @@ class TopLevelDestinationRobot : BaseRobot() {
     composeTestRule: ComposeContentTestRule,
     func: HelpRobot.() -> Unit
   ) {
-    inNavDrawer(coreMainActivity) {
+    inNavDrawer(coreMainActivity, composeTestRule) {
       testFlakyView({
         composeTestRule.onNodeWithTag(LEFT_DRAWER_HELP_ITEM_TESTING_TAG).performClick()
       })
@@ -173,7 +174,7 @@ class TopLevelDestinationRobot : BaseRobot() {
     coreMainActivity: CoreMainActivity,
     composeTestRule: ComposeContentTestRule,
   ) {
-    inNavDrawer(coreMainActivity) {
+    inNavDrawer(coreMainActivity, composeTestRule) {
       testFlakyView({
         composeTestRule.onNodeWithTag(LEFT_DRAWER_SUPPORT_ITEM_TESTING_TAG).performClick()
       })

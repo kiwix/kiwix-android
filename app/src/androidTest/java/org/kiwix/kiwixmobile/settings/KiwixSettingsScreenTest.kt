@@ -71,7 +71,7 @@ class KiwixSettingsScreenTest : BaseActivityTest() {
       swipeLeft(composeTestRule, isPlayStoreBuild)
       clickGetStarted(composeTestRule) {}
     }
-    StandardActions.openDrawer(kiwixMainActivity as CoreMainActivity)
+    StandardActions.openDrawer(kiwixMainActivity as CoreMainActivity, composeTestRule)
     StandardActions.enterSettings(composeTestRule)
     composeTestRule.waitForIdle()
   }

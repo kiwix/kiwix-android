@@ -128,7 +128,7 @@ class WebViewDarkModeTest : BaseActivityTest() {
   }
 
   private fun selectAppThemeViaSettingsScreen(themeLabel: String) {
-    StandardActions.openDrawer(kiwixMainActivity as CoreMainActivity)
+    StandardActions.openDrawer(kiwixMainActivity as CoreMainActivity, composeTestRule)
     StandardActions.enterSettings(composeTestRule)
     composeTestRule.waitForIdle()
     settingsRobo {
