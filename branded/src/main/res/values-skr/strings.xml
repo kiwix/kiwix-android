@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Authors:
 * Saraiki
+* Tauqeerkhansurani
 -->
 <resources>
   <string name="retry">ولدا کوشش کرو</string>
+  <string name="invalid_installation">غلط انسٹال۔ مہربانی کر کے ZIM ڈاؤن لوڈ کرو۔ پک کرو WiFi آن ہے تے تہاݙے کول کافی اسٹوریج ہے</string>
 </resources>

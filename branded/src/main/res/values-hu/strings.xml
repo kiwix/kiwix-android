@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Authors:
+* Urbalazs
+-->
+<resources>
+  <string name="retry">Újrapróbálkozás</string>
+  <string name="invalid_installation">Érvénytelen telepítés. Töltse le a ZIM-fájlt!\n Győződjön meg arról, hogy a Wi-Fi be van-e kapcsolva és van-e elég tárhelye.</string>
+</resources>

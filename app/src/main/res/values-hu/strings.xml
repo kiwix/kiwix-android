@@ -4,7 +4,23 @@
 * Urbalazs
 -->
 <resources>
+  <string name="file_system_does_not_support_4gb">A fájlrendszere nem támogatja a 4 GB-nál nagyobb fájlokat</string>
+  <string name="detecting_file_system">Annak kiderítése, hogy a fájlrendszer képes-e 4 GB-os fájlokat létrehozni</string>
+  <string name="cannot_open_file">Nem sikerült megnyitni a fájlt\nPróbálja meg megkeresni ezt a fájlt a gyűjteményében</string>
   <string name="send_files_title">Fájlok küldése</string>
   <string name="receive_files_title">Fájlok fogadása</string>
   <string name="no_app_found_to_open">Nem található alkalmazás a ZIM-fájl kiválasztásához!</string>
+  <string name="select_zim_file">ZIM-fájl kiválasztása az olvasáshoz</string>
+  <string name="swipe_down_to_scan_storage">Húzza lefelé, hogy átvizsgálja az eszközt új könyvekért…</string>
+  <string name="auto_detect_books">Könyvek automatikus felismerése</string>
+  <string name="auto_detect_books_description">Első indításkor el kell majd döntenie, hogy az alkalmazás átvizsgálhatja-e a tárhelyét. Ha engedélyezi, akkor automatikusan felismerjük a ZIM-fájljait anélkül, hogy kézzel kellene hozzáadnia azokat.</string>
+  <string name="select_category">Kategória kiválasztása</string>
+  <string name="no_category_available">Nincsenek elérhető kategóriák</string>
+  <string name="your_selected_category">Kiválasztott kategória:</string>
+  <string name="other_categories">Egyéb kategóriák:</string>
+  <string name="select_category_content_description">Ennek a kategóriának a kiválasztása esetén az adott nyelven letölthető könyvek jelennek meg felül.</string>
+  <string name="save_categories">Kategóriák mentése</string>
+  <string name="your_selected_categories">Kiválasztott kategóriák:</string>
+  <string name="your_categories">Kiválasztott kategóriák:</string>
+  <string name="your_category">Kiválasztott kategória: %s</string>
 </resources>
