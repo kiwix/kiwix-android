@@ -106,7 +106,7 @@ class ZimHostScreenInstrumentTest : BaseActivityTest() {
     if (isWifiEnabled() && Build.VERSION.SDK_INT != Build.VERSION_CODES.VANILLA_ICE_CREAM) {
       activityScenario.onActivity {
         kiwixMainActivity = it
-        it.navigate(KiwixDestination.Library.route)
+        it.navigate(KiwixDestination.Library.createRoute())
       }
       StandardActions.closeDrawer(kiwixMainActivity as CoreMainActivity) // close the drawer if open before running the test cases.
       // delete all the ZIM files showing in the LocalLibrary
@@ -184,7 +184,7 @@ class ZimHostScreenInstrumentTest : BaseActivityTest() {
   fun testZIMFilesShowingOnZimHostScreen() {
     activityScenario.onActivity {
       kiwixMainActivity = it
-      it.navigate(KiwixDestination.Library.route)
+      it.navigate(KiwixDestination.Library.createRoute())
     }
     // delete all the ZIM files showing in the LocalLibrary
     // screen to properly test the scenario.

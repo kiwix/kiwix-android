@@ -130,7 +130,7 @@ class KiwixReaderScreenTest : BaseActivityTest() {
   fun testTabsRestoredAfterNavigatingLeftDrawerScreens() {
     activityScenario.onActivity {
       kiwixMainActivity = it
-      kiwixMainActivity.navigate(KiwixDestination.Library.route)
+      kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
     }
     composeTestRule.waitForIdle()
     val zimFile = getZimFileFromResourceFolder(context, "testzim.zim")
@@ -160,7 +160,7 @@ class KiwixReaderScreenTest : BaseActivityTest() {
   fun testTabsRestoredWhenNavigatingToOtherScreenViaBottomAppBar() {
     activityScenario.onActivity {
       kiwixMainActivity = it
-      kiwixMainActivity.navigate(KiwixDestination.Library.route)
+      kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
     }
     composeTestRule.waitForIdle()
     val zimFile = getZimFileFromResourceFolder(context, "testzim.zim")
@@ -187,7 +187,7 @@ class KiwixReaderScreenTest : BaseActivityTest() {
   fun testTabClosedDialog() {
     activityScenario.onActivity {
       kiwixMainActivity = it
-      kiwixMainActivity.navigate(KiwixDestination.Library.route)
+      kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
     }
     composeTestRule.waitForIdle()
     openKiwixReaderScreenWithFile(getZimFileFromResourceFolder(context, "testzim.zim"))
@@ -211,7 +211,7 @@ class KiwixReaderScreenTest : BaseActivityTest() {
   fun testZimFileRendering() {
     activityScenario.onActivity {
       kiwixMainActivity = it
-      kiwixMainActivity.navigate(KiwixDestination.Library.route)
+      kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
     }
     composeTestRule.waitForIdle()
     var downloadingZimFile: File? = null
@@ -292,7 +292,7 @@ class KiwixReaderScreenTest : BaseActivityTest() {
     Assume.assumeTrue("Text-to-speech is not available on this device", isTextToSpeechAvailable())
     activityScenario.onActivity {
       kiwixMainActivity = it
-      kiwixMainActivity.navigate(KiwixDestination.Library.route)
+      kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
     }
     composeTestRule.waitForIdle()
     var downloadingZimFile: File? = null
@@ -333,7 +333,7 @@ class KiwixReaderScreenTest : BaseActivityTest() {
     if (Build.VERSION.SDK_INT == Build.VERSION_CODES.N_MR1) return
     activityScenario.onActivity {
       kiwixMainActivity = it
-      kiwixMainActivity.navigate(KiwixDestination.Library.route)
+      kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
     }
     composeTestRule.waitForIdle()
     val zimFile = getZimFileFromResourceFolder(context, "testzim.zim")

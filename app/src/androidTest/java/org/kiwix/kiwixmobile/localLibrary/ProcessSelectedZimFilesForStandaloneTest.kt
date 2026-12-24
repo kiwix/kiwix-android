@@ -151,7 +151,7 @@ class ProcessSelectedZimFilesForStandaloneTest : BaseActivityTest() {
   private fun navigateToLocalLibraryScreen() {
     composeTestRule.apply {
       runOnUiThread {
-        kiwixMainActivity.navigate(KiwixDestination.Library.route)
+        kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
       }
       waitForIdle()
       waitUntilTimeout() // to properly load the library screen.

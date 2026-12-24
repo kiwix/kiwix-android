@@ -127,7 +127,7 @@ class ObjectBoxToLibkiwixMigratorTest : BaseActivityTest() {
     hiltRule.injectOnce()
     super.waitForIdle()
     launchMainActivity {
-      it.navigate(KiwixDestination.Library.route)
+      it.navigate(KiwixDestination.Library.createRoute())
     }
 
     val testDir = File(

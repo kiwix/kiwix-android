@@ -64,7 +64,7 @@ class ObjectBoxToRoomMigratorTest : BaseActivityTest() {
     hiltRule.injectOnce()
     super.waitForIdle()
     launchMainActivity {
-      it.navigate(KiwixDestination.Library.route)
+      it.navigate(KiwixDestination.Library.createRoute())
     }
     kiwixRoomDatabase =
       Room

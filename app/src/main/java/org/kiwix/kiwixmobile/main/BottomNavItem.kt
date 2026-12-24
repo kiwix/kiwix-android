@@ -22,5 +22,6 @@ data class BottomNavItem(
   val route: String,
   val title: String,
   val iconRes: Int,
-  val testingTag: String
+  val testingTag: String,
+  val navigateRoute: () -> String = { route }
 )

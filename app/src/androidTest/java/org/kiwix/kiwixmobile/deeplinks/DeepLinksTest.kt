@@ -148,7 +148,7 @@ class DeepLinksTest : BaseActivityTest() {
       }
     composeTestRule.waitForIdle()
     activityScenario.onActivity {
-      it.navigate(KiwixDestination.Library.route)
+      it.navigate(KiwixDestination.Library.createRoute())
     }
     composeTestRule.waitForIdle()
     library {

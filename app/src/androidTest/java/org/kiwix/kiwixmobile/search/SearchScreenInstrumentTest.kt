@@ -87,7 +87,7 @@ class SearchScreenInstrumentTest : BaseActivityTest() {
     Assume.assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA)
     activityScenario.onActivity {
       kiwixMainActivity = it
-      kiwixMainActivity.navigate(KiwixDestination.Library.route)
+      kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
     }
     testZimFile = getZimFileFromResourceFolder(context, "testzim.zim")
     openKiwixReaderScreenWithFile(testZimFile)
@@ -126,7 +126,7 @@ class SearchScreenInstrumentTest : BaseActivityTest() {
       pressBack()
     }
 
-    UiThreadStatement.runOnUiThread { kiwixMainActivity.navigate(KiwixDestination.Library.route) }
+    UiThreadStatement.runOnUiThread { kiwixMainActivity.navigate(KiwixDestination.Library.createRoute()) }
     testFlakyView({
       // test with a large ZIM file to properly test the scenario
       downloadingZimFile = getDownloadingZimFile()
@@ -210,7 +210,7 @@ class SearchScreenInstrumentTest : BaseActivityTest() {
         )
       activityScenario.onActivity {
         kiwixMainActivity = it
-        kiwixMainActivity.navigate(KiwixDestination.Library.route)
+        kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
       }
       composeTestRule.waitForIdle()
       testFlakyView({
@@ -273,7 +273,7 @@ class SearchScreenInstrumentTest : BaseActivityTest() {
   fun testSearchWithExtraSpaces() {
     activityScenario.onActivity {
       kiwixMainActivity = it
-      kiwixMainActivity.navigate(KiwixDestination.Library.route)
+      kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
     }
     testZimFile = getZimFileFromResourceFolder(context, "testzim.zim")
     openKiwixReaderScreenWithFile(testZimFile)

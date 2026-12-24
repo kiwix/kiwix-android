@@ -88,7 +88,7 @@ class OpeningFilesFromStorageTest : BaseActivityTest() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       composeTestRule.waitForIdle()
       activityScenario.onActivity {
-        it.navigate(KiwixDestination.Library.route)
+        it.navigate(KiwixDestination.Library.createRoute())
       }
       composeTestRule.waitForIdle()
       val uri = copyFileToDownloadsFolder(context, fileName)
@@ -131,7 +131,7 @@ class OpeningFilesFromStorageTest : BaseActivityTest() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
       composeTestRule.waitForIdle()
       activityScenario.onActivity {
-        it.navigate(KiwixDestination.Library.route)
+        it.navigate(KiwixDestination.Library.createRoute())
       }
       composeTestRule.waitForIdle()
       val uri = copyFileToDownloadsFolder(context, fileName)

@@ -87,7 +87,7 @@ class DownloadServiceTest : BaseActivityTest() {
     if (Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1) {
       activityScenario.onActivity {
         kiwixMainActivity = it
-        it.navigate(KiwixDestination.Library.route)
+        it.navigate(KiwixDestination.Library.createRoute())
       }
       library {
         refreshList(composeTestRule)

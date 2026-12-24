@@ -79,7 +79,7 @@ class ZimFileReaderWithSplittedZimFileTest : BaseActivityTest() {
   fun testZimFileReaderWithSplittedZimFile() {
     activityScenario.onActivity {
       kiwixMainActivity = it
-      kiwixMainActivity.navigate(KiwixDestination.Library.route)
+      kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
     }
     composeTestRule.waitForIdle()
     createAndGetSplitedZimFile()?.let {

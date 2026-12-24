@@ -76,7 +76,7 @@ class NavigationHistoryTest : BaseActivityTest() {
       composeTestRule.apply {
         waitForIdle()
         runOnUiThread {
-          kiwixMainActivity.navigate(KiwixDestination.Library.route)
+          kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
         }
       }
       val zimFile = getZimFileFromResourceFolder(context, "testzim.zim")

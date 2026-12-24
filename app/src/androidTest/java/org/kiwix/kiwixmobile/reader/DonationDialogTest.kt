@@ -79,7 +79,7 @@ class DonationDialogTest : BaseActivityTest() {
     updateKiwixDataStore { setLastDonationPopupShownInMilliSeconds(0L) }
     activityScenario.onActivity {
       kiwixMainActivity = it
-      kiwixMainActivity.navigate(KiwixDestination.Library.route)
+      kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
     }
     deleteAllZIMFilesFromApplication()
     openReaderScreen()
@@ -148,7 +148,7 @@ class DonationDialogTest : BaseActivityTest() {
   private fun openLocalLibraryScreen() {
     activityScenario.onActivity {
       kiwixMainActivity = it
-      kiwixMainActivity.navigate(KiwixDestination.Library.route)
+      kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
     }
   }
 
