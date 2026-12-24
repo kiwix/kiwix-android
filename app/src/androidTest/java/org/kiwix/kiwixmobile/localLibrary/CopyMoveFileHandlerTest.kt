@@ -93,7 +93,7 @@ class CopyMoveFileHandlerTest : BaseActivityTest() {
       composeTestRule.apply {
         waitForIdle()
         runOnUiThread {
-          kiwixMainActivity.navigate(KiwixDestination.Library.route)
+          kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
         }
         waitForIdle()
         waitUntilTimeout() // to properly load the library screen.
@@ -161,7 +161,7 @@ class CopyMoveFileHandlerTest : BaseActivityTest() {
       composeTestRule.apply {
         waitForIdle()
         runOnUiThread {
-          kiwixMainActivity.navigate(KiwixDestination.Library.route)
+          kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
         }
         waitForIdle()
         waitUntilTimeout() // to properly load the library screen.
@@ -227,7 +227,7 @@ class CopyMoveFileHandlerTest : BaseActivityTest() {
 
   private fun navigateToLocalLibraryScreen() {
     UiThreadStatement.runOnUiThread {
-      kiwixMainActivity.navigate(KiwixDestination.Library.route)
+      kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
     }
   }
 
@@ -272,7 +272,7 @@ class CopyMoveFileHandlerTest : BaseActivityTest() {
       selectedFile = getZimFileFromResourceFolder(context, "testzim.zim")
       composeTestRule.apply {
         runOnUiThread {
-          kiwixMainActivity.navigate(KiwixDestination.Library.route)
+          kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
         }
         waitForIdle()
         waitUntilTimeout() // to properly load the library screen.

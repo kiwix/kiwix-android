@@ -68,11 +68,13 @@ fun bookmarks(func: BookmarksRobot.() -> Unit) =
 
 class BookmarksRobot : BaseRobot() {
   fun assertBookMarksDisplayed(composeTestRule: ComposeContentTestRule) {
-    composeTestRule.apply {
-      waitForIdle()
-      onNodeWithTag(SWITCH_TEXT_TESTING_TAG)
-        .assertTextEquals(context.getString(R.string.bookmarks_from_current_book))
-    }
+    testFlakyView({
+      composeTestRule.apply {
+        waitForIdle()
+        onNodeWithTag(SWITCH_TEXT_TESTING_TAG)
+          .assertTextEquals(context.getString(R.string.bookmarks_from_current_book))
+      }
+    })
   }
 
   fun clickOnTrashIcon(composeTestRule: ComposeContentTestRule) {
@@ -168,7 +170,7 @@ class BookmarksRobot : BaseRobot() {
   ) {
     testFlakyView({
       composeTestRule.waitForIdle()
-      openDrawer(coreMainActivity)
+      openDrawer(coreMainActivity, composeTestRule)
       composeTestRule.apply {
         waitUntilTimeout()
         onNodeWithTag(LEFT_DRAWER_BOOKMARK_ITEM_TESTING_TAG).performClick()

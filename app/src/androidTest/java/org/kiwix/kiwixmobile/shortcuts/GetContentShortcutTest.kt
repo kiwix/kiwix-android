@@ -78,7 +78,9 @@ class GetContentShortcutTest : BaseActivityTest() {
       ).apply {
         action = ACTION_GET_CONTENT
       }
-    ActivityScenario.launch<KiwixMainActivity>(shortcutIntent)
+    activityScenario = ActivityScenario.launch<KiwixMainActivity>(shortcutIntent).apply {
+      onActivity { kiwixMainActivity = it }
+    }
     composeTestRule.waitForIdle()
     onlineLibrary { assertOnlineLibraryScreenDisplayed(composeTestRule) }
     topLevel {

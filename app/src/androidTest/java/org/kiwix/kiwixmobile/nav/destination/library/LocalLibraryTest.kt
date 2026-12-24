@@ -73,7 +73,7 @@ class LocalLibraryTest : BaseActivityTest() {
   @Test
   fun testLocalLibrary() {
     activityScenario.onActivity {
-      it.navigate(KiwixDestination.Library.route)
+      it.navigate(KiwixDestination.Library.createRoute())
     }
     library {
       refreshList(composeTestRule)
@@ -99,7 +99,7 @@ class LocalLibraryTest : BaseActivityTest() {
     // Delete all the files before opening the library screen.
     TestUtils.deleteTemporaryFilesOfTestCases(context)
     activityScenario.onActivity {
-      it.navigate(KiwixDestination.Library.route)
+      it.navigate(KiwixDestination.Library.createRoute())
     }
     library {
       // Delete any ZIM file if available.

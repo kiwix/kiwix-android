@@ -70,7 +70,7 @@ class LocalFileTransferTest : BaseActivityTest() {
     StandardActions.closeDrawer(kiwixMainActivity as CoreMainActivity)
     if (Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1) {
       activityScenario.onActivity {
-        it.navigate(KiwixDestination.Library.route)
+        it.navigate(KiwixDestination.Library.createRoute())
       }
       library {
         assertGetZimNearbyDeviceDisplayed(composeTestRule)
@@ -92,7 +92,7 @@ class LocalFileTransferTest : BaseActivityTest() {
     shouldShowShowCaseFeatureToUser(true)
     launchMainActivity {
       kiwixMainActivity = it
-      it.navigate(KiwixDestination.Library.route)
+      it.navigate(KiwixDestination.Library.createRoute())
     }
     StandardActions.closeDrawer(kiwixMainActivity as CoreMainActivity)
     library {
@@ -122,7 +122,7 @@ class LocalFileTransferTest : BaseActivityTest() {
     shouldShowShowCaseFeatureToUser(false)
     launchMainActivity {
       kiwixMainActivity = it
-      it.navigate(KiwixDestination.Library.route)
+      it.navigate(KiwixDestination.Library.createRoute())
     }
     StandardActions.closeDrawer(kiwixMainActivity as CoreMainActivity)
     library {

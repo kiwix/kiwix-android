@@ -20,8 +20,11 @@ package org.kiwix.kiwixmobile.utils
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import org.kiwix.kiwixmobile.core.main.CoreMainActivity
 import org.kiwix.kiwixmobile.core.main.LEFT_DRAWER_SETTINGS_ITEM_TESTING_TAG
+import org.kiwix.kiwixmobile.testutils.TestUtils.TEST_PAUSE_MS
 import org.kiwix.kiwixmobile.testutils.TestUtils.testFlakyView
 import org.kiwix.kiwixmobile.testutils.TestUtils.waitUntilTimeout
 
@@ -38,11 +41,25 @@ object StandardActions {
     })
   }
 
-  fun openDrawer(coreMainActivity: CoreMainActivity) {
-    coreMainActivity.openNavigationDrawer()
+  fun openDrawer(coreMainActivity: CoreMainActivity, composeTestRule: ComposeContentTestRule) {
+    val activity = currentOrFallback(coreMainActivity)
+    activity.openNavigationDrawer()
+    composeTestRule.waitUntil(timeoutMillis = TEST_PAUSE_MS.toLong()) {
+      currentOrFallback(activity).navigationDrawerIsOpen()
+    }
   }
 
   fun closeDrawer(coreMainActivity: CoreMainActivity) {
-    coreMainActivity.closeNavigationDrawer()
+    currentOrFallback(coreMainActivity).closeNavigationDrawer()
   }
+
+  private fun currentOrFallback(coreMainActivity: CoreMainActivity): CoreMainActivity =
+    if (coreMainActivity.isDestroyed) {
+      ActivityLifecycleMonitorRegistry.getInstance()
+        .getActivitiesInStage(Stage.RESUMED)
+        .filterIsInstance<CoreMainActivity>()
+        .lastOrNull() ?: coreMainActivity
+    } else {
+      coreMainActivity
+    }
 }

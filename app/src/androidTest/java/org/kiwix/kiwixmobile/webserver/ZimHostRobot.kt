@@ -76,7 +76,7 @@ class ZimHostRobot : BaseRobot() {
     coreMainActivity: CoreMainActivity,
     composeTestRule: ComposeContentTestRule
   ) {
-    openDrawer(coreMainActivity)
+    openDrawer(coreMainActivity, composeTestRule)
     testFlakyView({
       composeTestRule.apply {
         waitForIdle()

@@ -74,7 +74,7 @@ class InitialDownloadTest : BaseActivityTest() {
     BaristaSleepInteractions.sleep(TestUtils.TEST_PAUSE_MS_FOR_SEARCH_TEST.toLong())
     activityScenario.onActivity {
       kiwixMainActivity = it
-      it.navigate(KiwixDestination.Library.route)
+      it.navigate(KiwixDestination.Library.createRoute())
     }
     // delete all the ZIM files showing in the LocalLibrary
     // screen to properly test the scenario.

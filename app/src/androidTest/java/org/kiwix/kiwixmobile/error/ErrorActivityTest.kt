@@ -64,7 +64,7 @@ class ErrorActivityTest : BaseActivityTest() {
   fun verifyErrorActivity() {
     composeTestRule.waitForIdle()
     activityScenario.onActivity {
-      it.navigate(KiwixDestination.Library.route)
+      it.navigate(KiwixDestination.Library.createRoute())
     }
     library {
       refreshList(composeTestRule)

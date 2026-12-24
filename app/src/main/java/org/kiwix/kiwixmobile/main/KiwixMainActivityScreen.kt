@@ -168,7 +168,8 @@ fun BottomNavigationBar(
       route = KiwixDestination.Library.route,
       title = stringResource(id = R.string.library),
       iconRes = drawable.ic_library_navigation_white_24dp,
-      testingTag = BOTTOM_NAV_LIBRARY_ITEM_TESTING_TAG
+      testingTag = BOTTOM_NAV_LIBRARY_ITEM_TESTING_TAG,
+      navigateRoute = { KiwixDestination.Library.createRoute() }
     ),
     BottomNavItem(
       route = KiwixDestination.Explore.route,
@@ -187,7 +188,7 @@ fun BottomNavigationBar(
       NavigationBarItem(
         selected = currentDestinationRoute == item.route,
         onClick = {
-          navController.navigate(item.route) {
+          navController.navigate(item.navigateRoute()) {
             // Avoid multiple copies of the same destination
             launchSingleTop = true
 

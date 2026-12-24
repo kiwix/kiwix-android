@@ -100,7 +100,7 @@ class WebViewDarkModeTest : BaseActivityTest() {
     )
     activityScenario.onActivity {
       kiwixMainActivity = it
-      kiwixMainActivity.navigate(KiwixDestination.Library.route)
+      kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
     }
     composeTestRule.waitForIdle()
     val zimFile = getZimFileFromResourceFolder(context, "light-dark.zim")
@@ -128,7 +128,7 @@ class WebViewDarkModeTest : BaseActivityTest() {
   }
 
   private fun selectAppThemeViaSettingsScreen(themeLabel: String) {
-    StandardActions.openDrawer(kiwixMainActivity as CoreMainActivity)
+    StandardActions.openDrawer(kiwixMainActivity as CoreMainActivity, composeTestRule)
     StandardActions.enterSettings(composeTestRule)
     composeTestRule.waitForIdle()
     settingsRobo {

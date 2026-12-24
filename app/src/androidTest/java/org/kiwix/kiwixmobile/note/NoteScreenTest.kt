@@ -99,7 +99,7 @@ class NoteScreenTest : BaseActivityTest() {
 
     // goto local library fragment to delete the ZIM file
     UiThreadStatement.runOnUiThread {
-      kiwixMainActivity.navigate(KiwixDestination.Library.route)
+      kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
     }
 
     library {
@@ -224,7 +224,7 @@ class NoteScreenTest : BaseActivityTest() {
     val zimFile = getZimFileFromResourceFolder(context, zimFileName)
     activityScenario.onActivity {
       kiwixMainActivity = it
-      kiwixMainActivity.navigate(KiwixDestination.Library.route)
+      kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
     }
 
     composeTestRule.runOnUiThread {

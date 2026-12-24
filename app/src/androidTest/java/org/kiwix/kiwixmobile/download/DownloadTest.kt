@@ -94,7 +94,7 @@ class DownloadTest : BaseActivityTest() {
     BaristaSleepInteractions.sleep(TestUtils.TEST_PAUSE_MS.toLong())
     activityScenario.onActivity {
       kiwixMainActivity = it
-      it.navigate(KiwixDestination.Library.route)
+      it.navigate(KiwixDestination.Library.createRoute())
     }
     try {
       // delete all the ZIM files showing in the LocalLibrary
@@ -129,7 +129,7 @@ class DownloadTest : BaseActivityTest() {
           )
         }
         UiThreadStatement.runOnUiThread {
-          kiwixMainActivity.navigate(KiwixDestination.Library.route)
+          kiwixMainActivity.navigate(KiwixDestination.Library.createRoute())
         }
         // refresh the local library list to show the downloaded zim file
         library { refreshList(composeTestRule) }
@@ -150,7 +150,7 @@ class DownloadTest : BaseActivityTest() {
     BaristaSleepInteractions.sleep(TestUtils.TEST_PAUSE_MS.toLong())
     activityScenario.onActivity {
       kiwixMainActivity = it
-      it.navigate(KiwixDestination.Library.route)
+      it.navigate(KiwixDestination.Library.createRoute())
     }
     // delete all the ZIM files showing in the LocalLibrary
     // screen to properly test the scenario.
@@ -245,7 +245,7 @@ class DownloadTest : BaseActivityTest() {
       BaristaSleepInteractions.sleep(TestUtils.TEST_PAUSE_MS.toLong())
       activityScenario.onActivity {
         kiwixMainActivity = it
-        it.navigate(KiwixDestination.Library.route)
+        it.navigate(KiwixDestination.Library.createRoute())
       }
       library {
         refreshList(composeTestRule)
@@ -304,7 +304,7 @@ class DownloadTest : BaseActivityTest() {
     if (Build.VERSION.SDK_INT > Build.VERSION_CODES.N_MR1) {
       activityScenario.onActivity {
         kiwixMainActivity = it
-        it.navigate(KiwixDestination.Library.route)
+        it.navigate(KiwixDestination.Library.createRoute())
       }
       // delete all the ZIM files showing in the LocalLibrary
       // screen to properly test the scenario.
@@ -343,7 +343,7 @@ class DownloadTest : BaseActivityTest() {
         moveToState(Lifecycle.State.RESUMED)
         onActivity {
           kiwixMainActivity = it
-          it.navigate(KiwixDestination.Library.route)
+          it.navigate(KiwixDestination.Library.createRoute())
         }
       }
       library {
