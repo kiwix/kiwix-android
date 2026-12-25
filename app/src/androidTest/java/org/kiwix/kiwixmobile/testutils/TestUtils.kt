@@ -27,10 +27,13 @@ import android.os.Build
 import android.os.Environment
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.isDisplayed
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.swipeDown
 import androidx.core.content.ContextCompat
 import androidx.test.core.app.canTakeScreenshot
@@ -329,7 +332,24 @@ object TestUtils {
       )
       onRoot().performTouchInput { swipeDown() }
       waitForIdle()
-      waitUntil(timeoutMillis) { onNodeWithTag(testTag).isDisplayed() }
+      try {
+        waitUntil(timeoutMillis) { onNodeWithTag(testTag).isDisplayed() }
+      } catch (e: ComposeTimeoutException) {
+        logNodesAfterTimeout(testTag)
+        throw e
+      }
+    }
+  }
+
+  // Error level on purpose: CI logcat keeps almost only E lines.
+  private fun ComposeContentTestRule.logNodesAfterTimeout(testTag: String) {
+    runCatching {
+      val tagCount = onAllNodesWithTag(testTag, useUnmergedTree = true).fetchSemanticsNodes(false).size
+      val rootCount = onAllNodes(isRoot()).fetchSemanticsNodes(false).size
+      Log.e("TestUtils", "'$testTag' never displayed: $tagCount matching nodes, $rootCount roots")
+      onAllNodes(isRoot()).printToString(maxDepth = 8).chunked(3500).forEach {
+        Log.e("TestUtils", it)
+      }
     }
   }
 
