@@ -20,12 +20,10 @@ package org.kiwix.kiwixmobile.core.main
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
-import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.os.Build
 import android.os.Bundle
-import android.os.Process
 import android.view.ActionMode
 import android.view.MenuItem
 import androidx.annotation.DrawableRes
@@ -64,7 +62,7 @@ import org.kiwix.kiwixmobile.core.dao.DownloadRoomDao
 import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.downloader.downloadManager.DOWNLOAD_TIMEOUT_LIMIT_REACH_NOTIFICATION_ID
 import org.kiwix.kiwixmobile.core.downloader.downloadManager.DownloadMonitorServiceManager
-import org.kiwix.kiwixmobile.core.error.ErrorActivity
+import org.kiwix.kiwixmobile.core.error.KiwixCrashHandler
 import org.kiwix.kiwixmobile.core.extensions.ActivityExtensions.setNavigationResultOnCurrent
 import org.kiwix.kiwixmobile.core.extensions.browserIntent
 import org.kiwix.kiwixmobile.core.main.reader.helper.intent.ReaderIntentManager
@@ -76,7 +74,6 @@ import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.core.utils.dialog.AlertDialogShower
 import org.kiwix.kiwixmobile.core.utils.dialog.RateDialogHandler
 import javax.inject.Inject
-import kotlin.system.exitProcess
 
 const val KIWIX_SUPPORT_URL = "https://donate.kiwix.org"
 const val PAGE_URL_KEY = "pageUrl"
@@ -218,25 +215,7 @@ abstract class CoreMainActivity : BaseActivity() {
       !CoreApp.instance.themeConfig.isThemeLoaded.value
     }
     if (!BuildConfig.DEBUG) {
-      val appContext = applicationContext
-      // Save the existing uncaught exception handler (usually set by Android).
-      val existingHandler = Thread.getDefaultUncaughtExceptionHandler()
-      Thread.setDefaultUncaughtExceptionHandler { paramThread: Thread?, paramThrowable: Throwable? ->
-        val intent = Intent(appContext, ErrorActivity::class.java)
-        intent.putExtra(ErrorActivity.EXCEPTION_KEY, paramThrowable)
-        val extras = Bundle()
-        extras.putSerializable(ErrorActivity.EXCEPTION_KEY, paramThrowable)
-        intent.putExtras(extras)
-        intent.addFlags(FLAG_ACTIVITY_NEW_TASK)
-        appContext.startActivity(intent)
-        finish()
-        if (paramThread != null && paramThrowable != null) {
-          // Delegate to the system/default handler (ensures logs & system reporting)
-          existingHandler?.uncaughtException(paramThread, paramThrowable)
-        }
-        Process.killProcess(Process.myPid())
-        exitProcess(KIWIX_INTERNAL_ERROR)
-      }
+      KiwixCrashHandler.install(applicationContext)
     }
     lifecycleScope.launch(ioDispatcher) {
       setIsDebugBuild(BuildConfig.DEBUG)
