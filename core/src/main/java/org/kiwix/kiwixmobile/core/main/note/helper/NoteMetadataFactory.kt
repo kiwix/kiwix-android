@@ -23,6 +23,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import org.kiwix.kiwixmobile.core.main.note.AddNoteDialogConfig
 import org.kiwix.kiwixmobile.core.reader.ZimReaderContainer
 import org.kiwix.kiwixmobile.core.utils.StorageUtils.getNotesDirectory
+import org.kiwix.kiwixmobile.core.utils.withoutUrlQueryAndFragment
 import javax.inject.Inject
 
 class NoteMetadataFactory @Inject constructor(
@@ -81,8 +82,13 @@ class NoteMetadataFactory @Inject constructor(
 
   // Article names can contain dots (e.g. "U.S._Climate_Alliance"), so only strip the
   // ".html"/".htm" extension used by older ZIM files.
+  // The "#fragment" and "?query" are dropped so that every section of an article
+  // (e.g. "Earth#Atmosphere" or "Earth#cite_note-1") uses the same note file.
   private fun getArticleNameFromUrl(url: String): String =
-    url.substringAfterLast('/', "").removeSuffix(".html").removeSuffix(".htm")
+    url.withoutUrlQueryAndFragment()
+      .substringAfterLast('/', "")
+      .removeSuffix(".html")
+      .removeSuffix(".htm")
 }
 
 data class NoteMetadata(
