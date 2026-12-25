@@ -23,6 +23,7 @@ jobs:
   warm-gradle-cache:
     name: Warm Gradle cache
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     steps:
       - name: Code checkout
         uses: actions/checkout@v7
@@ -93,6 +94,7 @@ jobs:
         target: [ default ]
       fail-fast: true
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@main
@@ -146,7 +148,7 @@ jobs:
 
       - name: Upload screenshot result
         uses: actions/upload-artifact@v6
-        if: failure()
+        if: failure() || cancelled()
         with:
           name: ${{ matrix.api-level }}
           path: screencap.png
@@ -195,6 +197,7 @@ jobs:
             target: google_apis
       fail-fast: true
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@main
@@ -252,6 +255,7 @@ jobs:
         target: [ default ]
       fail-fast: true
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@main
@@ -311,6 +315,7 @@ jobs:
             target: google_apis
       fail-fast: true
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@main
@@ -362,6 +367,7 @@ jobs:
     name: Code Formatting
     needs: warm-gradle-cache
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     continue-on-error: true
 
     steps:
@@ -401,6 +407,7 @@ jobs:
     name: Detekt
     needs: warm-gradle-cache
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     continue-on-error: true
 
     steps:
@@ -439,6 +446,7 @@ jobs:
     name: Lint
     needs: warm-gradle-cache
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     continue-on-error: true
     steps:
 
@@ -479,6 +487,7 @@ jobs:
     name: Assemble
     needs: warm-gradle-cache
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     continue-on-error: true
 
     steps:
