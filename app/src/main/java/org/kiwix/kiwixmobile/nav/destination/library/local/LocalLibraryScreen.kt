@@ -95,6 +95,7 @@ import org.kiwix.kiwixmobile.core.utils.ComposeDimens.TWENTY_DP
 import org.kiwix.kiwixmobile.core.utils.ZERO
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem.BookOnDisk
+import org.kiwix.kiwixmobile.nav.destination.library.LanguageTabsRow
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiState
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.NoFileView
 import org.kiwix.kiwixmobile.ui.BookItem
@@ -109,6 +110,10 @@ const val SELECT_FILE_BUTTON_TESTING_TAG = "selectFileButtonTestingTag"
 const val LOCAL_FILE_TRANSFER_MENU_BUTTON_TESTING_TAG = "localFileTransferMenuButtonTestingTag"
 const val SHOW_SWIPE_DOWN_TO_SCAN_FILE_SYSTEM_TEXT_TESTING_TAG =
   "showSwipeDownToScanFileSystemTextTestingTag"
+const val LOCAL_LIBRARY_LANGUAGE_TABS_ROW_TESTING_TAG =
+  "localLibraryLanguageTabsRowTestingTag"
+const val LOCAL_LIBRARY_LANGUAGE_TAB_TESTING_TAG_PREFIX =
+  "localLibraryLanguageTabTestingTag_"
 private const val BACK_TO_TOP_ITEM_THRESHOLD = 5
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,6 +128,7 @@ fun LocalLibraryScreen(
   onClick: ((BookOnDisk) -> Unit)? = null,
   onLongClick: ((BookOnDisk) -> Unit)? = null,
   onMultiSelect: ((BookOnDisk) -> Unit)? = null,
+  onTabSelected: (Int) -> Unit = {},
   bottomAppBarScrollBehaviour: BottomAppBarScrollBehavior?,
   onUserBackPressed: () -> BackPressActivityExtensions.Super,
   navHostController: NavHostController,
@@ -165,6 +171,7 @@ fun LocalLibraryScreen(
       onClick,
       onLongClick,
       onMultiSelect,
+      onTabSelected,
       listState
     )
   }
@@ -178,7 +185,7 @@ private fun screenTitle(fileSelectListState: FileSelectListState): String =
     stringResource(R.string.library)
   }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("LongParameterList")
 @Composable
 private fun LocalLibraryMainContent(
   state: LocalLibraryUiState,
@@ -190,33 +197,49 @@ private fun LocalLibraryMainContent(
   onClick: ((BookOnDisk) -> Unit)? = null,
   onLongClick: ((BookOnDisk) -> Unit)? = null,
   onMultiSelect: ((BookOnDisk) -> Unit)? = null,
+  onTabSelected: (Int) -> Unit = {},
   listState: LazyListState
 ) {
-  SwipeRefreshLayout(
-    isRefreshing = state.isSwipeRefreshing,
-    isEnabled = !state.scanning.isScanning,
-    onRefresh = onRefresh,
+  Column(
     modifier = Modifier
       .fillMaxSize()
       .padding(contentPadding)
   ) {
     OnBackPressed(onUserBackPressed, navHostController)
-    if (state.scanning.isScanning) {
-      ContentLoadingProgressBar(
-        progressBarStyle = ProgressBarStyle.HORIZONTAL,
-        progress = state.scanning.progress
+    if (state.tabs.isNotEmpty() && !state.noFileView.isVisible) {
+      LanguageTabsRow(
+        tabs = state.tabs,
+        selectedTabIndex = state.selectedTabIndex,
+        onTabSelected = onTabSelected,
+        rowTestTag = LOCAL_LIBRARY_LANGUAGE_TABS_ROW_TESTING_TAG,
+        tabTestTagPrefix = LOCAL_LIBRARY_LANGUAGE_TAB_TESTING_TAG_PREFIX
       )
     }
-    if (state.noFileView.isVisible || state.fileSelectListState.bookOnDiskListItems.isEmpty()) {
-      NoFilesView(state.noFileView, onDownloadButtonClick)
-    } else {
-      BookItemList(
-        state.fileSelectListState,
-        onClick,
-        onLongClick,
-        onMultiSelect,
-        listState
-      )
+    SwipeRefreshLayout(
+      isRefreshing = state.isSwipeRefreshing,
+      isEnabled = !state.scanning.isScanning,
+      onRefresh = onRefresh,
+      modifier = Modifier
+        .fillMaxWidth()
+        .weight(1f)
+    ) {
+      if (state.scanning.isScanning) {
+        ContentLoadingProgressBar(
+          progressBarStyle = ProgressBarStyle.HORIZONTAL,
+          progress = state.scanning.progress
+        )
+      }
+      if (state.noFileView.isVisible || state.fileSelectListState.bookOnDiskListItems.isEmpty()) {
+        NoFilesView(state.noFileView, onDownloadButtonClick)
+      } else {
+        BookItemList(
+          state.fileSelectListState,
+          onClick,
+          onLongClick,
+          onMultiSelect,
+          listState
+        )
+      }
     }
   }
 }
@@ -274,7 +297,7 @@ private fun LocalLibraryBackToTopButton(
   bottomAppBarScrollBehaviour: BottomAppBarScrollBehavior?
 ) {
   val coroutineScope = rememberCoroutineScope()
-  val shouldShowBackToTopButton by remember {
+  val shouldShowBackToTopButton by remember(listState) {
     derivedStateOf { listState.firstVisibleItemIndex >= BACK_TO_TOP_ITEM_THRESHOLD }
   }
 

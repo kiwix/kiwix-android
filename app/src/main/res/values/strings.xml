@@ -20,4 +20,5 @@
   <string name="your_selected_categories" tools:keep="@string/your_selected_categories">Selected categories:</string>
   <string name="your_categories" tools:keep="@string/your_categories">Selected categories:</string>
   <string name="your_category" tools:keep="@string/your_category">Selected category: %s</string>
+  <string name="other_language">Other</string>
 </resources>

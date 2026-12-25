@@ -21,7 +21,6 @@ package org.kiwix.kiwixmobile.nav.destination.library.online
 import android.icu.text.CompactDecimalFormat
 import android.os.Build
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -58,6 +57,7 @@ import org.kiwix.kiwixmobile.core.ui.components.CONTENT_LOADING_PROGRESS_BAR_TES
 import org.kiwix.kiwixmobile.core.ui.components.SWIPE_REFRESH_TESTING_TAG
 import org.kiwix.kiwixmobile.core.ui.models.ActionMenuItem
 import org.kiwix.kiwixmobile.core.utils.ZERO
+import org.kiwix.kiwixmobile.nav.destination.library.LanguageTab
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryUiState
 import org.kiwix.kiwixmobile.zimManager.libraryView.AvailableSpaceCalculator
@@ -68,7 +68,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.R], application = TestApplication::class)
 class OnlineLibraryScreenTest {
@@ -90,7 +89,7 @@ class OnlineLibraryScreenTest {
     showScanningProgressBar: Boolean = false,
     noContentMessage: String = "",
     showNoContent: Boolean = false,
-    tabs: List<OnlineLibraryViewModel.LanguageTab> = emptyList(),
+    tabs: List<LanguageTab> = emptyList(),
     selectedTabIndex: Int = 0
   ): OnlineLibraryUiState = OnlineLibraryUiState(
     items = items,
@@ -176,7 +175,7 @@ class OnlineLibraryScreenTest {
       createUiState(
         showScanningProgressBar = true,
         scanningProgress = 40,
-        tabs = listOf(OnlineLibraryViewModel.LanguageTab("en", "ENGLISH"))
+        tabs = listOf(LanguageTab("en", "ENGLISH"))
       )
     )
 
@@ -514,8 +513,8 @@ class OnlineLibraryScreenTest {
   fun `shows language tabs when multiple tabs exist and clicking tab selects it`() {
     val viewModel = createMockViewModel()
     val tabs = listOf(
-      OnlineLibraryViewModel.LanguageTab("en", "ENGLISH", resultCount = 128),
-      OnlineLibraryViewModel.LanguageTab("es", "SPANISH", resultCount = 0)
+      LanguageTab("en", "ENGLISH", resultCount = 128),
+      LanguageTab("es", "SPANISH", resultCount = 0)
     )
 
     renderScreen(createUiState(tabs = tabs), viewModel = viewModel)
@@ -540,7 +539,7 @@ class OnlineLibraryScreenTest {
 
   @Test
   fun `shows language tabs when single tab exists`() {
-    val tabs = listOf(OnlineLibraryViewModel.LanguageTab(null, "ALL"))
+    val tabs = listOf(LanguageTab(null, "ALL"))
 
     renderScreen(createUiState(tabs = tabs))
 
@@ -564,8 +563,8 @@ class OnlineLibraryScreenTest {
   @Config(qualifiers = "en-rUS")
   fun `formats language tab counts compactly for numbers over thousand`() {
     val tabs = listOf(
-      OnlineLibraryViewModel.LanguageTab(null, "ALL", resultCount = 12345),
-      OnlineLibraryViewModel.LanguageTab("en", "ENGLISH", resultCount = 1234)
+      LanguageTab(null, "ALL", resultCount = 12345),
+      LanguageTab("en", "ENGLISH", resultCount = 1234)
     )
 
     renderScreen(createUiState(tabs = tabs))
@@ -580,7 +579,7 @@ class OnlineLibraryScreenTest {
   @Config(qualifiers = "fr-rFR")
   fun `formats language tab counts using device locale`() {
     val tabs = listOf(
-      OnlineLibraryViewModel.LanguageTab("fr", "FRENCH", resultCount = 1234)
+      LanguageTab("fr", "FRENCH", resultCount = 1234)
     )
     val expectedFrenchCount = CompactDecimalFormat
       .getInstance(Locale.FRANCE, CompactDecimalFormat.CompactStyle.SHORT)
@@ -595,7 +594,7 @@ class OnlineLibraryScreenTest {
   @Test
   fun `uses default observable locale when no override is provided`() {
     val tabs = listOf(
-      OnlineLibraryViewModel.LanguageTab("en", "ENGLISH", resultCount = 1234)
+      LanguageTab("en", "ENGLISH", resultCount = 1234)
     )
     val expectedLocale = context.resources.configuration.locales.get(ZERO) ?: Locale.getDefault()
     val expectedDefaultCount = CompactDecimalFormat

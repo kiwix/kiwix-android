@@ -2,7 +2,9 @@ package org.kiwix.kiwixmobile.nav.destination.library.local
 
 import android.app.Application
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
+import android.os.LocaleList
 import android.widget.Toast
 import androidx.activity.compose.ManagedActivityResultLauncher
 import androidx.activity.result.ActivityResult
@@ -18,6 +20,7 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -29,14 +32,16 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
+import org.kiwix.kiwixmobile.R
 import org.kiwix.kiwixmobile.core.StorageObserver
 import org.kiwix.kiwixmobile.core.base.BackPressActivityExtensions
 import org.kiwix.kiwixmobile.core.dao.LibkiwixBookOnDisk
-import org.kiwix.kiwixmobile.core.data.DataSource
+import org.kiwix.kiwixmobile.core.entity.LibkiwixBook
 import org.kiwix.kiwixmobile.core.main.MainRepositoryActions
 import org.kiwix.kiwixmobile.core.reader.ZimFileReader
 import org.kiwix.kiwixmobile.core.reader.ZimReaderSource
 import org.kiwix.kiwixmobile.core.reader.integrity.ValidateZimViewModel
+import org.kiwix.kiwixmobile.core.utils.BookUtils
 import org.kiwix.kiwixmobile.core.utils.KiwixPermissionChecker
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.core.utils.dialog.AlertDialogShower
@@ -48,6 +53,7 @@ import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.SelectionMode
 import org.kiwix.kiwixmobile.nav.destination.library.StorageSelectDialogConfig
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.ReadeWritePermissionResultAction
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.ReadeWritePermissionResultAction.ScanStorage
+import org.kiwix.kiwixmobile.nav.destination.library.local.usecase.LocalLibraryTabsUseCase
 import org.kiwix.kiwixmobile.utils.effects.ShowStorageSelectionDialog
 import org.kiwix.kiwixmobile.zimManager.fileselectView.effects.DeleteFiles
 import org.kiwix.kiwixmobile.zimManager.fileselectView.effects.DeleteFilesUseCase
@@ -59,12 +65,12 @@ import org.kiwix.kiwixmobile.zimManager.fileselectView.effects.ValidateZIMFiles
 import org.kiwix.libzim.Archive
 import org.kiwix.sharedFunctions.MainDispatcherRule
 import java.io.File
+import java.util.Locale
 
 @ExperimentalCoroutinesApi
 class LocalLibraryViewModelTest {
   private val libkiwixBookOnDisk: LibkiwixBookOnDisk = mockk(relaxed = true)
   private val storageObserver: StorageObserver = mockk(relaxed = true)
-  private val dataSource: DataSource = mockk(relaxed = true)
   private val application: Application = mockk(relaxed = true)
   private val processSelectedZimFilesForStandalone: ProcessSelectedZimFilesForStandalone =
     mockk(relaxed = true)
@@ -78,6 +84,9 @@ class LocalLibraryViewModelTest {
   private val validateZimViewModel: ValidateZimViewModel = mockk(relaxed = true)
   private val deleteFilesUseCase = mockk<DeleteFilesUseCase>(relaxed = true)
   private val snackBarHostState: SnackbarHostState = mockk(relaxed = true)
+  private val bookUtils: BookUtils = mockk(relaxed = true)
+  private lateinit var localLibraryTabsUseCase: LocalLibraryTabsUseCase
+  private lateinit var tabSelectionHolder: LocalLibraryTabSelectionHolder
 
   @RegisterExtension
   @JvmField
@@ -99,9 +108,20 @@ class LocalLibraryViewModelTest {
 
     val contentResolverMock = mockk<android.content.ContentResolver>(relaxed = true)
     every { application.contentResolver } returns contentResolverMock
+    val configuration = Configuration()
+    configuration.setLocales(LocaleList(Locale.ENGLISH))
+    every { application.resources.configuration } returns configuration
+    every { application.getString(R.string.other_language) } returns "Other"
+    every { application.createConfigurationContext(any()) } returns application
 
-    every { dataSource.booksOnDiskAsListItems() } returns flowOf(emptyList())
     every { libkiwixBookOnDisk.books() } returns flowOf(emptyList())
+    every { kiwixDataStore.selectedOnlineContentLanguage } returns MutableStateFlow("")
+    every { kiwixDataStore.prefLanguage } returns MutableStateFlow("")
+    every { bookUtils.localeMap } returns mapOf(
+      "eng" to Locale.ENGLISH,
+      "fra" to Locale.FRENCH,
+      "deu" to Locale.GERMAN
+    )
     coEvery { storageObserver.getBooksOnFileSystem(any()) } returns flowOf(emptyList())
     every { kiwixDataStore.prefIsTest } returns flowOf(true)
     coEvery { kiwixDataStore.isScanFileSystemTest } returns flowOf(false)
@@ -115,6 +135,8 @@ class LocalLibraryViewModelTest {
       kiwixDataStore.showManageExternalFilesPermissionDialog
     } returns flowOf(false)
 
+    localLibraryTabsUseCase = LocalLibraryTabsUseCase(application, kiwixDataStore, bookUtils)
+    tabSelectionHolder = LocalLibraryTabSelectionHolder()
     viewModel = createViewModel()
     mainDispatcherRule.dispatcher.scheduler.advanceUntilIdle()
   }
@@ -126,11 +148,13 @@ class LocalLibraryViewModelTest {
     unmockkStatic(Uri::class)
   }
 
-  private fun createViewModel(): LocalLibraryViewModel {
+  private fun createViewModel(
+    holder: LocalLibraryTabSelectionHolder = tabSelectionHolder
+  ): LocalLibraryViewModel {
     val vm = LocalLibraryViewModel(
       libkiwixBookOnDisk,
       storageObserver,
-      dataSource,
+      localLibraryTabsUseCase,
       application,
       processSelectedZimFilesForStandalone,
       processSelectedZimFilesForPlayStore,
@@ -139,6 +163,7 @@ class LocalLibraryViewModelTest {
       kiwixDataStore,
       zimReaderFactory,
       deleteFilesUseCase,
+      holder,
       mainDispatcherRule.dispatcher
     )
     vm.initialize(
@@ -186,7 +211,7 @@ class LocalLibraryViewModelTest {
   fun `state updates when datasource emits new books`() = runTest {
     val bookItem = mockk<BookOnDisk>(relaxed = true)
     every { bookItem.id } returns "testId"
-    every { dataSource.booksOnDiskAsListItems() } returns flowOf(listOf(bookItem))
+    every { libkiwixBookOnDisk.books() } returns flowOf(listOf(bookItem))
 
     // Re-create VM to pick up mock emission
     viewModel.onClearedExposed()
@@ -249,7 +274,6 @@ class LocalLibraryViewModelTest {
   fun `onResume triggers scan dialog when dialog not shown and list empty`() = runTest {
     every { kiwixDataStore.isScanFileSystemDialogShown } returns flowOf(false)
     every { libkiwixBookOnDisk.books() } returns flowOf(emptyList())
-    every { dataSource.booksOnDiskAsListItems() } returns flowOf(emptyList())
 
     viewModel.sideEffects.test {
       viewModel.onResume()
@@ -281,7 +305,7 @@ class LocalLibraryViewModelTest {
       every { id } returns "book1"
       every { isSelected } returns true
     }
-    every { dataSource.booksOnDiskAsListItems() } returns flowOf(listOf(bookOnDisk))
+    every { libkiwixBookOnDisk.books() } returns flowOf(listOf(bookOnDisk))
 
     viewModel.onClearedExposed()
     viewModel = createViewModel()
@@ -654,7 +678,7 @@ class LocalLibraryViewModelTest {
 
     every { book.copy(isSelected = true) } returns selectedBook
 
-    every { dataSource.booksOnDiskAsListItems() } returns flowOf(listOf(book))
+    every { libkiwixBookOnDisk.books() } returns flowOf(listOf(book))
 
     viewModel.onClearedExposed()
     viewModel = createViewModel()
@@ -699,7 +723,7 @@ class LocalLibraryViewModelTest {
 
     every { book.copy(isSelected = true) } returns selectedBook
 
-    every { dataSource.booksOnDiskAsListItems() } returns flowOf(listOf(book))
+    every { libkiwixBookOnDisk.books() } returns flowOf(listOf(book))
 
     viewModel.onClearedExposed()
     viewModel = createViewModel()
@@ -1069,5 +1093,126 @@ class LocalLibraryViewModelTest {
 
       cancelAndIgnoreRemainingEvents()
     }
+  }
+
+  @Test
+  fun `selectTab switches books to selected language tab and clears multi selection`() = runTest {
+    val enBook = BookOnDisk(
+      book = LibkiwixBook(_id = "1", _title = "English Book", _language = "eng", _path = "/en.zim"),
+      zimReaderSource = mockk(relaxed = true)
+    )
+    val frBook = BookOnDisk(
+      book = LibkiwixBook(_id = "2", _title = "French Book", _language = "fra", _path = "/fr.zim"),
+      zimReaderSource = mockk(relaxed = true)
+    )
+    every { libkiwixBookOnDisk.books() } returns flowOf(listOf(enBook, frBook))
+
+    viewModel.onClearedExposed()
+    viewModel = createViewModel()
+    advanceUntilIdle()
+
+    assertThat(viewModel.uiState.value.tabs.map { it.displayName })
+      .containsExactly("English", "French")
+    assertThat(viewModel.uiState.value.tabs.map { it.resultCount })
+      .containsExactly(1, 1)
+    assertThat(viewModel.uiState.value.selectedTabIndex).isEqualTo(0)
+    assertThat(viewModel.uiState.value.fileSelectListState.bookOnDiskListItems)
+      .containsExactly(enBook)
+
+    viewModel.onMultiSelect(enBook)
+    advanceUntilIdle()
+    assertThat(viewModel.uiState.value.fileSelectListState.selectionMode)
+      .isEqualTo(SelectionMode.MULTI)
+
+    viewModel.selectTab(1)
+
+    assertThat(viewModel.uiState.value.selectedTabIndex).isEqualTo(1)
+    assertThat(viewModel.uiState.value.fileSelectListState.bookOnDiskListItems)
+      .containsExactly(frBook)
+    assertThat(viewModel.uiState.value.fileSelectListState.selectionMode)
+      .isEqualTo(SelectionMode.NORMAL)
+  }
+
+  @Test
+  fun `multi language book appears in multiple tabs`() = runTest {
+    val multiLangBook = BookOnDisk(
+      book = LibkiwixBook(_id = "1", _title = "Multi Book", _language = "eng,fra", _path = "/m.zim"),
+      zimReaderSource = mockk(relaxed = true)
+    )
+    every { libkiwixBookOnDisk.books() } returns flowOf(listOf(multiLangBook))
+
+    viewModel.onClearedExposed()
+    viewModel = createViewModel()
+    advanceUntilIdle()
+
+    assertThat(viewModel.uiState.value.tabs.map { it.displayName })
+      .containsExactly("English", "French")
+    assertThat(viewModel.uiState.value.tabs.map { it.resultCount })
+      .containsExactly(1, 1)
+    assertThat(viewModel.uiState.value.fileSelectListState.bookOnDiskListItems)
+      .containsExactly(multiLangBook)
+
+    viewModel.selectTab(1)
+
+    assertThat(viewModel.uiState.value.fileSelectListState.bookOnDiskListItems)
+      .containsExactly(multiLangBook)
+  }
+
+  @Test
+  fun `tab order updates when Explore selectedOnlineContentLanguage changes`() = runTest {
+    val selectedLangFlow = MutableStateFlow("eng,fra")
+    val enBook = BookOnDisk(
+      book = LibkiwixBook(_id = "1", _title = "English Book", _language = "eng", _path = "/en.zim"),
+      zimReaderSource = mockk(relaxed = true)
+    )
+    val frBook = BookOnDisk(
+      book = LibkiwixBook(_id = "2", _title = "French Book", _language = "fra", _path = "/fr.zim"),
+      zimReaderSource = mockk(relaxed = true)
+    )
+    every { kiwixDataStore.selectedOnlineContentLanguage } returns selectedLangFlow
+    every { libkiwixBookOnDisk.books() } returns flowOf(listOf(enBook, frBook))
+
+    viewModel.onClearedExposed()
+    viewModel = createViewModel()
+    advanceUntilIdle()
+
+    assertThat(viewModel.uiState.value.tabs.map { it.languageCode })
+      .containsExactly("eng", "fra")
+
+    selectedLangFlow.value = "fra,eng"
+    advanceUntilIdle()
+
+    assertThat(viewModel.uiState.value.tabs.map { it.languageCode })
+      .containsExactly("fra", "eng")
+    assertThat(viewModel.uiState.value.selectedTabIndex).isEqualTo(1)
+  }
+
+  @Test
+  fun `recreated viewModel restores selected tab from tabSelectionHolder`() = runTest {
+    val enBook = BookOnDisk(
+      book = LibkiwixBook(_id = "1", _title = "English Book", _language = "eng", _path = "/en.zim"),
+      zimReaderSource = mockk(relaxed = true)
+    )
+    val frBook = BookOnDisk(
+      book = LibkiwixBook(_id = "2", _title = "French Book", _language = "fra", _path = "/fr.zim"),
+      zimReaderSource = mockk(relaxed = true)
+    )
+    every { libkiwixBookOnDisk.books() } returns flowOf(listOf(enBook, frBook))
+
+    viewModel.onClearedExposed()
+    viewModel = createViewModel()
+    advanceUntilIdle()
+
+    viewModel.selectTab(1)
+    assertThat(viewModel.uiState.value.selectedTabIndex).isEqualTo(1)
+
+    // Simulate leaving Library to Reader (destroying ViewModel) and returning with a new ViewModel
+    viewModel.onClearedExposed()
+    viewModel = createViewModel()
+    advanceUntilIdle()
+
+    assertThat(viewModel.uiState.value.selectedTabIndex).isEqualTo(1)
+    assertThat(viewModel.uiState.value.fileSelectListState.bookOnDiskListItems)
+      .containsExactly(frBook)
   }
 }
