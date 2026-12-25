@@ -300,6 +300,83 @@ class OnlineLibraryViewModelTest {
         assertTrue(state.showNoContent)
         assertEquals("airplane mode message", state.noContentMessage)
       }
+
+    @Test
+    fun `given existing tab counts when refreshScreen then counts stay visible until refreshed`() =
+      runTest {
+        advanceUntilIdle()
+        every { refreshAction.invoke(any()) } returns Proceed
+        coEvery { observeLibrary.prefetchLanguageTab("", "", "hin") } returns
+          OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 1, 40)
+
+        viewModel.handleFiltersChanged(
+          OnlineLibraryViewModel.FiltersInput("", "eng,hin", "", "")
+        )
+        viewModel.handleLibraryState(
+          Success(
+            books = listOf(mockk(relaxed = true)),
+            totalPages = 5,
+            request = viewModel.currentRequest,
+            totalResults = 100
+          )
+        )
+        advanceUntilIdle()
+        assertThat(viewModel.uiState.value.tabs.map { it.languageCode to it.resultCount })
+          .containsExactly("eng" to 100, "hin" to 40)
+
+        viewModel.refreshScreen(true)
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.tabs.map { it.languageCode to it.resultCount })
+          .containsExactly("eng" to 100, "hin" to 40)
+
+        coEvery { observeLibrary.prefetchLanguageTab("", "", "hin") } returns
+          OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 1, 55)
+        viewModel.handleLibraryState(
+          Success(
+            books = listOf(mockk(relaxed = true)),
+            totalPages = 5,
+            request = viewModel.currentRequest,
+            totalResults = 120
+          )
+        )
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.tabs.map { it.languageCode to it.resultCount })
+          .containsExactly("eng" to 120, "hin" to 55)
+      }
+
+    @Test
+    fun `given existing tab counts when refresh fetch fails then previous counts are kept`() =
+      runTest {
+        advanceUntilIdle()
+        every { refreshAction.invoke(any()) } returns Proceed
+        coEvery { observeLibrary.prefetchLanguageTab("", "", "hin") } returns
+          OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 1, 40)
+
+        viewModel.handleFiltersChanged(
+          OnlineLibraryViewModel.FiltersInput("", "eng,hin", "", "")
+        )
+        viewModel.handleLibraryState(
+          Success(
+            books = listOf(mockk(relaxed = true)),
+            totalPages = 5,
+            request = viewModel.currentRequest,
+            totalResults = 100
+          )
+        )
+        advanceUntilIdle()
+
+        viewModel.refreshScreen(true)
+        advanceUntilIdle()
+        viewModel.handleLibraryState(
+          OnlineLibraryViewModel.OnlineLibraryState.Error(viewModel.currentRequest)
+        )
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.tabs.map { it.languageCode to it.resultCount })
+          .containsExactly("eng" to 100, "hin" to 40)
+      }
   }
 
   @Nested
@@ -760,7 +837,7 @@ class OnlineLibraryViewModelTest {
       assertEquals(10, viewModel.uiState.value.scanningProgress)
       assertFalse(viewModel.uiState.value.isLoadingMore)
 
-      // When loading load more items progressBar should not show.
+      // When loading more items progressBar should not show.
       viewModel.handleLibraryState(Idle(true))
       assertFalse(viewModel.uiState.value.showScanningProgressBar)
       assertEquals(ZERO, viewModel.uiState.value.scanningProgress)
@@ -805,7 +882,7 @@ class OnlineLibraryViewModelTest {
       assertTrue(viewModel.uiState.value.showScanningProgressBar)
       assertEquals(85, viewModel.uiState.value.scanningProgress)
 
-      // When loading load more items progressBar should not show.
+      // When loading more items progressBar should not show.
       viewModel.handleLibraryState(Parsing(true, progress = 85))
       assertFalse(viewModel.uiState.value.showScanningProgressBar)
       assertEquals(ZERO, viewModel.uiState.value.scanningProgress)
@@ -1430,51 +1507,58 @@ class OnlineLibraryViewModelTest {
     }
 
     @Test
-    fun `a filter change clears counts and ignores a late total from the previous search`() = runTest {
-      advanceUntilIdle()
-      coEvery { observeLibrary.prefetchLanguageTab("water", "books", "fra") } coAnswers {
-        delay(100)
-        OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 1, 24)
+    fun `a filter change clears counts and ignores a late total from the previous search`() =
+      runTest {
+        advanceUntilIdle()
+        coEvery { observeLibrary.prefetchLanguageTab("water", "books", "fra") } coAnswers {
+          delay(100.milliseconds)
+          OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 1, 24)
+        }
+        coEvery { observeLibrary.prefetchLanguageTab("fish", "books", "fra") } returns
+          OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 1, 12)
+
+        val input = OnlineLibraryViewModel.FiltersInput("books", "eng,fra", "water", "")
+        viewModel.handleFiltersChanged(input)
+        val waterRequest = viewModel.currentRequest
+        viewModel.handleLibraryState(
+          Success(books = emptyList(), totalPages = 1, request = waterRequest, totalResults = 50)
+        )
+        advanceTimeBy(50.milliseconds)
+
+        viewModel.handleFiltersChanged(input.copy(searchQuery = "fish"))
+        advanceUntilIdle()
+        viewModel.handleLibraryState(
+          Success(books = emptyList(), totalPages = 1, request = waterRequest, totalResults = 99)
+        )
+
+        assertThat(viewModel.uiState.value.tabs.map { it.resultCount }).containsExactly(null, null)
+
+        viewModel.handleLibraryState(
+          Success(
+            books = emptyList(),
+            totalPages = 1,
+            request = viewModel.currentRequest,
+            totalResults = 8
+          )
+        )
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.tabs.map { it.resultCount }).containsExactly(8, 12)
       }
-      coEvery { observeLibrary.prefetchLanguageTab("fish", "books", "fra") } returns
-        OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 1, 12)
-
-      val input = OnlineLibraryViewModel.FiltersInput("books", "eng,fra", "water", "")
-      viewModel.handleFiltersChanged(input)
-      val waterRequest = viewModel.currentRequest
-      viewModel.handleLibraryState(
-        Success(books = emptyList(), totalPages = 1, request = waterRequest, totalResults = 50)
-      )
-      advanceTimeBy(50.milliseconds)
-
-      viewModel.handleFiltersChanged(input.copy(searchQuery = "fish"))
-      advanceUntilIdle()
-      viewModel.handleLibraryState(
-        Success(books = emptyList(), totalPages = 1, request = waterRequest, totalResults = 99)
-      )
-
-      assertThat(viewModel.uiState.value.tabs.map { it.resultCount }).containsExactly(null, null)
-
-      viewModel.handleLibraryState(
-        Success(books = emptyList(), totalPages = 1, request = viewModel.currentRequest, totalResults = 8)
-      )
-      advanceUntilIdle()
-
-      assertThat(viewModel.uiState.value.tabs.map { it.resultCount }).containsExactly(8, 12)
-    }
 
     @Test
-    fun `initial single-tab creation preserves totalResults received before tabs existed`() = runTest {
-      val initialRequest = OnlineLibraryViewModel.OnlineLibraryRequest("", "", "eng", false, 0)
-      viewModel.currentRequest = initialRequest
-      viewModel.handleLibraryState(
-        Success(books = emptyList(), totalPages = 3, request = initialRequest, totalResults = 128)
-      )
+    fun `initial single-tab creation preserves totalResults received before tabs existed`() =
+      runTest {
+        val initialRequest = OnlineLibraryViewModel.OnlineLibraryRequest("", "", "eng", false, 0)
+        viewModel.currentRequest = initialRequest
+        viewModel.handleLibraryState(
+          Success(books = emptyList(), totalPages = 3, request = initialRequest, totalResults = 128)
+        )
 
-      viewModel.handleFiltersChanged(OnlineLibraryViewModel.FiltersInput("", "eng", "", ""))
+        viewModel.handleFiltersChanged(OnlineLibraryViewModel.FiltersInput("", "eng", "", ""))
 
-      assertEquals(128, viewModel.uiState.value.tabs.single().resultCount)
-    }
+        assertEquals(128, viewModel.uiState.value.tabs.single().resultCount)
+      }
 
     @Test
     fun `adding a new language preserves paginated books and prefetches only new tab`() = runTest {
@@ -1508,7 +1592,14 @@ class OnlineLibraryViewModelTest {
 
       viewModel.onlineLibraryRequest.test {
         awaitItem()
-        viewModel.handleFiltersChanged(OnlineLibraryViewModel.FiltersInput("", "eng,fra,deu", "", ""))
+        viewModel.handleFiltersChanged(
+          OnlineLibraryViewModel.FiltersInput(
+            "",
+            "eng,fra,deu",
+            "",
+            ""
+          )
+        )
         expectNoEvents()
         cancelAndIgnoreRemainingEvents()
       }
@@ -1571,15 +1662,15 @@ class OnlineLibraryViewModelTest {
     fun `load more and tab switch do not cancel background hidden tab prefetching`() = runTest {
       advanceUntilIdle()
       coEvery { observeLibrary.prefetchLanguageTab("", "", "hin") } coAnswers {
-        delay(100)
+        delay(100.milliseconds)
         OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 2, 40)
       }
       coEvery { observeLibrary.prefetchLanguageTab("", "", "fra") } coAnswers {
-        delay(100)
+        delay(100.milliseconds)
         OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 1, 24)
       }
       coEvery { observeLibrary.prefetchLanguageTab("", "", "deu") } coAnswers {
-        delay(100)
+        delay(100.milliseconds)
         OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 1, 9)
       }
 

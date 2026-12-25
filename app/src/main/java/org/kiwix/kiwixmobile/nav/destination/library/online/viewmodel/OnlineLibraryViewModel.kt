@@ -683,7 +683,6 @@ class OnlineLibraryViewModel @Inject constructor(
       .firstOrNull { tab ->
         val lang = tab.languageCode.orEmpty()
         lang != activeLang &&
-          tab.resultCount == null &&
           !cachedLanguageCounts.containsKey(lang) &&
           lang !in attemptedCountLanguages
       }
@@ -968,7 +967,6 @@ class OnlineLibraryViewModel @Inject constructor(
         Proceed -> {
           onlineLibraryTabsUseCase.clear()
           clearLanguageCounts()
-          _uiState.update { state -> state.copy(tabs = state.tabs.map { it.copy(resultCount = null) }) }
           updateOnlineLibraryFilters(getOnlineLibraryRequest())
           if (isExplicitRefresh) {
             _uiState.update {

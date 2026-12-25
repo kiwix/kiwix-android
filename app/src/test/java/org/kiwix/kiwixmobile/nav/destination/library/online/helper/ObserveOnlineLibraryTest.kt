@@ -62,7 +62,7 @@ class ObserveOnlineLibraryTest {
 
   @BeforeEach
   fun setup() {
-    clearMocks(repository, kiwixDataStore, connectivityManager)
+    clearMocks(repository, connectivityManager)
     observeOnlineLibrary = ObserveOnlineLibrary(
       repository,
       connectivityManager
@@ -179,22 +179,9 @@ class ObserveOnlineLibraryTest {
   }
 
   @Test
-  fun `prefetchLanguageTab returns null without hitting repository on mobile when wifiOnly`() = runTest {
-    every { connectivityManager.isNetworkAvailable() } returns true
-    every { connectivityManager.isWifi() } returns false
-    every { kiwixDataStore.wifiOnly } returns flowOf(true)
-
-    val result = observeOnlineLibrary.prefetchLanguageTab("water", "books", "fra")
-
-    assertNull(result)
-    coVerify(exactly = 0) { repository.prefetchLanguageTab(any(), any(), any()) }
-  }
-
-  @Test
   fun `prefetchLanguageTab delegates to repository when network allowed`() = runTest {
     val expected = LanguagePrefetchResult(emptyList(), 1, 24)
     every { connectivityManager.isNetworkAvailable() } returns true
-    every { connectivityManager.isWifi() } returns true
     coEvery { repository.prefetchLanguageTab("water", "books", "fra") } returns expected
 
     val result = observeOnlineLibrary.prefetchLanguageTab("water", "books", "fra")
