@@ -1700,7 +1700,7 @@ internal class CoreReaderViewModelTest {
   }
 
   @Test
-  fun webViewUrlLoading_whenIsFirstRunAndNotAnDebugBuild_showsKiwixDialogAndEmitsOpenToDrawerAction() =
+  fun webViewUrlLoading_whenIsFirstRunAndNotAnDebugBuild_showsKiwixDialogWithoutOpeningTocDrawer() =
     runTest {
       // Conditions Requires to run
       coEvery { kiwixDataStore.isFirstRun } returns flowOf(true)
@@ -1712,11 +1712,10 @@ internal class CoreReaderViewModelTest {
         val effect = awaitItem() as CoreReaderViewModel.ReaderEffect.ShowKiwixDialog
         assertThat(effect.kiwixDialog).isEqualTo(KiwixDialog.ContentsDrawerHint)
 
-        // skips delay for TOC waiting time
         advanceUntilIdle()
 
-        // emits action onAction(ReaderAction.OpenTocDrawer)
-        assertThat(viewModel.uiState.value.showTableOfContentDrawer).isTrue()
+        // the drawer stays closed so the user can open it with the contents button
+        assertThat(viewModel.uiState.value.showTableOfContentDrawer).isFalse()
 
         coVerify { kiwixDataStore.setIsFirstRun(false) }
         cancelAndIgnoreRemainingEvents()

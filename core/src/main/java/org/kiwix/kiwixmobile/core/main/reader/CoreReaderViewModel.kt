@@ -149,7 +149,6 @@ import java.io.File
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 
-const val TOC_SHOWING_WAITING_TIME = 500L
 const val SEARCH_ITEM_TITLE_KEY = "searchItemTitle"
 const val HIDE_TAB_SWITCHER_DELAY: Long = 300
 const val OPEN_HOME_SCREEN_DELAY: Long = 300
@@ -1112,8 +1111,6 @@ abstract class CoreReaderViewModel(
         onClick = {}
       )
     )
-    delay(TOC_SHOWING_WAITING_TIME.milliseconds)
-    onAction(ReaderAction.OpenTocDrawer)
   }
 
   override fun webViewUrlFinishedLoading() {
