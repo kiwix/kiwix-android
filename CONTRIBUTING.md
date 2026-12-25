@@ -129,8 +129,9 @@ Code coverage results can be seen under `[module]/build/reports/`
 
 ### Continuous Integration
 
-All PRs will have all these tests run and a combined coverage report will be attached, if coverage is to go down the PR will be marked failed. On Travis CI the automated tests are run on an emulator. To
-learn more about the commands run on the CI please refer to [.github/workflows](https://github.com/kiwix/kiwix-android/tree/main/.github/workflows).
+All PRs will have all these tests run and a combined coverage report will be attached, if coverage is to go down the PR will be marked failed. Tests and coverage are run automatically in GitHub Actions on each pull
+request; see [.github/workflows](https://github.com/kiwix/kiwix-android/tree/main/.github/workflows)
+for the workflow definitions.
 
 
 _These guidelines are based on [Tools for Government Data Archiving](https://github.com/edgi-govdata-archiving/overview/blob/master/CONTRIBUTING.md)'s._
