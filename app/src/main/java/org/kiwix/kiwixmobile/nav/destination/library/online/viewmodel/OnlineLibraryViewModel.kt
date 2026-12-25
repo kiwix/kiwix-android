@@ -282,7 +282,6 @@ class OnlineLibraryViewModel @Inject constructor(
   internal val networkBooks = MutableStateFlow<List<LibkiwixBook>>(emptyList())
   internal var totalPages: Int = 0
   private val cachedLanguageCounts = ConcurrentHashMap<String, Int>()
-  private val attemptedCountLanguages = ConcurrentHashMap.newKeySet<String>()
   private val localBookIds = MutableStateFlow<Set<String>>(emptySet())
   private var languageCountJob: Job? = null
   private var activeCountFilterKey: Pair<String, String>? = null
@@ -446,7 +445,6 @@ class OnlineLibraryViewModel @Inject constructor(
     languageCountJob = null
     activeCountFilterKey = null
     cachedLanguageCounts.clear()
-    attemptedCountLanguages.clear()
   }
 
   private fun currentFilterKey(): Pair<String, String> =
@@ -647,11 +645,12 @@ class OnlineLibraryViewModel @Inject constructor(
     }
     languageCountJob?.cancel()
     activeCountFilterKey = filterKey
+    val attemptedThisRun = mutableSetOf<String>()
     languageCountJob = viewModelScope.launch {
       val (query, category) = filterKey
       while (isActive) {
-        val nextLanguage = findNextLanguageNeedingCount() ?: break
-        attemptedCountLanguages.add(nextLanguage)
+        val nextLanguage = findNextLanguageNeedingCount(attemptedThisRun) ?: break
+        attemptedThisRun.add(nextLanguage)
         observeOnlineLibrary.prefetchLanguageTab(query, category, nextLanguage)?.let { prefetched ->
           applyPrefetchedLanguageTab(filterKey, nextLanguage, prefetched)
         }
@@ -677,14 +676,14 @@ class OnlineLibraryViewModel @Inject constructor(
     }
   }
 
-  private fun findNextLanguageNeedingCount(): String? {
+  private fun findNextLanguageNeedingCount(excluding: Set<String> = emptySet()): String? {
     val activeLang = currentRequest.lang.orEmpty()
     return uiState.value.tabs
       .firstOrNull { tab ->
         val lang = tab.languageCode.orEmpty()
         lang != activeLang &&
           !cachedLanguageCounts.containsKey(lang) &&
-          lang !in attemptedCountLanguages
+          lang !in excluding
       }
       ?.let { it.languageCode.orEmpty() }
   }

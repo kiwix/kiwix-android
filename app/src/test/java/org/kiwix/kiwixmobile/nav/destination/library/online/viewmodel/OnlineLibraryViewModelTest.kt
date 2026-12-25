@@ -1659,6 +1659,83 @@ class OnlineLibraryViewModelTest {
       }
 
     @Test
+    fun `switching to a new uncached tab after an offset-based load more does not skip its first page`() =
+      runTest {
+        advanceUntilIdle()
+        val engBook = mockk<LibkiwixBook>(relaxed = true)
+        val fraPrefetchedBooks = List(10) { mockk<LibkiwixBook>(relaxed = true) }
+        coEvery { observeLibrary.prefetchLanguageTab("", "", "fra") } returns
+          OnlineLibraryViewModel.LanguagePrefetchResult(fraPrefetchedBooks, 1, 24)
+        coEvery { observeLibrary.prefetchLanguageTab("", "", "deu") } returns null
+
+        viewModel.handleFiltersChanged(
+          OnlineLibraryViewModel.FiltersInput("", "eng,fra,deu", "", "")
+        )
+        viewModel.handleLibraryState(
+          Success(
+            books = listOf(engBook),
+            totalPages = 4,
+            request = viewModel.currentRequest,
+            totalResults = 100
+          )
+        )
+        advanceUntilIdle()
+
+        viewModel.selectTab(1)
+        viewModel.handleLoadMore(10)
+        advanceUntilIdle()
+        assertThat(viewModel.currentRequest.startOffset).isEqualTo(10)
+
+        viewModel.onlineLibraryRequest.test {
+          awaitItem()
+          viewModel.selectTab(2)
+          val fetchRequest = awaitItem()
+          assertThat(fetchRequest.lang).isEqualTo("deu")
+          assertThat(fetchRequest.page).isEqualTo(0)
+          assertThat(fetchRequest.startOffset).isNull()
+          cancelAndIgnoreRemainingEvents()
+        }
+      }
+
+    @Test
+    fun `a transient hidden-tab count failure is retried on the next successful fetch`() =
+      runTest {
+        advanceUntilIdle()
+        coEvery { observeLibrary.prefetchLanguageTab("", "", "fra") } returns null
+
+        viewModel.handleFiltersChanged(
+          OnlineLibraryViewModel.FiltersInput("", "eng,fra", "", "")
+        )
+        viewModel.handleLibraryState(
+          Success(
+            books = listOf(mockk(relaxed = true)),
+            totalPages = 4,
+            request = viewModel.currentRequest,
+            totalResults = 100
+          )
+        )
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.tabs.map { it.languageCode to it.resultCount })
+          .containsExactly("eng" to 100, "fra" to null)
+
+        coEvery { observeLibrary.prefetchLanguageTab("", "", "fra") } returns
+          OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 1, 24)
+        viewModel.handleLibraryState(
+          Success(
+            books = listOf(mockk(relaxed = true)),
+            totalPages = 4,
+            request = viewModel.currentRequest,
+            totalResults = 100
+          )
+        )
+        advanceUntilIdle()
+
+        assertThat(viewModel.uiState.value.tabs.map { it.languageCode to it.resultCount })
+          .containsExactly("eng" to 100, "fra" to 24)
+      }
+
+    @Test
     fun `load more and tab switch do not cancel background hidden tab prefetching`() = runTest {
       advanceUntilIdle()
       coEvery { observeLibrary.prefetchLanguageTab("", "", "hin") } coAnswers {

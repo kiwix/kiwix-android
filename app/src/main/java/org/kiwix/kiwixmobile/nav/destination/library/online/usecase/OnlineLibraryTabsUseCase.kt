@@ -173,7 +173,8 @@ class OnlineLibraryTabsUseCase @Inject constructor(
       val newRequest = currentRequest.copy(
         lang = tab.languageCode.orEmpty(),
         page = ZERO,
-        isLoadMoreItem = false
+        isLoadMoreItem = false,
+        startOffset = null
       )
       TabSelectedResult.FetchNeeded(newRequest)
     }

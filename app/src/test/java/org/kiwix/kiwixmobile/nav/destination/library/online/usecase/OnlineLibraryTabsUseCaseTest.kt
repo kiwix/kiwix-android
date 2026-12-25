@@ -174,6 +174,25 @@ class OnlineLibraryTabsUseCaseTest {
     }
 
     @Test
+    fun `selectTab resets startOffset when switching to an uncached tab`() {
+      val tabs = listOf(LanguageTab("eng", "ENGLISH"), LanguageTab("fra", "FRENCH"))
+      val currentRequest = OnlineLibraryRequest(
+        isLoadMoreItem = true,
+        page = 1,
+        lang = "eng",
+        startOffset = 10
+      )
+
+      val result = useCase.selectTab(1, tabs, currentRequest)
+
+      assertThat(result).isInstanceOf(FetchNeeded::class.java)
+      val fetchResult = result as FetchNeeded
+      assertThat(fetchResult.newRequest.lang).isEqualTo("fra")
+      assertThat(fetchResult.newRequest.page).isEqualTo(0)
+      assertThat(fetchResult.newRequest.startOffset).isNull()
+    }
+
+    @Test
     fun `selectTab returns null when index is out of bounds`() {
       val result = useCase.selectTab(
         5,
