@@ -15,11 +15,18 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
 package org.kiwix.kiwixmobile.core.error
 
 import android.content.Context
+import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.slot
+import io.mockk.verify
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -68,5 +75,116 @@ class KiwixCrashHandlerTest {
       firstHandler,
       Thread.getDefaultUncaughtExceptionHandler()
     )
+  }
+
+  @Test
+  fun launchesErrorActivityAndDelegatesException() {
+    val mockContext = mockk<Context>(relaxed = true)
+    every { mockContext.applicationContext } returns mockContext
+
+    val previousHandler =
+      mockk<Thread.UncaughtExceptionHandler>(relaxed = true)
+    val terminateProcess = mockk<() -> Unit>(relaxed = true)
+    val intentSlot = slot<Intent>()
+    val thread = Thread.currentThread()
+    val exception = RuntimeException("Test crash")
+
+    val handler = KiwixCrashHandler(
+      mockContext,
+      previousHandler,
+      terminateProcess
+    )
+
+    handler.uncaughtException(thread, exception)
+
+    verify(exactly = 1) {
+      mockContext.startActivity(capture(intentSlot))
+    }
+
+    assertEquals(
+      ErrorActivity::class.java.name,
+      intentSlot.captured.component?.className
+    )
+
+    assertTrue(
+      intentSlot.captured.flags and
+        Intent.FLAG_ACTIVITY_NEW_TASK != 0
+    )
+
+    assertSame(
+      exception,
+      intentSlot.captured.getSerializableExtra(
+        ErrorActivity.EXCEPTION_KEY,
+        Throwable::class.java
+      )
+    )
+
+    verify(exactly = 1) {
+      previousHandler.uncaughtException(thread, exception)
+    }
+
+    verify(exactly = 1) {
+      terminateProcess()
+    }
+  }
+
+  @Test
+  fun terminatesProcessWithoutPreviousHandler() {
+    val mockContext = mockk<Context>(relaxed = true)
+    every { mockContext.applicationContext } returns mockContext
+
+    val terminateProcess = mockk<() -> Unit>(relaxed = true)
+
+    val handler = KiwixCrashHandler(
+      mockContext,
+      null,
+      terminateProcess
+    )
+
+    handler.uncaughtException(
+      Thread.currentThread(),
+      RuntimeException("Test crash")
+    )
+
+    verify(exactly = 1) {
+      terminateProcess()
+    }
+  }
+
+  @Test
+  fun delegatesAndTerminatesWhenActivityLaunchFails() {
+    val mockContext = mockk<Context>(relaxed = true)
+    every { mockContext.applicationContext } returns mockContext
+
+    val launchException = IllegalStateException("Launch failed")
+    every {
+      mockContext.startActivity(any())
+    } throws launchException
+
+    val previousHandler =
+      mockk<Thread.UncaughtExceptionHandler>(relaxed = true)
+    val terminateProcess = mockk<() -> Unit>(relaxed = true)
+    val thread = Thread.currentThread()
+    val exception = RuntimeException("Test crash")
+
+    val handler = KiwixCrashHandler(
+      mockContext,
+      previousHandler,
+      terminateProcess
+    )
+
+    val result = runCatching {
+      handler.uncaughtException(thread, exception)
+    }
+
+    assertSame(launchException, result.exceptionOrNull())
+
+    verify(exactly = 1) {
+      previousHandler.uncaughtException(thread, exception)
+    }
+
+    verify(exactly = 1) {
+      terminateProcess()
+    }
   }
 }

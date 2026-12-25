@@ -15,6 +15,7 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  */
+
 package org.kiwix.kiwixmobile.core.error
 
 import android.content.Context
@@ -25,7 +26,11 @@ import kotlin.system.exitProcess
 
 internal class KiwixCrashHandler(
   context: Context,
-  private val existingHandler: Thread.UncaughtExceptionHandler?
+  private val existingHandler: Thread.UncaughtExceptionHandler?,
+  private val terminateProcess: () -> Unit = {
+    Process.killProcess(Process.myPid())
+    exitProcess(KIWIX_INTERNAL_ERROR)
+  }
 ) : Thread.UncaughtExceptionHandler {
   private val appContext = context.applicationContext
 
@@ -40,8 +45,7 @@ internal class KiwixCrashHandler(
       try {
         existingHandler?.uncaughtException(thread, throwable)
       } finally {
-        Process.killProcess(Process.myPid())
-        exitProcess(KIWIX_INTERNAL_ERROR)
+        terminateProcess()
       }
     }
   }
