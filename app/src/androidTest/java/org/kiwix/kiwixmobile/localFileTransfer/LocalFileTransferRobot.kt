@@ -26,11 +26,8 @@ import androidx.compose.ui.test.performClick
 import applyWithViewHierarchyPrinting
 import com.adevinta.android.barista.interaction.BaristaSleepInteractions
 import org.kiwix.kiwixmobile.BaseRobot
-import org.kiwix.kiwixmobile.R
 import org.kiwix.kiwixmobile.core.R.string
 import org.kiwix.kiwixmobile.core.page.SEARCH_ICON_TESTING_TAG
-import org.kiwix.kiwixmobile.core.ui.components.SHOWCASE_VIEW_MESSAGE_TESTING_TAG
-import org.kiwix.kiwixmobile.core.ui.components.SHOWCASE_VIEW_NEXT_BUTTON_TESTING_TAG
 import org.kiwix.kiwixmobile.core.ui.components.TOOLBAR_TITLE_TESTING_TAG
 import org.kiwix.kiwixmobile.core.utils.dialog.ALERT_DIALOG_MESSAGE_TEXT_TESTING_TAG
 import org.kiwix.kiwixmobile.testutils.TestUtils
@@ -48,7 +45,7 @@ class LocalFileTransferRobot : BaseRobot() {
     composeContentTestRule.apply {
       waitForIdle()
       onNodeWithTag(TOOLBAR_TITLE_TESTING_TAG)
-        .assertTextEquals(context.getString(R.string.receive_files_title))
+        .assertTextEquals(context.getString(string.transfer_files_title))
     }
   }
 
@@ -94,63 +91,5 @@ class LocalFileTransferRobot : BaseRobot() {
       onNodeWithTag(TOOLBAR_TITLE_TESTING_TAG)
         .assertTextEquals(context.getString(string.library))
     }
-  }
-
-  fun assertClickNearbyDeviceMessageVisible(composeContentTestRule: ComposeContentTestRule) {
-    pauseForBetterTestPerformance()
-    composeContentTestRule.apply {
-      waitForIdle()
-      onNodeWithTag(SHOWCASE_VIEW_MESSAGE_TESTING_TAG)
-        .assertTextEquals(context.getString(string.click_nearby_devices_message))
-    }
-  }
-
-  fun clickOnNextButton(composeContentTestRule: ComposeContentTestRule) {
-    pauseForBetterTestPerformance()
-    composeContentTestRule.apply {
-      waitForIdle()
-      onNodeWithTag(SHOWCASE_VIEW_NEXT_BUTTON_TESTING_TAG)
-        .performClick()
-    }
-  }
-
-  fun assertDeviceNameMessageVisible(composeContentTestRule: ComposeContentTestRule) {
-    pauseForBetterTestPerformance()
-    composeContentTestRule.apply {
-      waitForIdle()
-      onNodeWithTag(SHOWCASE_VIEW_MESSAGE_TESTING_TAG)
-        .assertTextEquals(context.getString(string.your_device_name_message))
-    }
-  }
-
-  fun assertNearbyDeviceListMessageVisible(composeContentTestRule: ComposeContentTestRule) {
-    pauseForBetterTestPerformance()
-    composeContentTestRule.apply {
-      waitForIdle()
-      onNodeWithTag(SHOWCASE_VIEW_MESSAGE_TESTING_TAG)
-        .assertTextEquals(context.getString(string.nearby_devices_list_message))
-    }
-  }
-
-  fun assertTransferZimFilesListMessageVisible(composeContentTestRule: ComposeContentTestRule) {
-    pauseForBetterTestPerformance()
-    composeContentTestRule.apply {
-      waitForIdle()
-      onNodeWithTag(SHOWCASE_VIEW_MESSAGE_TESTING_TAG)
-        .assertTextEquals(context.getString(string.transfer_zim_files_list_message))
-    }
-  }
-
-  fun assertClickNearbyDeviceMessageNotVisible(composeContentTestRule: ComposeContentTestRule) {
-    pauseForBetterTestPerformance()
-    composeContentTestRule.apply {
-      waitForIdle()
-      onNodeWithTag(SHOWCASE_VIEW_MESSAGE_TESTING_TAG)
-        .assertDoesNotExist()
-    }
-  }
-
-  private fun pauseForBetterTestPerformance() {
-    BaristaSleepInteractions.sleep(TestUtils.TEST_PAUSE_MS.toLong())
   }
 }

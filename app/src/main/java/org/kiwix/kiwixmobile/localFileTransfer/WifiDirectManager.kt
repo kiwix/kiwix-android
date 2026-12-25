@@ -39,8 +39,10 @@ import android.os.Build.VERSION_CODES
 import android.os.Looper.getMainLooper
 import android.widget.Toast
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainCoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -94,6 +96,7 @@ class WifiDirectManager @Inject constructor(
 
   private var hasSenderStartedConnection = false
   private var isHandshakeInProgress = false
+  private var activeTransferJob: Job? = null
   private lateinit var lifecycleCoroutineScope: CoroutineScope
   private lateinit var alertDialogShower: AlertDialogShower
 
@@ -111,6 +114,17 @@ class WifiDirectManager @Inject constructor(
     isFileSender = filesForTransfer.isNotEmpty()
     channel = manager?.initialize(context, getMainLooper(), null)
     registerWifiDirectBroadcastReceiver()
+  }
+
+  fun updateFilesForTransfer(filesForTransfer: List<FileItem>) {
+    this.filesForTransfer = filesForTransfer
+    isFileSender = filesForTransfer.isNotEmpty()
+    hasSenderStartedConnection = false
+  }
+
+  fun setTransferMode(isReceiver: Boolean) {
+    isFileSender = !isReceiver && filesForTransfer.isNotEmpty()
+    hasSenderStartedConnection = false
   }
 
   private fun registerWifiDirectBroadcastReceiver() {
@@ -197,6 +211,9 @@ class WifiDirectManager @Inject constructor(
 
   // From WifiP2pManager.PeerListListener callback-interface
   override fun onPeersAvailable(peers: WifiP2pDeviceList) {
+    peers.deviceList.firstOrNull { it.status == WifiP2pDevice.CONNECTED }?.let { connectedPeer ->
+      callbacks?.onConnectedToPeer(connectedPeer.deviceName)
+    }
     callbacks?.updateListOfAvailablePeers(peers)
   }
 
@@ -208,18 +225,22 @@ class WifiDirectManager @Inject constructor(
   }
 
   fun sendToDevice(senderSelectedPeerDevice: WifiP2pDevice) {
-    // Connection can only be initiated by user of the sender device, & only when
-    // transfer has not been started
-    if (isFileSender && !hasSenderStartedConnection) {
+    if (hasSenderStartedConnection) return
+    if (isFileSender) {
       alertDialogShower.show(
         FileTransferConfirmation(senderSelectedPeerDevice.deviceName),
-        {
-          hasSenderStartedConnection = true
-          connect(senderSelectedPeerDevice)
-          context.toast(R.string.performing_handshake, Toast.LENGTH_LONG)
-        }
+        { initiatePeerConnection(senderSelectedPeerDevice) }
       )
+    } else {
+      initiatePeerConnection(senderSelectedPeerDevice)
     }
+  }
+
+  private fun initiatePeerConnection(peerDevice: WifiP2pDevice) {
+    hasSenderStartedConnection = true
+    callbacks?.onConnectedToPeer(peerDevice.deviceName)
+    connect(peerDevice)
+    context.toast(R.string.performing_handshake, Toast.LENGTH_LONG)
   }
 
   private fun connect(senderSelectedPeerDevice: WifiP2pDevice) {
@@ -237,6 +258,8 @@ class WifiDirectManager @Inject constructor(
         }
 
         override fun onFailure(reason: Int) {
+          hasSenderStartedConnection = false
+          callbacks?.onConnectedToPeer("")
           val errorMessage = getErrorMessage(reason)
           Log.d(TAG, context.getString(R.string.connection_failed) + ": " + errorMessage)
           context.toast(R.string.connection_failed, Toast.LENGTH_LONG)
@@ -252,7 +275,7 @@ class WifiDirectManager @Inject constructor(
     }
     isHandshakeInProgress = true
     Log.d(TAG, "Starting handshake")
-    lifecycleCoroutineScope.launch {
+    activeTransferJob = lifecycleCoroutineScope.launch {
       try {
         val peerGroupHandshake =
           if (isFileSender) {
@@ -268,10 +291,23 @@ class WifiDirectManager @Inject constructor(
           onFileTransferAsyncTaskComplete(false)
           context.toast(R.string.connection_refused)
         }
+      } catch (_: CancellationException) {
+        Log.d(TAG, "File transfer cancelled by user")
       } finally {
         isHandshakeInProgress = false
+        hasSenderStartedConnection = false
+        activeTransferJob = null
       }
     }
+  }
+
+  fun cancelTransfer() {
+    activeTransferJob?.cancel()
+    activeTransferJob = null
+    isHandshakeInProgress = false
+    hasSenderStartedConnection = false
+    manager?.cancelConnect(channel, null)
+    manager?.removeGroup(channel, null)
   }
 
   val totalFilesForTransfer: Int
@@ -316,7 +352,13 @@ class WifiDirectManager @Inject constructor(
     }
   }
 
+  fun updateProgress(itemIndex: Int, transferredBytes: Long, totalBytes: Long) {
+    callbacks?.onFileProgressChanged(itemIndex, transferredBytes, totalBytes)
+  }
+
   fun stopWifiDirectManager() {
+    activeTransferJob?.cancel()
+    activeTransferJob = null
     if (isFileSender) {
       closeChannel()
     } else {
@@ -362,20 +404,24 @@ class WifiDirectManager @Inject constructor(
     } else {
       context.toast(R.string.error_during_transfer, Toast.LENGTH_LONG)
     }
-    callbacks?.onFileTransferComplete()
+    callbacks?.onFileTransferComplete(wereAllFilesTransferred)
   }
 
   interface Callbacks {
     fun onUserDeviceDetailsAvailable(userDevice: WifiP2pDevice?)
     fun onConnectionToPeersLost()
     fun updateListOfAvailablePeers(peers: WifiP2pDeviceList)
+    fun onConnectedToPeer(deviceName: String) = Unit
     fun onFilesForTransferAvailable(filesForTransfer: List<FileItem>)
     fun onFileStatusChanged(itemIndex: Int, fileStatus: FileStatus)
-    fun onFileTransferComplete()
+    fun onFileProgressChanged(itemIndex: Int, transferredBytes: Long, totalBytes: Long) = Unit
+    fun onFileTransferComplete(wereAllFilesTransferred: Boolean = true)
   }
 
   companion object {
     private const val TAG = "WifiDirectManager"
+    private const val BUFFER_SIZE = 8192
+    private const val PROGRESS_EMIT_STEP_BYTES = 128 * 1024L
 
     @JvmField
     var fileTransferPort = 8008
@@ -386,7 +432,36 @@ class WifiDirectManager @Inject constructor(
       inputStream: InputStream,
       outputStream: OutputStream
     ) {
-      inputStream.use { input -> outputStream.use { output -> input.copyTo(output) } }
+      copyToOutputStream(inputStream, outputStream, isActive = { true }, onBytesCopied = {})
+    }
+
+    @Throws(IOException::class)
+    fun copyToOutputStream(
+      inputStream: InputStream,
+      outputStream: OutputStream,
+      isActive: () -> Boolean,
+      onBytesCopied: (Long) -> Unit
+    ) {
+      inputStream.use { input ->
+        outputStream.use { output ->
+          val buffer = ByteArray(BUFFER_SIZE)
+          var totalCopied = 0L
+          var lastReported = 0L
+          while (isActive()) {
+            val bytesRead = input.read(buffer)
+            if (bytesRead < 0) break
+            output.write(buffer, 0, bytesRead)
+            totalCopied += bytesRead
+            if (totalCopied - lastReported >= PROGRESS_EMIT_STEP_BYTES) {
+              lastReported = totalCopied
+              onBytesCopied(totalCopied)
+            }
+          }
+          if (totalCopied != lastReported) {
+            onBytesCopied(totalCopied)
+          }
+        }
+      }
       Log.d(LocalFileTransferViewModel.TAG, "Both streams closed")
     }
 

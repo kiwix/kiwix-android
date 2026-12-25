@@ -41,13 +41,29 @@ class ReceiverHandShake(
         (objectInputStream.readObject() as? Int)?.let { total ->
           Log.d(TAG, "Metadata: $total files")
           // Read names of each of those files, in order
-          val fileItems =
+          val fileNames =
             (0 until total).mapNotNull {
-              (objectInputStream.readObject() as? String)?.let { fileName ->
+              (objectInputStream.readObject() as? String)?.also { fileName ->
                 Log.d(TAG, "Expecting $fileName")
-                FileItem(fileName = fileName)
               }
             }
+          // Optional trailing book metadata from newer senders; older senders end the stream here
+          val metadataList =
+            runCatching { objectInputStream.readObject() as? String }
+              .getOrNull()
+              ?.let(TransferBookMetadata::decode)
+              .orEmpty()
+          val fileItems = fileNames.mapIndexed { index, fileName ->
+            val metadata = metadataList.getOrNull(index)
+            FileItem(
+              fileUri = null,
+              fileName = fileName,
+              totalBytes = metadata?.totalBytes ?: 0L,
+              bookTitle = metadata?.title.orEmpty(),
+              bookDescription = metadata?.description.orEmpty(),
+              bookFavicon = metadata?.favicon
+            )
+          }
           wifiDirectManager.setFilesForTransfer(fileItems)
         }
       }

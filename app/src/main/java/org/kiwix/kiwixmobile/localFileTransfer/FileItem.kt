@@ -21,18 +21,39 @@
 package org.kiwix.kiwixmobile.localFileTransfer
 
 import android.net.Uri
+import org.kiwix.kiwixmobile.core.zim_manager.Byte
 import org.kiwix.kiwixmobile.localFileTransfer.WifiDirectManager.Companion.getFileName
 
 /**
  * Helper class, part of the local file sharing module.
  *
- * Defines a file-item to represent the files being transferred.
+ * Defines a file-item to represent the books/files being transferred.
  */
 data class FileItem(
   val fileUri: Uri?,
   val fileName: String,
-  val fileStatus: FileStatus = FileStatus.TO_BE_SENT
+  val fileStatus: FileStatus = FileStatus.TO_BE_SENT,
+  val progress: Int = 0,
+  val transferredBytes: Long = 0L,
+  val totalBytes: Long = 0L,
+  val bookTitle: String = "",
+  val bookDescription: String = "",
+  val bookFavicon: String? = null
 ) {
+  val displayTitle: String
+    get() = bookTitle.ifBlank { fileName }
+
+  val sizeText: String
+    get() = when {
+      fileStatus == FileStatus.SENDING && totalBytes > 0L ->
+        "${Byte(transferredBytes.toString()).humanReadable} / ${Byte(totalBytes.toString()).humanReadable}"
+
+      fileStatus == FileStatus.SENDING && transferredBytes > 0L ->
+        Byte(transferredBytes.toString()).humanReadable
+
+      totalBytes > 0L -> Byte(totalBytes.toString()).humanReadable
+      else -> ""
+    }
   enum class FileStatus {
     TO_BE_SENT,
     SENDING,

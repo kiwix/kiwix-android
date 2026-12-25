@@ -18,10 +18,12 @@
 package org.kiwix.kiwixmobile.localFileTransfer
 
 import android.content.Context
+import android.net.Uri
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.MainCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.di.MainDispatcher
@@ -65,24 +67,43 @@ internal class SenderDevice(
         .forEachIndexed { fileIndex, fileItem ->
           try {
             Socket().use { socket ->
-              fileItem?.fileUri?.let {
-                context.contentResolver.openInputStream(it).use { fileInputStream ->
-                  socket.bind(null)
-                  socket.connect(
-                    InetSocketAddress(hostAddress, WifiDirectManager.fileTransferPort),
-                    TIME_OUT
-                  )
-                  Log.d(TAG, "Sender socket connected to server - " + socket.isConnected)
-                  publishProgress(fileIndex, FileItem.FileStatus.SENDING)
-                  val socketOutputStream = socket.getOutputStream()
-                  @Suppress("UnsafeCallOnNullableType")
-                  copyToOutputStream(fileInputStream!!, socketOutputStream)
-                  Log.d(TAG, "Sender: Data written")
-                  publishProgress(fileIndex, FileItem.FileStatus.SENT)
+              val closeHandle =
+                coroutineContext.job.invokeOnCompletion { runCatching { socket.close() } }
+              try {
+                fileItem?.fileUri?.let { uri ->
+                  val totalBytes = fileItem.totalBytes.takeIf { it > 0L } ?: resolveUriSize(uri)
+                  context.contentResolver.openInputStream(uri).use { fileInputStream ->
+                    socket.bind(null)
+                    socket.connect(
+                      InetSocketAddress(hostAddress, WifiDirectManager.fileTransferPort),
+                      TIME_OUT
+                    )
+                    Log.d(TAG, "Sender socket connected to server - " + socket.isConnected)
+                    publishProgress(fileIndex, FileItem.FileStatus.SENDING)
+                    val socketOutputStream = socket.getOutputStream()
+                    @Suppress("UnsafeCallOnNullableType")
+                    copyToOutputStream(
+                      inputStream = fileInputStream!!,
+                      outputStream = socketOutputStream,
+                      isActive = { isActive },
+                      onBytesCopied = { copied ->
+                        wifiDirectManager.updateProgress(fileIndex, copied, totalBytes)
+                      }
+                    )
+                    if (isActive) {
+                      Log.d(TAG, "Sender: Data written")
+                      publishProgress(fileIndex, FileItem.FileStatus.SENT)
+                    } else {
+                      isTransferErrorFree = false
+                    }
+                  }
                 }
+              } finally {
+                closeHandle.dispose()
               }
             }
           } catch (e: IOException) {
+            if (!isActive) return@forEachIndexed
             e.message?.let { message ->
               Log.e(TAG, message)
             }
@@ -92,8 +113,13 @@ internal class SenderDevice(
           }
         }
 
-      isTransferErrorFree
+      isTransferErrorFree && isActive
     }
+
+  private fun resolveUriSize(uri: Uri): Long =
+    runCatching {
+      context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: 0L
+    }.getOrDefault(0L).coerceAtLeast(0L)
 
   private suspend fun publishProgress(
     fileIndex: Int,
