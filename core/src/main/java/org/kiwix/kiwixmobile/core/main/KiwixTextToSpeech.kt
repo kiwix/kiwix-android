@@ -232,10 +232,32 @@ class KiwixTextToSpeech internal constructor(
 
   /**
    * Reads the currently selected text in the WebView.
+   *
+   * In EPUB viewers based on foliate-js, the book is rendered in an iframe inside a closed
+   * shadow root, so a selection in the book is not visible to `window.getSelection()`.
+   * In that case the selection is read from the documents the viewer is displaying.
    */
   fun readSelection(webView: WebView) {
     initWebView(webView)
-    webView.loadUrl("javascript:tts.speakAloud(window.getSelection().toString());")
+    webView.loadUrl(
+      """
+      javascript:
+      (function() {
+        var text = window.getSelection().toString();
+        var epubView = document.querySelector('foliate-view');
+        if (!text && epubView && epubView.renderer && typeof epubView.renderer.getContents === 'function') {
+          text = epubView.renderer.getContents()
+            .map(function(content) {
+              var selection = content.doc && content.doc.getSelection();
+              return selection ? selection.toString() : '';
+            })
+            .filter(Boolean)
+            .join('\n');
+        }
+        tts.speakAloud(text);
+      })();
+      """.trimIndent()
+    )
   }
 
   /**
@@ -288,14 +310,30 @@ class KiwixTextToSpeech internal constructor(
 
   private fun loadURL(webView: WebView) {
     // We use JavaScript to get the content of the page conveniently, earlier making some
-    // changes in the page
+    // changes in the page.
+    // EPUB viewers based on foliate-js (e.g. in Gutenberg/Papers ZIM files) render the book
+    // inside an iframe hidden in a closed shadow root, so `document.body` only contains the
+    // page around the viewer. In that case we read the documents the viewer is displaying.
     webView.loadUrl(
       """
       javascript:
-      body = document.getElementsByTagName('body')[0].cloneNode(true);
-      toRemove = body.querySelectorAll('sup.reference, #toc, .thumbcaption, title, .navbox, [role="navigation"], script, noscript, style');
-      Array.prototype.forEach.call(toRemove, function(elem) { elem.parentElement.removeChild(elem); });
-      tts.speakAloud(body.innerText);
+      (function() {
+        var roots = [document.body];
+        var epubView = document.querySelector('foliate-view');
+        if (epubView && epubView.renderer && typeof epubView.renderer.getContents === 'function') {
+          var epubBodies = epubView.renderer.getContents()
+            .map(function(content) { return content.doc && content.doc.body; })
+            .filter(Boolean);
+          if (epubBodies.length > 0) { roots = epubBodies; }
+        }
+        var text = roots.map(function(root) {
+          var body = root.cloneNode(true);
+          var toRemove = body.querySelectorAll('sup.reference, #toc, .thumbcaption, title, .navbox, [role="navigation"], script, noscript, style');
+          Array.prototype.forEach.call(toRemove, function(elem) { elem.parentElement.removeChild(elem); });
+          return body.innerText;
+        }).join('\n');
+        tts.speakAloud(text);
+      })();
       """.trimIndent()
     )
   }
