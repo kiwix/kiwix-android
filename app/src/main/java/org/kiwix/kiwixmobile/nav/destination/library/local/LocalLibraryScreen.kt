@@ -185,7 +185,6 @@ private fun screenTitle(fileSelectListState: FileSelectListState): String =
     stringResource(R.string.library)
   }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Suppress("LongParameterList")
 @Composable
 private fun LocalLibraryMainContent(

@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -196,6 +197,12 @@ class LocalLibraryViewModel @Inject constructor(
 
   data class ScanningState(val isScanning: Boolean, val progress: Int)
   data class NoFileView(val title: String, val buttonText: String, val isVisible: Boolean)
+
+  private data class BookItemsInput(
+    val books: List<BookOnDisk>,
+    val selectedOnlineContentLanguage: String,
+    val appLanguage: String
+  )
 
   private var shouldScanFileSystem = false
   private var tabBooksMap: Map<String, List<BookOnDisk>> = emptyMap()
@@ -505,17 +512,20 @@ class LocalLibraryViewModel @Inject constructor(
       libkiwixBookOnDisk.books(),
       kiwixDataStore.selectedOnlineContentLanguage,
       kiwixDataStore.prefLanguage
-    ) { books, selectedLanguage, _ ->
-      val currentTabs = uiState.value.tabs
-      val selectedLanguageCode =
-        currentTabs.getOrNull(uiState.value.selectedTabIndex)?.languageCode
-          ?: tabSelectionHolder.selectedLanguageCode
-      localLibraryTabsUseCase.buildTabs(
-        books = books,
-        selectedOnlineContentLanguage = selectedLanguage,
-        selectedLanguageCode = selectedLanguageCode
-      )
-    }
+    ) { books, selectedLanguage, appLanguage ->
+      BookItemsInput(books, selectedLanguage, appLanguage)
+    }.distinctUntilChanged()
+      .map { (books, selectedLanguage, _) ->
+        val currentTabs = uiState.value.tabs
+        val selectedLanguageCode =
+          currentTabs.getOrNull(uiState.value.selectedTabIndex)?.languageCode
+            ?: tabSelectionHolder.selectedLanguageCode
+        localLibraryTabsUseCase.buildTabs(
+          books = books,
+          selectedOnlineContentLanguage = selectedLanguage,
+          selectedLanguageCode = selectedLanguageCode
+        )
+      }
       .flowOn(ioDispatcher)
       .catch { it.printStackTrace() }
       .onEach { tabsResult ->
