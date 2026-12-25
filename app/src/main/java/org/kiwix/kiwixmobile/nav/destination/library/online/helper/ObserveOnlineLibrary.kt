@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.isNetworkAvailable
 import org.kiwix.kiwixmobile.nav.destination.library.online.repository.OnlineLibraryRepository
+import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.LanguagePrefetchResult
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryRequest
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Idle
@@ -53,14 +54,14 @@ class ObserveOnlineLibrary @Inject constructor(
       }
   }
 
-  suspend fun fetchLanguageCount(
+  suspend fun prefetchLanguageTab(
     query: String?,
     category: String?,
     language: String
-  ): Int? {
+  ): LanguagePrefetchResult? {
     if (!connectivityManager.isNetworkAvailable()) {
       return null
     }
-    return repository.fetchLanguageCount(query, category, language)
+    return repository.prefetchLanguageTab(query, category, language)
   }
 }

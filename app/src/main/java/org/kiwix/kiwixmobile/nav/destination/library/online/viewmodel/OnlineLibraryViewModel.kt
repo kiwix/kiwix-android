@@ -152,7 +152,14 @@ class OnlineLibraryViewModel @Inject constructor(
     val category: String? = null,
     val lang: String? = null,
     val isLoadMoreItem: Boolean,
-    val page: Int
+    val page: Int,
+    val startOffset: Int? = null
+  )
+
+  data class LanguagePrefetchResult(
+    val books: List<LibkiwixBook>,
+    val totalPages: Int,
+    val totalResults: Int?
   )
 
   sealed class OnlineLibraryState {
@@ -190,7 +197,9 @@ class OnlineLibraryViewModel @Inject constructor(
     val totalPages: Int = ZERO,
     val currentPage: Int = ZERO,
     val isLoadingMore: Boolean = false,
-    val isLoaded: Boolean = false
+    val isLoaded: Boolean = false,
+    val nextStartOffset: Int? = null,
+    val totalResults: Int? = null
   )
 
   data class OnlineLibraryUiState(
@@ -444,7 +453,8 @@ class OnlineLibraryViewModel @Inject constructor(
         currentRequest = currentRequest.copy(
           lang = tab.languageCode,
           page = result.currentPage,
-          isLoadMoreItem = false
+          isLoadMoreItem = false,
+          startOffset = null
         )
         totalPages = result.totalPages
         networkBooks.value = result.books
@@ -495,7 +505,8 @@ class OnlineLibraryViewModel @Inject constructor(
       category = newRequest.category ?: currentRequest.category,
       lang = newRequest.lang ?: currentRequest.lang,
       page = newRequest.page,
-      isLoadMoreItem = newRequest.isLoadMoreItem
+      isLoadMoreItem = newRequest.isLoadMoreItem,
+      startOffset = newRequest.startOffset
     )
     onlineLibraryRequest.tryEmit(currentRequest)
   }
@@ -627,11 +638,29 @@ class OnlineLibraryViewModel @Inject constructor(
       while (isActive) {
         val nextLanguage = findNextLanguageNeedingCount() ?: break
         attemptedCountLanguages.add(nextLanguage)
-        observeOnlineLibrary.fetchLanguageCount(query, category, nextLanguage)?.let { count ->
-          updateLanguageCount(filterKey, nextLanguage, count)
+        observeOnlineLibrary.prefetchLanguageTab(query, category, nextLanguage)?.let { prefetched ->
+          applyPrefetchedLanguageTab(filterKey, nextLanguage, prefetched)
         }
       }
     }
+  }
+
+  private fun applyPrefetchedLanguageTab(
+    filterKey: Pair<String, String>,
+    language: String,
+    prefetched: LanguagePrefetchResult
+  ) {
+    if (filterKey != currentFilterKey()) return
+    prefetched.totalResults?.let { count ->
+      updateLanguageCount(filterKey, language, count)
+    }
+    onlineLibraryTabsUseCase.populatePrefetchedTab(
+      tabKey = language,
+      books = prefetched.books,
+      totalPages = prefetched.totalPages,
+      totalResults = prefetched.totalResults,
+      isActiveTab = language == currentRequest.lang.orEmpty()
+    )
   }
 
   private fun findNextLanguageNeedingCount(): String? {

@@ -137,7 +137,7 @@ class OnlineLibraryViewModelTest {
     every { observeItems.invoke(any(), any(), any(), any()) } returns emptyFlow()
     clearMocks(observeLibrary)
     every { observeLibrary.invoke(any()) } returns emptyFlow()
-    coEvery { observeLibrary.fetchLanguageCount(any(), any(), any()) } returns null
+    coEvery { observeLibrary.prefetchLanguageTab(any(), any(), any()) } returns null
     every { observeNetwork.invoke(any()) } returns emptyFlow()
     every { kiwixDataStore.selectedOnlineContentCategory } returns MutableStateFlow("")
     every { kiwixDataStore.selectedOnlineContentLanguage } returns MutableStateFlow("")
@@ -1431,11 +1431,12 @@ class OnlineLibraryViewModelTest {
     @Test
     fun `a filter change clears counts and ignores a late total from the previous search`() = runTest {
       advanceUntilIdle()
-      coEvery { observeLibrary.fetchLanguageCount("water", "books", "fra") } coAnswers {
+      coEvery { observeLibrary.prefetchLanguageTab("water", "books", "fra") } coAnswers {
         delay(100)
-        24
+        OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 1, 24)
       }
-      coEvery { observeLibrary.fetchLanguageCount("fish", "books", "fra") } returns 12
+      coEvery { observeLibrary.prefetchLanguageTab("fish", "books", "fra") } returns
+        OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 1, 12)
 
       val input = OnlineLibraryViewModel.FiltersInput("books", "eng,fra", "water", "")
       viewModel.handleFiltersChanged(input)
@@ -1475,11 +1476,12 @@ class OnlineLibraryViewModelTest {
     }
 
     @Test
-    fun `adding a new language preserves paginated books and fetches only new tab count`() = runTest {
+    fun `adding a new language preserves paginated books and prefetches only new tab`() = runTest {
       advanceUntilIdle()
       val bookPage1 = mockk<LibkiwixBook>(relaxed = true)
       val bookPage2 = mockk<LibkiwixBook>(relaxed = true)
-      coEvery { observeLibrary.fetchLanguageCount("", "", "fra") } returns 24
+      coEvery { observeLibrary.prefetchLanguageTab("", "", "fra") } returns
+        OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 1, 24)
       viewModel.handleFiltersChanged(OnlineLibraryViewModel.FiltersInput("", "eng,fra", "", ""))
       viewModel.handleLibraryState(
         Success(
@@ -1499,7 +1501,9 @@ class OnlineLibraryViewModelTest {
         isLoaded = true
       )
       viewModel.networkBooks.value = listOf(bookPage1, bookPage2)
-      coEvery { observeLibrary.fetchLanguageCount("", "", "deu") } returns 7
+      val deuBook = mockk<LibkiwixBook>(relaxed = true)
+      coEvery { observeLibrary.prefetchLanguageTab("", "", "deu") } returns
+        OnlineLibraryViewModel.LanguagePrefetchResult(listOf(deuBook), 1, 7)
 
       viewModel.onlineLibraryRequest.test {
         awaitItem()
@@ -1511,30 +1515,71 @@ class OnlineLibraryViewModelTest {
 
       assertThat(viewModel.tabDataMap["eng"]?.currentPage).isEqualTo(2)
       assertThat(viewModel.tabDataMap["eng"]?.books).containsExactly(bookPage1, bookPage2)
+      assertThat(viewModel.tabDataMap["deu"]?.books).containsExactly(deuBook)
       assertThat(viewModel.networkBooks.value).containsExactly(bookPage1, bookPage2)
       assertThat(viewModel.uiState.value.tabs.map { it.languageCode to it.resultCount }).containsExactly(
         "eng" to 100,
         "fra" to 24,
         "deu" to 7
       )
-      coVerify(exactly = 0) { observeLibrary.fetchLanguageCount("", "", "eng") }
-      coVerify(exactly = 1) { observeLibrary.fetchLanguageCount("", "", "deu") }
+      coVerify(exactly = 0) { observeLibrary.prefetchLanguageTab("", "", "eng") }
+      coVerify(exactly = 1) { observeLibrary.prefetchLanguageTab("", "", "deu") }
     }
 
     @Test
-    fun `load more and tab switch do not cancel background language count fetching`() = runTest {
+    fun `switching to hidden tab after prefetch shows its 10 books immediately without network fetch`() =
+      runTest {
+        advanceUntilIdle()
+        val engBook = mockk<LibkiwixBook>(relaxed = true)
+        val fraPrefetchedBooks = List(10) { mockk<LibkiwixBook>(relaxed = true) }
+        coEvery { observeLibrary.prefetchLanguageTab("", "", "fra") } returns
+          OnlineLibraryViewModel.LanguagePrefetchResult(fraPrefetchedBooks, 1, 24)
+
+        viewModel.handleFiltersChanged(OnlineLibraryViewModel.FiltersInput("", "eng,fra", "", ""))
+        viewModel.handleLibraryState(
+          Success(
+            books = listOf(engBook),
+            totalPages = 4,
+            request = viewModel.currentRequest,
+            totalResults = 100
+          )
+        )
+        advanceUntilIdle()
+
+        viewModel.onlineLibraryRequest.test {
+          awaitItem()
+          viewModel.selectTab(1)
+          expectNoEvents()
+          cancelAndIgnoreRemainingEvents()
+        }
+
+        assertThat(viewModel.networkBooks.value).isEqualTo(fraPrefetchedBooks)
+        assertThat(viewModel.uiState.value.showScanningProgressBar).isFalse()
+
+        viewModel.onlineLibraryRequest.test {
+          awaitItem()
+          viewModel.handleLoadMore(10)
+          val loadMoreRequest = awaitItem()
+          assertThat(loadMoreRequest.lang).isEqualTo("fra")
+          assertThat(loadMoreRequest.startOffset).isEqualTo(10)
+          cancelAndIgnoreRemainingEvents()
+        }
+      }
+
+    @Test
+    fun `load more and tab switch do not cancel background hidden tab prefetching`() = runTest {
       advanceUntilIdle()
-      coEvery { observeLibrary.fetchLanguageCount("", "", "hin") } coAnswers {
+      coEvery { observeLibrary.prefetchLanguageTab("", "", "hin") } coAnswers {
         delay(100)
-        40
+        OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 2, 40)
       }
-      coEvery { observeLibrary.fetchLanguageCount("", "", "fra") } coAnswers {
+      coEvery { observeLibrary.prefetchLanguageTab("", "", "fra") } coAnswers {
         delay(100)
-        24
+        OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 1, 24)
       }
-      coEvery { observeLibrary.fetchLanguageCount("", "", "deu") } coAnswers {
+      coEvery { observeLibrary.prefetchLanguageTab("", "", "deu") } coAnswers {
         delay(100)
-        9
+        OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 1, 9)
       }
 
       viewModel.handleFiltersChanged(
@@ -1566,8 +1611,8 @@ class OnlineLibraryViewModelTest {
         "fra" to 24,
         "deu" to 9
       )
-      coVerify(exactly = 1) { observeLibrary.fetchLanguageCount("", "", "fra") }
-      coVerify(exactly = 1) { observeLibrary.fetchLanguageCount("", "", "deu") }
+      coVerify(exactly = 1) { observeLibrary.prefetchLanguageTab("", "", "fra") }
+      coVerify(exactly = 1) { observeLibrary.prefetchLanguageTab("", "", "deu") }
     }
 
     @Test

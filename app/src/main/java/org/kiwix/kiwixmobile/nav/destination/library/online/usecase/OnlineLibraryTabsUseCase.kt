@@ -179,6 +179,25 @@ class OnlineLibraryTabsUseCase @Inject constructor(
     }
   }
 
+  fun populatePrefetchedTab(
+    tabKey: String,
+    books: List<LibkiwixBook>,
+    totalPages: Int,
+    totalResults: Int?,
+    isActiveTab: Boolean
+  ) {
+    if (isActiveTab || tabDataMap[tabKey]?.isLoaded == true) return
+    tabDataMap[tabKey] = TabData(
+      books = books,
+      totalPages = totalPages,
+      currentPage = ZERO,
+      isLoadingMore = false,
+      isLoaded = true,
+      nextStartOffset = books.size,
+      totalResults = totalResults
+    )
+  }
+
   fun handleSuccessState(
     state: Success,
     currentSelectedTab: LanguageTab?,
@@ -194,12 +213,24 @@ class OnlineLibraryTabsUseCase @Inject constructor(
     } else {
       state.books
     }
+    val updatedTotalResults = state.totalResults ?: existingData.totalResults
+    val updatedNextStartOffset = if (isLoadMore && existingData.nextStartOffset != null) {
+      if (state.books.isEmpty()) {
+        updatedTotalResults
+      } else {
+        existingData.nextStartOffset + state.books.size
+      }
+    } else {
+      null
+    }
     val updatedData = TabData(
       books = updatedBooks,
       totalPages = state.totalPages,
       currentPage = page,
       isLoadingMore = false,
-      isLoaded = true
+      isLoaded = true,
+      nextStartOffset = updatedNextStartOffset,
+      totalResults = updatedTotalResults
     )
     tabDataMap[tabKey] = updatedData
 
@@ -224,6 +255,44 @@ class OnlineLibraryTabsUseCase @Inject constructor(
     val tabKey = currentTab?.languageCode.orEmpty()
     val existingData = tabDataMap[tabKey]
     if (isCurrentlyLoadingMore || existingData?.isLoadingMore == true) return null
+    val prefetchedOffset = existingData?.nextStartOffset
+    return if (prefetchedOffset != null) {
+      loadMoreFromOffset(tabKey, existingData, prefetchedOffset, currentTab, currentRequest)
+    } else {
+      loadMoreByPage(count, tabKey, existingData, fallbackTotalPages, currentTab, currentRequest)
+    }
+  }
+
+  private fun loadMoreFromOffset(
+    tabKey: String,
+    existingData: TabData,
+    nextOffset: Int,
+    currentTab: LanguageTab?,
+    currentRequest: OnlineLibraryRequest
+  ): OnlineLibraryRequest? {
+    val total = existingData.totalResults
+    return if (total != null && nextOffset < total) {
+      tabDataMap[tabKey] = existingData.copy(isLoadingMore = true)
+      currentRequest.copy(
+        lang = currentTab?.languageCode,
+        page = existingData.currentPage + ONE,
+        isLoadMoreItem = true,
+        startOffset = nextOffset
+      )
+    } else {
+      null
+    }
+  }
+
+  @Suppress("LongParameterList")
+  private fun loadMoreByPage(
+    count: Int,
+    tabKey: String,
+    existingData: TabData?,
+    fallbackTotalPages: Int,
+    currentTab: LanguageTab?,
+    currentRequest: OnlineLibraryRequest
+  ): OnlineLibraryRequest? {
     val totalPagesForTab = if (existingData != null && existingData.totalPages > 0) {
       existingData.totalPages
     } else {
@@ -237,7 +306,8 @@ class OnlineLibraryTabsUseCase @Inject constructor(
       currentRequest.copy(
         lang = currentTab?.languageCode,
         page = nextPage,
-        isLoadMoreItem = true
+        isLoadMoreItem = true,
+        startOffset = null
       )
     } else {
       null

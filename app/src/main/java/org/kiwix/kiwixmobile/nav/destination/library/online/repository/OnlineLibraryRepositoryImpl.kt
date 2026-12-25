@@ -36,6 +36,7 @@ import org.kiwix.kiwixmobile.core.ui.components.ONE
 import org.kiwix.kiwixmobile.core.utils.FIVE
 import org.kiwix.kiwixmobile.core.utils.ZERO
 import org.kiwix.kiwixmobile.data.remote.OnlineLibraryManager
+import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.LanguagePrefetchResult
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryRequest
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Error
@@ -46,6 +47,7 @@ import retrofit2.Response
 import javax.inject.Inject
 
 private const val PARSING_INITIAL_PROGRESS = 50
+private const val PREFETCH_BOOKS_COUNT = 10
 
 class OnlineLibraryRepositoryImpl @Inject constructor(
   private val onlineLibraryManager: OnlineLibraryManager,
@@ -57,21 +59,35 @@ class OnlineLibraryRepositoryImpl @Inject constructor(
   ): Flow<OnlineLibraryState> =
     fetchPage(request).flowOn(ioDispatcher)
 
-  override suspend fun fetchLanguageCount(
+  override suspend fun prefetchLanguageTab(
     query: String?,
     category: String?,
     language: String
-  ): Int? = withContext(ioDispatcher) {
+  ): LanguagePrefetchResult? = withContext(ioDispatcher) {
     val url = onlineLibraryManager.buildLibraryUrl(
       KIWIX_OPDS_LIBRARY_URL,
       ZERO,
-      ONE,
+      PREFETCH_BOOKS_COUNT,
       query,
       language,
       category
     )
     try {
-      kiwixService.getLibraryPage(url).body()?.let { onlineLibraryManager.extractTotalResults(it) }
+      val response = kiwixService.getLibraryPage(url)
+      val content = response.body() ?: return@withContext null
+      val totalResults = onlineLibraryManager.extractTotalResults(content)
+      val books = if (totalResults == ZERO) {
+        emptyList()
+      } else {
+        onlineLibraryManager
+          .parseOPDSStreamAndGetBooks(content, response.getResolvedBaseUrl())
+          .orEmpty()
+      }
+      val totalPages = onlineLibraryManager.calculateTotalPages(
+        totalResults ?: ZERO,
+        ITEMS_PER_PAGE
+      )
+      LanguagePrefetchResult(books = books, totalPages = totalPages, totalResults = totalResults)
     } catch (ignore: Exception) {
       if (ignore is CancellationException) throw ignore
       null
@@ -80,9 +96,11 @@ class OnlineLibraryRepositoryImpl @Inject constructor(
 
   private fun fetchPage(request: OnlineLibraryRequest): Flow<OnlineLibraryState> =
     flow {
+      val start = request.startOffset
+        ?: onlineLibraryManager.getStartOffset(request.page, ITEMS_PER_PAGE)
       val url = onlineLibraryManager.buildLibraryUrl(
         KIWIX_OPDS_LIBRARY_URL,
-        onlineLibraryManager.getStartOffset(request.page, ITEMS_PER_PAGE),
+        start,
         ITEMS_PER_PAGE,
         request.query,
         request.lang,

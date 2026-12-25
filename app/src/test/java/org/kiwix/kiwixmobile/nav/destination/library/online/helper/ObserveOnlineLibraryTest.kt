@@ -44,6 +44,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.isNetworkAvailable
 import org.kiwix.kiwixmobile.nav.destination.library.online.repository.OnlineLibraryRepository
+import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.LanguagePrefetchResult
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryRequest
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Idle
@@ -168,35 +169,36 @@ class ObserveOnlineLibraryTest {
   }
 
   @Test
-  fun `fetchLanguageCount returns null without hitting repository when offline`() = runTest {
+  fun `prefetchLanguageTab returns null without hitting repository when offline`() = runTest {
     every { connectivityManager.isNetworkAvailable() } returns false
 
-    val result = observeOnlineLibrary.fetchLanguageCount("water", "books", "fra")
+    val result = observeOnlineLibrary.prefetchLanguageTab("water", "books", "fra")
 
     assertNull(result)
-    coVerify(exactly = 0) { repository.fetchLanguageCount(any(), any(), any()) }
+    coVerify(exactly = 0) { repository.prefetchLanguageTab(any(), any(), any()) }
   }
 
   @Test
-  fun `fetchLanguageCount returns null without hitting repository on mobile when wifiOnly`() = runTest {
+  fun `prefetchLanguageTab returns null without hitting repository on mobile when wifiOnly`() = runTest {
     every { connectivityManager.isNetworkAvailable() } returns true
     every { connectivityManager.isWifi() } returns false
     every { kiwixDataStore.wifiOnly } returns flowOf(true)
 
-    val result = observeOnlineLibrary.fetchLanguageCount("water", "books", "fra")
+    val result = observeOnlineLibrary.prefetchLanguageTab("water", "books", "fra")
 
     assertNull(result)
-    coVerify(exactly = 0) { repository.fetchLanguageCount(any(), any(), any()) }
+    coVerify(exactly = 0) { repository.prefetchLanguageTab(any(), any(), any()) }
   }
 
   @Test
-  fun `fetchLanguageCount delegates to repository when network allowed`() = runTest {
+  fun `prefetchLanguageTab delegates to repository when network allowed`() = runTest {
+    val expected = LanguagePrefetchResult(emptyList(), 1, 24)
     every { connectivityManager.isNetworkAvailable() } returns true
     every { connectivityManager.isWifi() } returns true
-    coEvery { repository.fetchLanguageCount("water", "books", "fra") } returns 24
+    coEvery { repository.prefetchLanguageTab("water", "books", "fra") } returns expected
 
-    val result = observeOnlineLibrary.fetchLanguageCount("water", "books", "fra")
+    val result = observeOnlineLibrary.prefetchLanguageTab("water", "books", "fra")
 
-    assertEquals(24, result)
+    assertEquals(expected, result)
   }
 }

@@ -274,6 +274,67 @@ class OnlineLibraryTabsUseCaseTest {
       assertThat(nextRequest).isNotNull
       assertThat(nextRequest?.page).isEqualTo(3)
     }
+
+    @Test
+    fun `handleLoadMore after 10-book prefetch resumes at startOffset 10 even when totalResults fits in one page`() {
+      val currentTab = LanguageTab("fra", "FRENCH")
+      val prefetchedBooks = List(10) { mockk<LibkiwixBook>() }
+      useCase.populatePrefetchedTab(
+        tabKey = "fra",
+        books = prefetchedBooks,
+        totalPages = 1,
+        totalResults = 15,
+        isActiveTab = false
+      )
+      val currentRequest = OnlineLibraryRequest(lang = "fra", isLoadMoreItem = false, page = 0)
+
+      val nextRequest = useCase.handleLoadMore(
+        count = 10,
+        currentTab = currentTab,
+        fallbackTotalPages = 1,
+        currentRequest = currentRequest,
+        isCurrentlyLoadingMore = false
+      )
+
+      assertThat(nextRequest).isNotNull
+      assertThat(nextRequest?.startOffset).isEqualTo(10)
+
+      val remainingBooks = List(5) { mockk<LibkiwixBook>() }
+      val successResult = useCase.handleSuccessState(
+        state = Success(
+          books = remainingBooks,
+          totalPages = 1,
+          request = requireNotNull(nextRequest),
+          totalResults = 15
+        ),
+        currentSelectedTab = currentTab,
+        currentBooks = prefetchedBooks
+      )
+
+      assertThat(successResult.updatedBooks).hasSize(15)
+      val afterDone = useCase.handleLoadMore(
+        count = 15,
+        currentTab = currentTab,
+        fallbackTotalPages = 1,
+        currentRequest = requireNotNull(nextRequest),
+        isCurrentlyLoadingMore = false
+      )
+      assertThat(afterDone).isNull()
+    }
+
+    @Test
+    fun `populatePrefetchedTab does not overwrite active tab or already loaded tab`() {
+      val activeBook = mockk<LibkiwixBook>()
+      val loadedBook = mockk<LibkiwixBook>()
+      val prefetchBook = mockk<LibkiwixBook>()
+      useCase.tabDataMap["fra"] = TabData(books = listOf(loadedBook), totalPages = 2, isLoaded = true)
+
+      useCase.populatePrefetchedTab("eng", listOf(activeBook), 1, 10, isActiveTab = true)
+      useCase.populatePrefetchedTab("fra", listOf(prefetchBook), 1, 10, isActiveTab = false)
+
+      assertThat(useCase.tabDataMap["eng"]).isNull()
+      assertThat(useCase.tabDataMap["fra"]?.books).containsExactly(loadedBook)
+    }
   }
 
   @Test

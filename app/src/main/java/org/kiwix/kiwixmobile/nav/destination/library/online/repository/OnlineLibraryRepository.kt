@@ -19,6 +19,7 @@
 package org.kiwix.kiwixmobile.nav.destination.library.online.repository
 
 import kotlinx.coroutines.flow.Flow
+import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.LanguagePrefetchResult
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryRequest
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState
 
@@ -27,9 +28,9 @@ interface OnlineLibraryRepository {
     request: OnlineLibraryRequest
   ): Flow<OnlineLibraryState>
 
-  suspend fun fetchLanguageCount(
+  suspend fun prefetchLanguageTab(
     query: String?,
     category: String?,
     language: String
-  ): Int?
+  ): LanguagePrefetchResult?
 }
