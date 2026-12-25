@@ -226,7 +226,6 @@
   <string name="preparing_files">ファイルを転送する準備をしています…</string>
   <string name="status">状態</string>
   <string name="pref_clear_all_notes_summary">すべての記事のすべてのメモをクリアします</string>
-  <string name="pref_text_zoom_summary">テキストサイズを 25% 増やす</string>
   <string name="grant_read_storage_permission">このアプリが機能するには、ストレージへのアクセス許可が必要です。設定で許可を与えてください</string>
   <string name="search_open_in_new_tab">新しいタブで開く</string>
   <string name="tabs_restored">タブが復元されました</string>

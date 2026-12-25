@@ -59,6 +59,7 @@
   <string name="no_books_selected_toast_message">Önce kitapları seçiniz</string>
   <string name="server_failed_message">Sunucu başlatılamadı. Lütfen WiFi erişim paylaşım alanınızı açın</string>
   <string name="server_failed_toast_message">Sunucu başlatılamadı.</string>
+  <string name="no_app_found_to_share_server_address">Sunucu adresini paylaşacak uygulama bulunamadı</string>
   <string name="server_started_successfully_toast_message">Sunucu başarıyla başladı.</string>
   <string name="server_stopped_successfully_toast_message">Sunucu başarıyla durduruldu.</string>
   <string name="server_stopped_all_books_deleted_toast_message">Sunucu durduruldu: barındırılan tüm kitaplar silindi.</string>
@@ -79,6 +80,8 @@
   <string name="error_ip_address_not_found">IP adresi bulunamadı.</string>
   <string name="server_started_message">%s sunucusuna erişmek için tarayıcınıza bu ip adresini girin.</string>
   <string name="qr_code">İşlenmiş QR Kodu</string>
+  <string name="permission_rationale_access_local_network">Kitapların sunucuda barındırılabilmesi için yakındaki cihazlara erişim izni gereklidir.</string>
+  <string name="permission_refused_access_local_network">Yakındaki cihaz izni olmadan sunucuda kitap barındırılamaz</string>
   <string name="share_host_address">URL’yi diğer uygulamalar aracılığıyla paylaşın</string>
   <string name="error_file_not_found">Hata: Seçili ZIM dosyası bulunamadı. %s</string>
   <string name="unable_to_read_zim_file">Bu ZIM dosyası okunamıyor!</string>
@@ -351,7 +354,6 @@
   <string name="pref_clear_all_notes_title">Tüm notları temizle</string>
   <string name="pref_clear_notes">Notları temizle</string>
   <string name="pref_allow_to_read_or_write_zim_files_on_sd_card">SD karttaki ZIM dosyalarını okumaya ve yazmaya izin ver</string>
-  <string name="pref_text_zoom_summary">Metin boyutunu %25’lik artışlarla değiştirin.</string>
   <string name="tag_pic">Resim</string>
   <string name="tag_vid">Video</string>
   <string name="tag_text_only">Yalnızca Metin</string>

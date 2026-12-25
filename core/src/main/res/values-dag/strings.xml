@@ -263,7 +263,6 @@
   <string name="pref_clear_all_notes_title">Yihimi lahabaya zaa</string>
   <string name="pref_clear_notes">Nyihimi noosi</string>
   <string name="pref_allow_to_read_or_write_zim_files_on_sd_card">Tim soli ka di karim ka sabi ZIM fasara nima SD gbaŋ ni</string>
-  <string name="pref_text_zoom_summary">Taɣimi sabbu barilim kamani kɔbigi puuni vaabu 25% pahibu.</string>
   <string name="tag_pic">Anfooni</string>
   <string name="tag_vid">Sinii</string>
   <string name="tag_text_only">Sabibu ko</string>

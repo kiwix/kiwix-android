@@ -259,7 +259,6 @@
   <string name="pref_clear_all_notes_summary">Futa maelezo yote kwenye makala yote</string>
   <string name="pref_clear_all_notes_title">Futa vidokezo vyote</string>
   <string name="pref_allow_to_read_or_write_zim_files_on_sd_card">Ruhusu kusoma na kuandika faili za ZIM kwenye kadi ya SD</string>
-  <string name="pref_text_zoom_summary">Badilisha ukubwa wa maandishi na nyongeza za 25%.</string>
   <string name="tag_pic">Picha</string>
   <string name="tag_vid">Vid</string>
   <string name="tag_text_only">Maandishi Pekee</string>

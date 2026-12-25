@@ -1,11 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Authors:
 * Saraiki
+* Tauqeerkhansurani
 -->
 <resources>
+  <string name="file_system_does_not_support_4gb">تہاݙا فائل سسٹم 4GB توں ودھ فائلاں دی مدد کائنی کریندا</string>
+  <string name="detecting_file_system">ݙیکھدے پئے ہاں جو فائل سسٹم 4GB فائلاں بݨا سڳدا ہے</string>
+  <string name="cannot_open_file">فائل کھولݨ ناکام مہربانی کر کے ایہ فائل اپݨی لائبریری وچ ڳولݨ دی کوشش کرو</string>
   <string name="send_files_title">فائلاں بھیڄو</string>
   <string name="receive_files_title">فائلاں وصول کرو</string>
+  <string name="no_app_found_to_open">ZIM فائل چݨݨ کیتے کوئی ایپ کائنی ملی!</string>
+  <string name="select_zim_file">پڑھݨ کیتے ZIM فائل چݨو</string>
+  <string name="swipe_down_to_scan_storage">نویاں کتاباں کیتے اپݨا آلہ اسکین کرݨ واسطے تلے سوائپ کرو…</string>
+  <string name="auto_detect_books">اپݨیاں کتاباں خود ڳولو</string>
+  <string name="auto_detect_books_description">پہلی واری چلاوݨ تے، تہاکوں پچھیا ویسی جو ایپ تہاݙا اسٹوریج اسکین کر سڳدی ہے۔ جے تساں اجازت ݙیو تاں اساں تہاݙیاں ZIM فائلاں خود ڳول گھنسوں، دستی طور تے شامل کرݨ دی لوڑھ کائنی پوسی۔</string>
   <string name="select_category">ونکی چݨو</string>
   <string name="no_category_available">کوئی ونکیاں دستیاب کائنی</string>
+  <string name="your_selected_category">چݨی ڳئی قسم:</string>
   <string name="other_categories">ٻیاں ونکیاں:</string>
+  <string name="select_category_content_description">ایہ قسم چݨݨ نال اوں زبان وچ ڈاؤن لوڈ کرݨ جوڳیاں کتاباں اتے ݙکھاوݨ کوں ترجیح ملسی۔</string>
+  <string name="save_categories">قسماں محفوظ کرو</string>
+  <string name="your_selected_categories">چݨیاں ڳیاں قسماں:</string>
+  <string name="your_categories">چݨیاں ڳیاں قسماں:</string>
+  <string name="your_category">چݨی ڳئی قسم: %s</string>
 </resources>
