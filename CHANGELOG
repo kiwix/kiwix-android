@@ -1,3 +1,28 @@
+4.1.0
+New Features:
+* Added support for image picking/camera capture in ZIM content via WebView, enabling features like StreetZim's offline photo search. (@atharvyadav22, @MohitMaliFtechiz https://github.com/kiwix/kiwix-android/pull/5344)
+* Added language tabs to the local library screen, allowing users to filter downloaded books by language. (@Thrailokya1006, @MohitMaliFtechiz https://github.com/kiwix/kiwix-android/pull/5400)
+* The "Download books only via WiFi" setting will only works for downloading the books. Catalog can be loaded on any network. (@Akshitakumari156 https://github.com/kiwix/kiwix-android/pull/5341)
+* UI updates for Library and Explore screens. (@MohitMaliFtechiz, @Jethin10, @Ratnesh5 https://github.com/kiwix/kiwix-android/pull/5387, https://github.com/kiwix/kiwix-android/pull/5392, https://github.com/kiwix/kiwix-android/pull/5391)
+
+Bug Fixes:
+* Some downloading notification improvements. (@harshsomankar123-tech https://github.com/kiwix/kiwix-android/pull/5300, https://github.com/kiwix/kiwix-android/pull/5298)
+* Opening a search containing special characters (spaces, newlines, emojis, `?`, `&`) from outside the app, such as in branded apps, crashed the application. (@MohitMaliFtechiz https://github.com/kiwix/kiwix-android/pull/5308)
+* App crashed with an "empty contents" error when starting the Wi-Fi hotspot and generating its QR code. (@harshsomankar123-tech https://github.com/kiwix/kiwix-android/pull/5310)
+* Search showed "No Results" after the app was killed in the background and reopened. (@codewarnab https://github.com/kiwix/kiwix-android/pull/5314)
+* Some downloading ZIM files issues. (@Rewaskc02-lang, @AnshuKanrar, @garvitkaushik-123, @harshsomankar123-tech, @Sakshamlabs https://github.com/kiwix/kiwix-android/pull/5402, https://github.com/kiwix/kiwix-android/pull/5367, https://github.com/kiwix/kiwix-android/pull/5324, https://github.com/kiwix/kiwix-android/pull/5329, https://github.com/kiwix/kiwix-android/pull/5416)
+* When deleting multiple selected books, deletion stopped processing the remaining books after the first one failed to delete. (@Sakshamlabs https://github.com/kiwix/kiwix-android/pull/5359)
+* On Android 17, the server hosting ZIM files was not accessible from other devices on the same network. (@MohitMaliFtechiz https://github.com/kiwix/kiwix-android/pull/5363)
+* App crashed when the `BottomAppBar`'s height became negative after a device density change. (@harshsomankar123-tech, @MohitMaliFtechiz https://github.com/kiwix/kiwix-android/pull/5381)
+* Folders copied or moved into the app's storage were ignored by the file observer, so ZIM files inside them did not appear in the library automatically. (@Tanishq-Choudhary https://github.com/kiwix/kiwix-android/pull/5377)
++ More
+
+Compilation/CI/CD:
+* Improved caching for test cases in CI. (@MohitMaliFtechiz https://github.com/kiwix/kiwix-android/pull/5311)
+* Migrated from the deprecated `ThreeTenABP` library to native `java.time` via core library desugaring. (@Ratnesh5 https://github.com/kiwix/kiwix-android/pull/5317)
+* Branded apps now publish directly to Internal Testing. (@MohitMaliFtechiz https://github.com/kiwix/kiwix-android/pull/5338)
+* Upgraded Gradle to `9.3.3`. (@MohitMaliFtechiz @soloturn https://github.com/kiwix/kiwix-android/pull/5311)
+
 4.0.1
 Bug Fixes:
 * Re-enabled publishing to F-Droid and IzzyOnDroid, which was blocked by the Play Store's In-App Review API dependency. (@MohitMaliFtechiz https://github.com/kiwix/kiwix-android/pull/5294)
