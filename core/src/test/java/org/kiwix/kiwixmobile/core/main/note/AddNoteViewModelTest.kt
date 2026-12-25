@@ -97,8 +97,32 @@ class AddNoteViewModelTest {
   private fun initializeViewModel(config: AddNoteDialogConfig = AddNoteDialogConfig()) {
     every { noteMetadataFactory.create(any(), zimReaderContainer) } returns noteMetadata
     every { noteMetadata.articleTitle } returns "Article Title"
+    coEvery { noteRepository.withSavedNoteFile(noteMetadata) } returns noteMetadata
 
     viewModel.initialize(config)
+  }
+
+  @Test
+  fun `setInitialNoteText loads the file of the note saved for the article`() = runTest {
+    initializeViewModel()
+    val savedNoteMetadata: NoteMetadata = mockk(relaxed = true)
+    every { savedNoteMetadata.isZimFileExist } returns true
+    coEvery { noteRepository.withSavedNoteFile(noteMetadata) } returns savedNoteMetadata
+    coEvery {
+      noteRepository.loadNote(savedNoteMetadata)
+    } returns NoteFileContent(text = "Old Note", fileExists = true)
+    coEvery { noteRepository.deleteNote(savedNoteMetadata) } returns true
+
+    viewModel.setInitialNoteText()
+    advanceUntilIdle()
+    viewModel.deleteNote()
+    advanceUntilIdle()
+
+    assertEquals("", viewModel.uiState.value.noteTextFieldValue.text)
+    coVerify(exactly = 1) { noteRepository.loadNote(savedNoteMetadata) }
+    // Delete, save and share use the same file as load.
+    coVerify(exactly = 1) { noteRepository.deleteNote(savedNoteMetadata) }
+    coVerify(exactly = 0) { noteRepository.loadNote(noteMetadata) }
   }
 
   @Test

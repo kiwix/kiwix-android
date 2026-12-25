@@ -37,7 +37,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Tests for all database migrations (MIGRATION_1_2 through MIGRATION_9_10)
+ * Tests for all database migrations (MIGRATION_1_2 through MIGRATION_10_11)
  * in [KiwixRoomDatabase]. Verifies that each migration's SQL executes
  * successfully and produces the expected schema changes.
  *
@@ -93,6 +93,17 @@ class KiwixRoomDatabaseMigrationSchemaValidationTest {
       "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
       arrayOf(tableName)
     ).use { it.count > 0 }
+
+  /** Returns the column names of the given index, in index order. */
+  private fun indexColumns(indexName: String): List<String> {
+    val columns = mutableListOf<String>()
+    db.query("PRAGMA index_info(`$indexName`)").use { cursor ->
+      while (cursor.moveToNext()) {
+        columns.add(cursor.getString(cursor.getColumnIndexOrThrow("name")))
+      }
+    }
+    return columns
+  }
 
   /** Returns the column names of the given table. */
   private fun columnNames(tableName: String): Set<String> {
@@ -354,6 +365,37 @@ class KiwixRoomDatabaseMigrationSchemaValidationTest {
   }
 
   @Test
+  fun migration10to11_replacesNoteTitleIndexByZimIdAndUrlIndex() {
+    KiwixRoomDatabase.MIGRATION_1_2.migrate(db)
+    KiwixRoomDatabase.MIGRATION_2_3.migrate(db)
+    KiwixRoomDatabase.MIGRATION_3_4.migrate(db)
+    KiwixRoomDatabase.MIGRATION_4_5.migrate(db)
+    KiwixRoomDatabase.MIGRATION_5_6.migrate(db)
+    KiwixRoomDatabase.MIGRATION_6_7.migrate(db)
+    KiwixRoomDatabase.MIGRATION_7_8.migrate(db)
+    KiwixRoomDatabase.MIGRATION_8_9.migrate(db)
+    KiwixRoomDatabase.MIGRATION_9_10.migrate(db)
+    KiwixRoomDatabase.MIGRATION_10_11.migrate(db)
+    val uniqueIndexNames = mutableListOf<String>()
+    db.query("PRAGMA index_list(NotesRoomEntity)").use { cursor ->
+      while (cursor.moveToNext()) {
+        if (cursor.getInt(cursor.getColumnIndexOrThrow("unique")) == 1) {
+          uniqueIndexNames.add(cursor.getString(cursor.getColumnIndexOrThrow("name")))
+        }
+      }
+    }
+    val uniqueIndexColumns = uniqueIndexNames.associateWith(::indexColumns)
+    assertEquals(
+      listOf("zimId", "zimUrl"),
+      uniqueIndexColumns["index_NotesRoomEntity_zimId_zimUrl"]
+    )
+    assertTrue(
+      "Unique index on noteTitle should be gone",
+      uniqueIndexColumns.values.none { it.contains("noteTitle") }
+    )
+  }
+
+  @Test
   fun allMigrations_executeSuccessfully() {
     KiwixRoomDatabase.MIGRATION_1_2.migrate(db)
     KiwixRoomDatabase.MIGRATION_2_3.migrate(db)
@@ -364,6 +406,7 @@ class KiwixRoomDatabaseMigrationSchemaValidationTest {
     KiwixRoomDatabase.MIGRATION_7_8.migrate(db)
     KiwixRoomDatabase.MIGRATION_8_9.migrate(db)
     KiwixRoomDatabase.MIGRATION_9_10.migrate(db)
+    KiwixRoomDatabase.MIGRATION_10_11.migrate(db)
     assertTrue(tableExists("RecentSearchRoomEntity"))
     assertTrue(tableExists("HistoryRoomEntity"))
     assertTrue(tableExists("NotesRoomEntity"))

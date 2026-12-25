@@ -75,9 +75,16 @@ class MainRepositoryActions @Inject constructor(
     }
   }
 
-  suspend fun deleteNote(noteTitle: String) {
+  suspend fun getNote(zimId: String, zimUrl: String): NoteListItem? =
     runCatching {
-      dataSource.deleteNote(noteTitle)
+      dataSource.getNote(zimId, zimUrl)
+    }.onFailure {
+      Log.e(TAG, "Unable to get note", it)
+    }.getOrNull()
+
+  suspend fun deleteNote(zimId: String, zimUrl: String) {
+    runCatching {
+      dataSource.deleteNote(zimId, zimUrl)
     }.onFailure {
       Log.e(TAG, "Unable to delete note", it)
     }

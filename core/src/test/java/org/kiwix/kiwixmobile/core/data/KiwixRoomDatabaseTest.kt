@@ -23,6 +23,9 @@ import android.database.sqlite.SQLiteDatabase
 import android.os.Build
 import android.util.Log
 import androidx.room.Room
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -87,6 +90,80 @@ class KiwixRoomDatabaseTest {
       databaseFile.deleteRecursively()
     }
   }
+
+  @Suppress("MagicNumber")
+  private fun createVersion10Database(insertRows: (SupportSQLiteDatabase) -> Unit) {
+    val callback = object : SupportSQLiteOpenHelper.Callback(10) {
+      override fun onCreate(db: SupportSQLiteDatabase) {
+        // Version 1 schema as Room created it, then every migration up to version 10.
+        db.execSQL(
+          "CREATE TABLE IF NOT EXISTS `RecentSearchRoomEntity` (`id` INTEGER NOT NULL, " +
+            "`searchTerm` TEXT NOT NULL, `zimId` TEXT NOT NULL, `url` TEXT, PRIMARY KEY(`id`))"
+        )
+        listOf(
+          KiwixRoomDatabase.MIGRATION_1_2,
+          KiwixRoomDatabase.MIGRATION_2_3,
+          KiwixRoomDatabase.MIGRATION_3_4,
+          KiwixRoomDatabase.MIGRATION_4_5,
+          KiwixRoomDatabase.MIGRATION_5_6,
+          KiwixRoomDatabase.MIGRATION_6_7,
+          KiwixRoomDatabase.MIGRATION_7_8,
+          KiwixRoomDatabase.MIGRATION_8_9,
+          KiwixRoomDatabase.MIGRATION_9_10
+        ).forEach { it.migrate(db) }
+        insertRows(db)
+      }
+
+      override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
+    }
+    FrameworkSQLiteOpenHelperFactory().create(
+      SupportSQLiteOpenHelper.Configuration.builder(context)
+        .name(RoomDowngradeBackupHelper.DB_NAME)
+        .callback(callback)
+        .build()
+    ).apply {
+      writableDatabase
+      close()
+    }
+  }
+
+  @Test
+  fun `upgrade from version 10 with same article saved twice opens and keeps one note`() =
+    runBlocking {
+      createVersion10Database { db ->
+        listOf(
+          // The same article saved under two titles before the upgrade.
+          "(1, 'zim-1', 'https://kiwix.app/A/Earth', 'Wikipedia: E', '/Notes/w/Earth.txt')",
+          "(2, 'zim-1', 'https://kiwix.app/A/Earth', 'Wikipedia: Earth', '/Notes/w/Earth.txt')",
+          // The same article in another ZIM file.
+          "(3, 'zim-2', 'https://kiwix.app/A/Earth', 'Wikipedia (nopic): Earth', '/Notes/n/Earth.txt')"
+        ).forEach { values ->
+          db.execSQL(
+            "INSERT INTO NotesRoomEntity (id, zimId, zimUrl, noteTitle, noteFilePath) VALUES $values"
+          )
+        }
+      }
+
+      // Opening runs MIGRATION_10_11, and Room checks that the schema matches the entities.
+      val database = KiwixRoomDatabase.getInstance(context)
+      try {
+        val notes = database.notesRoomDao().notes().first().map { it as NoteListItem }
+        assertEquals(
+          listOf("Wikipedia (nopic): Earth", "Wikipedia: Earth"),
+          notes.map(NoteListItem::title)
+        )
+        // After the upgrade two notes can have the same title. The row is written through the
+        // open helper, because this database does not allow DAO queries on the main thread.
+        database.openHelper.writableDatabase.execSQL(
+          "INSERT INTO NotesRoomEntity (zimId, zimUrl, noteTitle, noteFilePath) " +
+            "VALUES ('zim-3', 'https://kiwix.app/A/Earth', 'Wikipedia: Earth', '/Notes/x/Earth.txt')"
+        )
+        assertEquals(3, database.notesRoomDao().notes().first().size)
+      } finally {
+        database.close()
+        KiwixRoomDatabase.destroyInstance()
+      }
+    }
 
   @Test
   fun testRecentSearchRoomDao() =

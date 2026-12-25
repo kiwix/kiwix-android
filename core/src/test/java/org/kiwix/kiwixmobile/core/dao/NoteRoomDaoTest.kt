@@ -30,9 +30,13 @@ import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.core.IsEqual.equalTo
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.kiwix.kiwixmobile.core.data.KiwixRoomDatabase
 import org.kiwix.kiwixmobile.core.data.KiwixRoomDatabaseTest.Companion.getNoteListItem
@@ -51,6 +55,10 @@ class NoteRoomDaoTest {
   @Rule
   @JvmField
   val mainDispatcherRule = MainDispatcherRule()
+
+  @Rule
+  @JvmField
+  val temporaryFolder = TemporaryFolder()
 
   @Before
   fun setUp() {
@@ -96,8 +104,8 @@ class NoteRoomDaoTest {
       notesList = notesRoomDao.notes().first() as List<NoteListItem>
       assertEquals(notesList.size, 1)
 
-      // delete via noteTitle
-      notesRoomDao.deleteNote(noteItem.title)
+      // delete via zimId and zimUrl
+      notesRoomDao.deleteNote(noteItem.zimId, noteItem.zimUrl)
       notesList = notesRoomDao.notes().first() as List<NoteListItem>
       assertEquals(notesList.size, 0)
 
@@ -127,7 +135,8 @@ class NoteRoomDaoTest {
       assertEquals(notesList.size, 1)
       clearNotes()
 
-      // Test to insert the items with same id.
+      // Test to insert the items with same id. Notes are unique by ZIM ID and article URL,
+      // so the second item is another article.
       val noteItem2 = getNoteListItem(
         databaseId = 1,
         zimUrl = "http://kiwix.app/Installing",
@@ -136,8 +145,8 @@ class NoteRoomDaoTest {
       val noteItem3 = getNoteListItem(
         databaseId = 1,
         title = "Installing",
-        zimUrl = "http://kiwix.app/Installing",
-        noteFilePath = "/storage/emulated/0/Download/Notes/Alpine linux/Installing.txt"
+        zimUrl = "http://kiwix.app/Upgrading",
+        noteFilePath = "/storage/emulated/0/Download/Notes/Alpine linux/Upgrading.txt"
       )
       kiwixRoomDatabase.notesRoomDao().saveNote(noteItem2)
       kiwixRoomDatabase.notesRoomDao().saveNote(noteItem3)
@@ -161,6 +170,132 @@ class NoteRoomDaoTest {
       notesRoomDao.saveNote(noteListItem2)
       notesList = notesRoomDao.notes().first() as List<NoteListItem>
       assertThat(notesList.first().title, equalTo("title Σ"))
+    }
+
+  @Test
+  fun notesWithSameTitleInTwoZimFilesAreBothKept() =
+    runTest(mainDispatcherRule.dispatcher) {
+      // Same article in two flavours of one ZIM: same title, different ZIM IDs.
+      val mini = getNoteListItem(
+        zimId = "mini-id",
+        title = "Climate change: Earth",
+        zimUrl = "https://kiwix.app/Earth",
+        noteFilePath = "/Notes/wikipedia_en_climate-change_mini_2026-10/Earth.txt"
+      )
+      val nopic = getNoteListItem(
+        zimId = "nopic-id",
+        title = "Climate change: Earth",
+        zimUrl = "https://kiwix.app/Earth",
+        noteFilePath = "/Notes/wikipedia_en_climate-change_nopic_2026-10/Earth.txt"
+      )
+
+      notesRoomDao.saveNote(mini)
+      notesRoomDao.saveNote(nopic)
+
+      val notes = notesRoomDao.notes().first() as List<NoteListItem>
+      assertEquals(2, notes.size)
+      assertEquals(
+        setOf(mini.noteFilePath, nopic.noteFilePath),
+        notes.map(NoteListItem::noteFilePath).toSet()
+      )
+    }
+
+  @Test
+  fun notesOfTwoPagesWithSameTitleInOneZimAreBothKept() =
+    runTest(mainDispatcherRule.dispatcher) {
+      // zimit ZIMs often give many pages the site name as <title>.
+      notesRoomDao.saveNote(
+        getNoteListItem(
+          title = "Example: Example Site",
+          zimUrl = "https://kiwix.app/www.example.com/about/",
+          noteFilePath = "/Notes/example/www.example.com%2Fabout%2F.txt"
+        )
+      )
+      notesRoomDao.saveNote(
+        getNoteListItem(
+          title = "Example: Example Site",
+          zimUrl = "https://kiwix.app/www.example.com/contact/",
+          noteFilePath = "/Notes/example/www.example.com%2Fcontact%2F.txt"
+        )
+      )
+
+      assertEquals(2, (notesRoomDao.notes().first() as List<NoteListItem>).size)
+    }
+
+  @Test
+  fun savingANoteOfTheSameArticleAgainUpdatesTheRow() =
+    runTest(mainDispatcherRule.dispatcher) {
+      val note = getNoteListItem(title = "Alpine Wiki: Installing", zimUrl = "https://kiwix.app/A/I")
+      notesRoomDao.saveNote(note)
+      val saved = (notesRoomDao.notes().first() as List<NoteListItem>).single()
+
+      // Edit from the Notes list: the item has its database id and keeps its title (#5164).
+      notesRoomDao.saveNote(saved.copy(noteFilePath = "/Notes/Alpine linux/I.txt"))
+      // Save again from the reader with a newer page title.
+      notesRoomDao.saveNote(note.copy(title = "Alpine Wiki: Installing Alpine"))
+
+      val notes = notesRoomDao.notes().first() as List<NoteListItem>
+      assertEquals(1, notes.size)
+      assertEquals("Alpine Wiki: Installing Alpine", notes.single().title)
+    }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun deletingOneOfTwoSameTitleNotesKeepsTheOtherNoteAndItsFile() =
+    runTest(mainDispatcherRule.dispatcher) {
+      val miniFile = temporaryFolder.newFile("mini-Earth.txt").apply { writeText("mini") }
+      val nopicFile = temporaryFolder.newFile("nopic-Earth.txt").apply { writeText("nopic") }
+      val mini = getNoteListItem(
+        zimId = "mini-id",
+        title = "Climate change: Earth",
+        zimUrl = "https://kiwix.app/Earth",
+        noteFilePath = miniFile.path
+      )
+      val nopic = getNoteListItem(
+        zimId = "nopic-id",
+        title = "Climate change: Earth",
+        zimUrl = "https://kiwix.app/Earth",
+        noteFilePath = nopicFile.path
+      )
+      notesRoomDao.saveNote(mini)
+      notesRoomDao.saveNote(nopic)
+
+      // From the Notes list
+      notesRoomDao.deleteNotes(
+        listOf((notesRoomDao.notes().first() as List<NoteListItem>).first { it.zimId == "mini-id" }),
+        mainDispatcherRule.dispatcher
+      )
+      advanceUntilIdle()
+
+      var notes = notesRoomDao.notes().first() as List<NoteListItem>
+      assertEquals(listOf("nopic-id"), notes.map(NoteListItem::zimId))
+      assertFalse(miniFile.exists())
+      assertTrue(nopicFile.exists())
+
+      // From the reader
+      notesRoomDao.saveNote(mini)
+      notesRoomDao.deleteNote("nopic-id", "https://kiwix.app/Earth")
+      notes = notesRoomDao.notes().first() as List<NoteListItem>
+      assertEquals(listOf("mini-id"), notes.map(NoteListItem::zimId))
+    }
+
+  @Test
+  fun noteReturnsTheNoteOfThisZimAndArticleOnly() =
+    runTest(mainDispatcherRule.dispatcher) {
+      val note = getNoteListItem(
+        zimId = "zim-1",
+        zimUrl = "https://kiwix.app/www.example.com/blog/index.html",
+        noteFilePath = "/Notes/example/index.txt"
+      )
+      notesRoomDao.saveNote(note)
+
+      assertEquals(
+        "/Notes/example/index.txt",
+        notesRoomDao.note("zim-1", "https://kiwix.app/www.example.com/blog/index.html")
+          ?.noteFilePath
+      )
+      assertNull(notesRoomDao.note("zim-2", "https://kiwix.app/www.example.com/blog/index.html"))
+      assertNull(notesRoomDao.note("zim-1", "https://kiwix.app/www.example.com/news/index.html"))
     }
 
   private suspend fun clearNotes() {
