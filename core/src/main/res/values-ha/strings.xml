@@ -260,7 +260,6 @@
   <string name="pref_clear_all_notes_summary">Yana share duk bayanan kula akan duk labarai</string>
   <string name="pref_clear_all_notes_title">Bayyana duk bayanan</string>
   <string name="pref_allow_to_read_or_write_zim_files_on_sd_card">Bada damar karantawa da rubuta fayilolin ZIM akan katin SD</string>
-  <string name="pref_text_zoom_summary">Canja girman rubutu tare da karuwar kashi 25%.</string>
   <string name="tag_pic">Hoto</string>
   <string name="tag_vid">Itacen inabi</string>
   <string name="tag_text_only">Rubutu Kawai</string>

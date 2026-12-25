@@ -344,7 +344,6 @@
   <string name="pref_clear_all_notes_title">모든 노트 지우기</string>
   <string name="pref_clear_notes">노트 지우기</string>
   <string name="pref_allow_to_read_or_write_zim_files_on_sd_card">SD 카드의 ZIM 파일의 읽기 및 쓰기를 허용합니다</string>
-  <string name="pref_text_zoom_summary">문자 크기를 25% 증가시킵니다.</string>
   <string name="tag_pic">사진</string>
   <string name="tag_vid">비디오</string>
   <string name="tag_text_only">텍스트만</string>

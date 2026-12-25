@@ -351,7 +351,6 @@
   <string name="pref_clear_all_notes_title">مسح جميع الملاحظات</string>
   <string name="pref_clear_notes">ملاحظات واضحة</string>
   <string name="pref_allow_to_read_or_write_zim_files_on_sd_card">السماح لقراءة وكتابة ملفات ZIM على بطاقة SD</string>
-  <string name="pref_text_zoom_summary">تغيير حجم النص بزيادة مقدارها 25%.</string>
   <string name="tag_pic">صورة</string>
   <string name="tag_vid">فيديو</string>
   <string name="tag_text_only">نص فقط</string>

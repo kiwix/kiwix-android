@@ -178,7 +178,7 @@
   <string name="help_9">• अन्य सामग्रीहरू जस्तै विकिलिक्स वा विकिस्रोत पनि उपलब्ध छन्</string>
   <string name="help_10">तपाईँले या त तपाईँले छनौट गर्नुभएको ZIM फाइलहरू एपमा डाउनलोड गर्न सक्नुहुन्छ वा तपाईँले चाहेको एउटा ध्यानपूर्वक चयन गर्नुहोस् र तपाईँको SD कार्डमा ZIM फाइलहरू स्थानान्तरण गर्नुअघि डेस्कटप कम्प्युटरबाट डाउनलोड गर्नुहोस्।</string>
   <string name="help_11">ZIM फाइलहरू डाउनलोड इन-एप Kiwix शीर्षक भएको फोल्डरमा बाह्य भण्डारण डाइरेक्टरीमा अवस्थित छन्।</string>
-  <string name="fetching_storage_info" fuzzy="true">भण्डारण विवरण प्राप्त गर्दैछ...</string>
+  <string name="fetching_storage_info" fuzzy="true">भण्डारण विवरण प्राप्त गर्दैछ…</string>
   <string name="pref_storage">भण्डारण</string>
   <string name="pref_current_folder">हालको फोल्डर</string>
   <string name="pref_storage_used">%s प्रयोग गरियो</string>
@@ -233,7 +233,7 @@
   <string name="reorder_language">भाषा पुन: क्रमबद्ध गर्नुहोस्</string>
   <string name="downloading">डाउनलोड गर्दै</string>
   <string name="no_items_msg">कुनै पुस्तक भेटिएन</string>
-  <string name="crash_title" fuzzy="true">खैर... यो लाजमर्दो छ</string>
+  <string name="crash_title" fuzzy="true">खैर… यो लाजमर्दो छ</string>
   <string name="crash_description">यो हामीले क्र्यास गरेको जस्तो देखिन्छ। के तपाईँ क्र्यास प्रतिवेदन पठाएर हामीलाई यो समस्या समाधान गर्न मद्दत गर्न चाहनुहुन्छ?</string>
   <string name="crash_checkbox_language">तपाईँको भाषा सेटिङ</string>
   <string name="crash_checkbox_zimfiles">तपाईँको जिम फाइलको सूची</string>
@@ -334,14 +334,13 @@
   <string name="nearby_devices">नजिकका यन्त्रहरू</string>
   <string name="no_devices_found">कुनै यन्त्र पत्ता लागेन । फेरि प्रयास गर्न खोजी बटनमा थिच्नुहोस् ।</string>
   <string name="files_for_transfer">स्थानान्तरणका लागि फाइलहरू</string>
-  <string name="preparing_files" fuzzy="true">स्थानान्तरका लागि फाइलहरू तयार गर्दैछ...</string>
-  <string name="performing_handshake" fuzzy="true">ह्यान्डसेक सम्पादन गर्दैछ...</string>
+  <string name="preparing_files" fuzzy="true">स्थानान्तरका लागि फाइलहरू तयार गर्दैछ…</string>
+  <string name="performing_handshake" fuzzy="true">ह्यान्डसेक सम्पादन गर्दैछ…</string>
   <string name="status">स्थिति</string>
   <string name="pref_clear_all_notes_summary">सबै लेखमा सबै द्रष्टव्यहरू खाली गर्दछ</string>
   <string name="pref_clear_all_notes_title">सबै द्रष्टब्य खाली गर्नुहोस्</string>
   <string name="pref_clear_notes">द्रष्टब्य खाली गर्नुहोस्</string>
   <string name="pref_allow_to_read_or_write_zim_files_on_sd_card">SD कार्डमा ZIM फाइलहरू पढ्न र लेख्न अनुमति दिनुहोस्</string>
-  <string name="pref_text_zoom_summary">२५% वृद्धिसँग पाठ साइज परिवर्तन गर्नुहोस् ।</string>
   <string name="tag_pic">Pic</string>
   <string name="tag_vid">भिड</string>
   <string name="tag_text_only">पाठ मात्र</string>
@@ -379,13 +378,13 @@
   <string name="preparing_file_for_copy">प्रतिलिपि/सार्नका लागि तयारी गर्दै</string>
   <string name="action_copy">प्रतिलिपि गर्नुहोस्</string>
   <string name="move">सार्नुहोस्</string>
-  <string name="copying_zim_file" fuzzy="true">ZIM फाइल %s प्रतिलिपि गर्दैछ...</string>
-  <string name="moving_zim_file" fuzzy="true">ZIM फाइल %s सार्दैछ...</string>
+  <string name="copying_zim_file" fuzzy="true">ZIM फाइल %s प्रतिलिपि गर्दैछ…</string>
+  <string name="moving_zim_file" fuzzy="true">ZIM फाइल %s सार्दैछ…</string>
   <string name="copy_move_files_dialog_description">किविक्सलाई ZIM फाइल यसको आफ्नै डेटा डाइरेक्टरीमा हुनु आवश्यक छ । तपाईँ यसलाई त्यहाँ प्रतिलिपि गर्न वा सार्न चाहनुहुन्छ ?</string>
   <string name="copy_move_multiple_files_dialog_description">किविक्सलाई ZIM फाइलहरू यसको आफ्नै डेटा डाइरेक्टरीमा हुनु आवश्यक छ । तपाईँ तिनीहरूलाई त्यहाँ प्रतिलिपि गर्न वा सार्न चाहनुहुन्छ ?</string>
   <string name="copy_file_error_message">ZIM फाइल प्रतिलिपि गर्दा त्रुटि: %s ।</string>
   <string name="verify_zim_chunk_dialog_title">सावधान हुनुहोस्: सबै ZIM टुक्राहरू राम्रोसँग सारिएको/प्रतिलिपि गरिएको छ भनी सुनिश्चित गर्नुहोस्!</string>
-  <string name="verify_zim_chunks_dialog_message" fuzzy="true">तपाईँ तिनीहरूलाई Android/media/org.kiwix.../ फोल्डर भित्र रुजु गर्न सक्नुहुन्छ । एकपटक गरिएपछि, तल स्वाइप गरेर लाइब्रेरी स्क्रिन ताजा पार्नुहोस् । विभाजन गरिएको ZIM फाइल त्यसपछि तपाईँको लाइब्रेरीमा देखिनेछ ।</string>
+  <string name="verify_zim_chunks_dialog_message" fuzzy="true">तपाईँ तिनीहरूलाई Android/media/org.kiwix…/ फोल्डर भित्र रुजु गर्न सक्नुहुन्छ । एकपटक गरिएपछि, तल स्वाइप गरेर लाइब्रेरी स्क्रिन ताजा पार्नुहोस् । विभाजन गरिएको ZIM फाइल त्यसपछि तपाईँको लाइब्रेरीमा देखिनेछ ।</string>
   <string name="why_copy_move_files_to_app_directory">अनुप्रयोग सार्वजनिक डाइरेक्टरीमा फाइलहरू किन प्रतिलिपि गर्ने/सार्ने?</string>
   <string name="copy_move_files_to_app_directory_description">Android 11 र माथिका Google Play नीतिहरूको कारणले, हाम्रो एपले अब तपाईँको यन्त्रमा अन्यत्र भण्डारण गरिएका फाइलहरू सिधै पहुँच गर्न सक्दैन। तपाईँलाई तपाईँको चयन गरिएका फाइलहरू हेर्न दिन, हामीले तिनीहरूलाई हाम्रो एप्लिकेसन डाइरेक्टरी भित्रको विशेष फोल्डरमा सार्नु वा प्रतिलिपि गर्नु आवश्यक छ। यसले हामीलाई फाइलहरू पहुँच गर्न र खोल्न अनुमति दिन्छ।</string>
   <string name="choose_storage_to_copy_move_zim_file">ZIM फाइल प्रतिलिपि गर्न/सार्नलाई भण्डारण रोज्नुहोस्</string>
@@ -398,7 +397,6 @@
   <string name="all_files_permission_needed_message">यन्त्रमा सबै ZIM फाइलहरू पहुँच गर्नका लागि हामीसँग सबै फाइल अनुमति हुनु आवश्यक छ</string>
   <string name="allowed">अनुमति दिइएको</string>
   <string name="not_allowed">अनुमति छैन</string>
-  <string name="denied_internet_permission_message">कृपया सामग्री डाउनलोड गर्न वाइफाइ सक्षम पार्नुहोस्</string>
   <string name="system_unable_to_grant_permission_message">प्रणाली अनुमति प्रदान गर्न अक्षम!</string>
   <string name="allow">अनुमति दिनुहोस्</string>
   <string name="swipe_down_for_library">लाइब्रेरीका लागि तल स्वाइप गर्नुहोस्</string>
@@ -447,8 +445,8 @@
   <string name="download_timeout_resume_message">Android को पृष्ठभूमि डाउनलोडको समय समाप्त भएको छ। के तपाईँ पुन: निरन्तरता दिन चाहनुहुन्छ?</string>
   <string name="validate_zim_files">ZIM फाइलहरू प्रमाणित गर्नुहोस्</string>
   <string name="confirmation_validate_zim_files">तपाईँ निम्न ZIM फाइलहरू प्रमाणित गर्न निश्चित हुनुहुन्छ ? %s</string>
-  <string name="validating_zim_file" fuzzy="true">ZIM फाइल प्रमाणीकरण गर्दैछ...</string>
-  <string name="validating_zim_files" fuzzy="true">ZIM फाइलहरू प्रमाणीकरण गर्दै...</string>
+  <string name="validating_zim_file" fuzzy="true">ZIM फाइल प्रमाणीकरण गर्दैछ…</string>
+  <string name="validating_zim_files" fuzzy="true">ZIM फाइलहरू प्रमाणीकरण गर्दै…</string>
   <string name="menu_add_to_homescreen">गृह पर्दामा थप्नुहोस्</string>
   <string name="added_to_homescreen">गृह पर्दामा सर्टकट थपियो</string>
   <string name="add_shortcut_title">सर्टकट थप्नुहोस्</string>

@@ -254,7 +254,6 @@
   <string name="pref_clear_all_notes_summary">అన్ని కథనాలపై అన్ని గమనికలను క్లియర్ చేస్తుంది</string>
   <string name="pref_clear_all_notes_title">అన్ని గమనికలను క్లియర్ చేయండి</string>
   <string name="pref_allow_to_read_or_write_zim_files_on_sd_card">SD కార్డ్‌లో ZIM ఫైల్‌లను చదవడానికి మరియు వ్రాయడానికి అనుమతించండి</string>
-  <string name="pref_text_zoom_summary">25% ఇంక్రిమెంట్‌లతో వచన పరిమాణాన్ని మార్చండి.</string>
   <string name="tag_pic">చిత్రం</string>
   <string name="tag_vid">విద్</string>
   <string name="tag_text_only">వచనం మాత్రమే</string>
