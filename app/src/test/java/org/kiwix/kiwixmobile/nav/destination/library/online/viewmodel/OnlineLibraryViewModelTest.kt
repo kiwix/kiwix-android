@@ -135,7 +135,9 @@ class OnlineLibraryViewModelTest {
   fun setup() {
     every { connectivityObserver.networkStates } returns MutableStateFlow(NetworkState.NOT_CONNECTED)
     every { observeItems.invoke(any(), any(), any(), any()) } returns emptyFlow()
+    clearMocks(observeLibrary)
     every { observeLibrary.invoke(any()) } returns emptyFlow()
+    coEvery { observeLibrary.fetchLanguageCount(any(), any(), any()) } returns null
     every { observeNetwork.invoke(any()) } returns emptyFlow()
     every { kiwixDataStore.selectedOnlineContentCategory } returns MutableStateFlow("")
     every { kiwixDataStore.selectedOnlineContentLanguage } returns MutableStateFlow("")
@@ -1428,18 +1430,35 @@ class OnlineLibraryViewModelTest {
 
     @Test
     fun `a filter change clears counts and ignores a late total from the previous search`() = runTest {
-      val input = OnlineLibraryViewModel.FiltersInput("books", "eng,fra", "water")
+      advanceUntilIdle()
+      coEvery { observeLibrary.fetchLanguageCount("water", "books", "fra") } coAnswers {
+        delay(100)
+        24
+      }
+      coEvery { observeLibrary.fetchLanguageCount("fish", "books", "fra") } returns 12
+
+      val input = OnlineLibraryViewModel.FiltersInput("books", "eng,fra", "water", "")
       viewModel.handleFiltersChanged(input)
-      val request = viewModel.currentRequest
-      val count = OnlineLibraryViewModel.OnlineLibraryState.LanguageCount(request, "fra", 24)
-      viewModel.handleLibraryState(count)
+      val waterRequest = viewModel.currentRequest
+      viewModel.handleLibraryState(
+        Success(books = emptyList(), totalPages = 1, request = waterRequest, totalResults = 50)
+      )
+      advanceTimeBy(50.milliseconds)
 
-      assertEquals(24, viewModel.uiState.value.tabs.last().resultCount)
       viewModel.handleFiltersChanged(input.copy(searchQuery = "fish"))
-      viewModel.handleLibraryState(count)
+      advanceUntilIdle()
+      viewModel.handleLibraryState(
+        Success(books = emptyList(), totalPages = 1, request = waterRequest, totalResults = 99)
+      )
 
-      assertThat(viewModel.uiState.value.tabs.last().resultCount).isNull()
-      assertThat(viewModel.onlineLibraryRequest.replayCache.last().otherLanguagesToCount).containsExactly("fra")
+      assertThat(viewModel.uiState.value.tabs.map { it.resultCount }).containsExactly(null, null)
+
+      viewModel.handleLibraryState(
+        Success(books = emptyList(), totalPages = 1, request = viewModel.currentRequest, totalResults = 8)
+      )
+      advanceUntilIdle()
+
+      assertThat(viewModel.uiState.value.tabs.map { it.resultCount }).containsExactly(8, 12)
     }
 
     @Test
@@ -1450,9 +1469,105 @@ class OnlineLibraryViewModelTest {
         Success(books = emptyList(), totalPages = 3, request = initialRequest, totalResults = 128)
       )
 
-      viewModel.handleFiltersChanged(OnlineLibraryViewModel.FiltersInput("", "eng", ""))
+      viewModel.handleFiltersChanged(OnlineLibraryViewModel.FiltersInput("", "eng", "", ""))
 
       assertEquals(128, viewModel.uiState.value.tabs.single().resultCount)
+    }
+
+    @Test
+    fun `adding a new language preserves paginated books and fetches only new tab count`() = runTest {
+      advanceUntilIdle()
+      val bookPage1 = mockk<LibkiwixBook>(relaxed = true)
+      val bookPage2 = mockk<LibkiwixBook>(relaxed = true)
+      coEvery { observeLibrary.fetchLanguageCount("", "", "fra") } returns 24
+      viewModel.handleFiltersChanged(OnlineLibraryViewModel.FiltersInput("", "eng,fra", "", ""))
+      viewModel.handleLibraryState(
+        Success(
+          books = listOf(bookPage1, bookPage2),
+          totalPages = 5,
+          request = OnlineLibraryRequest("", "", "eng", false, 0),
+          totalResults = 100
+        )
+      )
+      advanceUntilIdle()
+
+      viewModel.currentRequest = viewModel.currentRequest.copy(page = 2)
+      viewModel.tabDataMap["eng"] = OnlineLibraryViewModel.TabData(
+        books = listOf(bookPage1, bookPage2),
+        totalPages = 5,
+        currentPage = 2,
+        isLoaded = true
+      )
+      viewModel.networkBooks.value = listOf(bookPage1, bookPage2)
+      coEvery { observeLibrary.fetchLanguageCount("", "", "deu") } returns 7
+
+      viewModel.onlineLibraryRequest.test {
+        awaitItem()
+        viewModel.handleFiltersChanged(OnlineLibraryViewModel.FiltersInput("", "eng,fra,deu", "", ""))
+        expectNoEvents()
+        cancelAndIgnoreRemainingEvents()
+      }
+      advanceUntilIdle()
+
+      assertThat(viewModel.tabDataMap["eng"]?.currentPage).isEqualTo(2)
+      assertThat(viewModel.tabDataMap["eng"]?.books).containsExactly(bookPage1, bookPage2)
+      assertThat(viewModel.networkBooks.value).containsExactly(bookPage1, bookPage2)
+      assertThat(viewModel.uiState.value.tabs.map { it.languageCode to it.resultCount }).containsExactly(
+        "eng" to 100,
+        "fra" to 24,
+        "deu" to 7
+      )
+      coVerify(exactly = 0) { observeLibrary.fetchLanguageCount("", "", "eng") }
+      coVerify(exactly = 1) { observeLibrary.fetchLanguageCount("", "", "deu") }
+    }
+
+    @Test
+    fun `load more and tab switch do not cancel background language count fetching`() = runTest {
+      advanceUntilIdle()
+      coEvery { observeLibrary.fetchLanguageCount("", "", "hin") } coAnswers {
+        delay(100)
+        40
+      }
+      coEvery { observeLibrary.fetchLanguageCount("", "", "fra") } coAnswers {
+        delay(100)
+        24
+      }
+      coEvery { observeLibrary.fetchLanguageCount("", "", "deu") } coAnswers {
+        delay(100)
+        9
+      }
+
+      viewModel.handleFiltersChanged(
+        OnlineLibraryViewModel.FiltersInput("", "eng,hin,fra,deu", "", "")
+      )
+      viewModel.handleLibraryState(
+        Success(
+          books = listOf(mockk(relaxed = true)),
+          totalPages = 5,
+          request = viewModel.currentRequest,
+          totalResults = 100
+        )
+      )
+      advanceTimeBy(150.milliseconds)
+
+      viewModel.handleLoadMore(1)
+      viewModel.tabDataMap["hin"] = OnlineLibraryViewModel.TabData(
+        books = listOf(mockk(relaxed = true)),
+        totalPages = 2,
+        currentPage = 0,
+        isLoaded = true
+      )
+      viewModel.selectTab(1)
+      advanceUntilIdle()
+
+      assertThat(viewModel.uiState.value.tabs.map { it.languageCode to it.resultCount }).containsExactly(
+        "eng" to 100,
+        "hin" to 40,
+        "fra" to 24,
+        "deu" to 9
+      )
+      coVerify(exactly = 1) { observeLibrary.fetchLanguageCount("", "", "fra") }
+      coVerify(exactly = 1) { observeLibrary.fetchLanguageCount("", "", "deu") }
     }
 
     @Test

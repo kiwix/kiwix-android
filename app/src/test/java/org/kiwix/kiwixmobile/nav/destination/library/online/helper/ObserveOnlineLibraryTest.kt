@@ -19,6 +19,7 @@
 package org.kiwix.kiwixmobile.nav.destination.library.online.helper
 
 import android.net.ConnectivityManager
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -37,6 +38,7 @@ import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -59,6 +61,7 @@ class ObserveOnlineLibraryTest {
 
   @BeforeEach
   fun setup() {
+    clearMocks(repository, kiwixDataStore, connectivityManager)
     observeOnlineLibrary = ObserveOnlineLibrary(
       repository,
       connectivityManager
@@ -162,5 +165,38 @@ class ObserveOnlineLibraryTest {
     assertFalse(results.any { it is Success && it.request.page == 1 })
 
     job.cancel()
+  }
+
+  @Test
+  fun `fetchLanguageCount returns null without hitting repository when offline`() = runTest {
+    every { connectivityManager.isNetworkAvailable() } returns false
+
+    val result = observeOnlineLibrary.fetchLanguageCount("water", "books", "fra")
+
+    assertNull(result)
+    coVerify(exactly = 0) { repository.fetchLanguageCount(any(), any(), any()) }
+  }
+
+  @Test
+  fun `fetchLanguageCount returns null without hitting repository on mobile when wifiOnly`() = runTest {
+    every { connectivityManager.isNetworkAvailable() } returns true
+    every { connectivityManager.isWifi() } returns false
+    every { kiwixDataStore.wifiOnly } returns flowOf(true)
+
+    val result = observeOnlineLibrary.fetchLanguageCount("water", "books", "fra")
+
+    assertNull(result)
+    coVerify(exactly = 0) { repository.fetchLanguageCount(any(), any(), any()) }
+  }
+
+  @Test
+  fun `fetchLanguageCount delegates to repository when network allowed`() = runTest {
+    every { connectivityManager.isNetworkAvailable() } returns true
+    every { connectivityManager.isWifi() } returns true
+    coEvery { repository.fetchLanguageCount("water", "books", "fra") } returns 24
+
+    val result = observeOnlineLibrary.fetchLanguageCount("water", "books", "fra")
+
+    assertEquals(24, result)
   }
 }

@@ -187,7 +187,7 @@ class OnlineLibraryManagerTest {
     }
 
     assertNull(result)
-    assertTrue(progressUpdates.isEmpty())
+    assertEquals(listOf(60), progressUpdates)
   }
 
   @Test

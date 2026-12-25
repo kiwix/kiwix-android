@@ -58,7 +58,6 @@ class OnlineLibraryManager @Inject constructor(
     urlHost: String,
     onProgress: suspend (Int) -> Unit
   ): ArrayList<LibkiwixBook> {
-    extractTotalResults(content)
     onProgress(PARSING_OPDS_PROGRESS)
 
     val library = Library()

@@ -26,4 +26,10 @@ interface OnlineLibraryRepository {
   fun fetchOnlineLibrary(
     request: OnlineLibraryRequest
   ): Flow<OnlineLibraryState>
+
+  suspend fun fetchLanguageCount(
+    query: String?,
+    category: String?,
+    language: String
+  ): Int?
 }

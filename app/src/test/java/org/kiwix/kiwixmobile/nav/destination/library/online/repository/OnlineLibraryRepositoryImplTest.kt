@@ -18,15 +18,19 @@
 
 package org.kiwix.kiwixmobile.nav.destination.library.online.repository
 
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -36,7 +40,6 @@ import org.kiwix.kiwixmobile.core.utils.FIVE
 import org.kiwix.kiwixmobile.data.remote.OnlineLibraryManager
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryRequest
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Error
-import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.LanguageCount
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Loading
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Parsing
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Success
@@ -54,6 +57,7 @@ class OnlineLibraryRepositoryImplTest {
 
   @BeforeEach
   fun setup() {
+    clearMocks(onlineLibraryManager)
     kiwixService = mockk()
     repository = OnlineLibraryRepositoryImpl(
       onlineLibraryManager,
@@ -98,44 +102,35 @@ class OnlineLibraryRepositoryImplTest {
   }
 
   @Test
-  fun `loads the filtered total for an unopened language without parsing its books`() = runTest {
-    val request = OnlineLibraryRequest("water", "books", "eng", false, 0, listOf("fra"))
-    every { onlineLibraryManager.getStartOffset(any(), any()) } returns 0
-    every { onlineLibraryManager.buildLibraryUrl(any(), 0, any(), "water", "eng", "books") } returns "active"
-    every { onlineLibraryManager.buildLibraryUrl(any(), 0, 1, "water", "fra", "books") } returns "other"
-    coEvery { kiwixService.getLibraryPage("active") } returns Response.success("English feed")
-    coEvery { kiwixService.getLibraryPage("other") } returns Response.success("French feed")
-    coEvery { onlineLibraryManager.parseOPDSStreamAndGetBooks("English feed", any(), any()) } returns arrayListOf()
-    coEvery { onlineLibraryManager.extractTotalResults("English feed") } returns 128
+  fun `fetchLanguageCount loads the filtered total without parsing books`() = runTest {
+    every { onlineLibraryManager.buildLibraryUrl(any(), 0, 1, "water", "fra", "books") } returns "fra-url"
+    coEvery { kiwixService.getLibraryPage("fra-url") } returns Response.success("French feed")
     coEvery { onlineLibraryManager.extractTotalResults("French feed") } returns 0
-    every { onlineLibraryManager.calculateTotalPages(128, any()) } returns 3
 
-    val states = repository.fetchOnlineLibrary(request).toList()
+    val count = repository.fetchLanguageCount("water", "books", "fra")
 
-    assertEquals(LanguageCount(request, "fra", 0), states.last())
-    coVerify(exactly = 0) { onlineLibraryManager.parseOPDSStreamAndGetBooks("French feed", any(), any()) }
+    assertEquals(0, count)
+    coVerify(exactly = 0) { onlineLibraryManager.parseOPDSStreamAndGetBooks(any(), any(), any()) }
   }
 
   @Test
-  fun `ignores non-cancellation exception when fetching unopened language count`() = runTest {
-    val request = OnlineLibraryRequest("water", "books", "eng", false, 0, listOf("fra", "deu"))
-    every { onlineLibraryManager.getStartOffset(any(), any()) } returns 0
-    every { onlineLibraryManager.buildLibraryUrl(any(), 0, any(), "water", "eng", "books") } returns "active"
+  fun `fetchLanguageCount returns null on non-cancellation exception`() = runTest {
     every { onlineLibraryManager.buildLibraryUrl(any(), 0, 1, "water", "fra", "books") } returns "fra-url"
-    every { onlineLibraryManager.buildLibraryUrl(any(), 0, 1, "water", "deu", "books") } returns "deu-url"
-    coEvery { kiwixService.getLibraryPage("active") } returns Response.success("English feed")
     coEvery { kiwixService.getLibraryPage("fra-url") } throws RuntimeException("HTTP error")
-    coEvery { kiwixService.getLibraryPage("deu-url") } returns Response.success("German feed")
-    coEvery { onlineLibraryManager.parseOPDSStreamAndGetBooks("English feed", any(), any()) } returns arrayListOf()
-    coEvery { onlineLibraryManager.extractTotalResults("English feed") } returns 128
-    coEvery { onlineLibraryManager.extractTotalResults("German feed") } returns 9
-    every { onlineLibraryManager.calculateTotalPages(128, any()) } returns 3
 
-    val states = repository.fetchOnlineLibrary(request).toList()
+    val count = repository.fetchLanguageCount("water", "books", "fra")
 
-    assertTrue(states.any { it is Success })
-    assertEquals(LanguageCount(request, "deu", 9), states.last())
-    assertTrue(states.none { it is LanguageCount && it.language == "fra" })
+    assertNull(count)
+  }
+
+  @Test
+  fun `fetchLanguageCount rethrows CancellationException`() {
+    every { onlineLibraryManager.buildLibraryUrl(any(), 0, 1, "water", "fra", "books") } returns "fra-url"
+    coEvery { kiwixService.getLibraryPage("fra-url") } throws CancellationException("cancelled")
+
+    assertThrows(CancellationException::class.java) {
+      runTest { repository.fetchLanguageCount("water", "books", "fra") }
+    }
   }
 
   @Test

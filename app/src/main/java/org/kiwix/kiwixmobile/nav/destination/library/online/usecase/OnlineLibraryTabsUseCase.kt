@@ -142,8 +142,6 @@ class OnlineLibraryTabsUseCase @Inject constructor(
     val requestToTrigger = if (!sameFilters || newRequest.lang != currentRequest.lang) {
       tabDataMap.clear()
       newRequest
-    } else if (newTabs.any { it.languageCode.orEmpty() != activeLanguage && it.languageCode !in existingTabs }) {
-      newRequest
     } else {
       null
     }

@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.retry
-import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.withContext
 import org.kiwix.kiwixmobile.core.data.remote.KiwixService
 import org.kiwix.kiwixmobile.core.data.remote.KiwixService.Companion.ITEMS_PER_PAGE
 import org.kiwix.kiwixmobile.core.di.IoDispatcher
@@ -54,27 +54,23 @@ class OnlineLibraryRepositoryImpl @Inject constructor(
 ) : OnlineLibraryRepository {
   override fun fetchOnlineLibrary(
     request: OnlineLibraryRequest
-  ): Flow<OnlineLibraryState> = fetchPage(request).transform { state ->
-    emit(state)
-    if (state is Success) {
-      for (language in request.otherLanguagesToCount) {
-        fetchLanguageCount(request, language)?.let { count ->
-          emit(OnlineLibraryState.LanguageCount(request, language, count))
-        }
-      }
-    }
-  }.flowOn(ioDispatcher)
+  ): Flow<OnlineLibraryState> =
+    fetchPage(request).flowOn(ioDispatcher)
 
-  private suspend fun fetchLanguageCount(request: OnlineLibraryRequest, language: String): Int? {
+  override suspend fun fetchLanguageCount(
+    query: String?,
+    category: String?,
+    language: String
+  ): Int? = withContext(ioDispatcher) {
     val url = onlineLibraryManager.buildLibraryUrl(
       KIWIX_OPDS_LIBRARY_URL,
       ZERO,
       ONE,
-      request.query,
+      query,
       language,
-      request.category
+      category
     )
-    return try {
+    try {
       kiwixService.getLibraryPage(url).body()?.let { onlineLibraryManager.extractTotalResults(it) }
     } catch (ignore: Exception) {
       if (ignore is CancellationException) throw ignore
@@ -82,29 +78,30 @@ class OnlineLibraryRepositoryImpl @Inject constructor(
     }
   }
 
-  private fun fetchPage(request: OnlineLibraryRequest): Flow<OnlineLibraryState> = flow<OnlineLibraryState> {
-    val url = onlineLibraryManager.buildLibraryUrl(
-      KIWIX_OPDS_LIBRARY_URL,
-      onlineLibraryManager.getStartOffset(request.page, ITEMS_PER_PAGE),
-      ITEMS_PER_PAGE,
-      request.query,
-      request.lang,
-      request.category
-    )
-    val response = kiwixService.getLibraryPage(url)
-    val content = response.body()
-    emit(Parsing(request.isLoadMoreItem, PARSING_INITIAL_PROGRESS))
-    val books = onlineLibraryManager
-      .parseOPDSStreamAndGetBooks(content, response.getResolvedBaseUrl()) { progress ->
-        emit(Parsing(request.isLoadMoreItem, progress))
-      }
-      .orEmpty()
-    val totalResults = content?.let { onlineLibraryManager.extractTotalResults(it) }
-    val totalPages = onlineLibraryManager.calculateTotalPages(totalResults ?: ZERO, ITEMS_PER_PAGE)
-    emit(Success(request, books, totalPages, totalResults))
-  }.retry((FIVE - ONE).toLong()) { it is Exception }
-    .catch { throwable -> emit(Error(request, throwable)) }
-    .onStart { emit(Loading(request.isLoadMoreItem)) }
+  private fun fetchPage(request: OnlineLibraryRequest): Flow<OnlineLibraryState> =
+    flow {
+      val url = onlineLibraryManager.buildLibraryUrl(
+        KIWIX_OPDS_LIBRARY_URL,
+        onlineLibraryManager.getStartOffset(request.page, ITEMS_PER_PAGE),
+        ITEMS_PER_PAGE,
+        request.query,
+        request.lang,
+        request.category
+      )
+      val response = kiwixService.getLibraryPage(url)
+      val content = response.body()
+      emit(Parsing(request.isLoadMoreItem, PARSING_INITIAL_PROGRESS))
+      val books = onlineLibraryManager
+        .parseOPDSStreamAndGetBooks(content, response.getResolvedBaseUrl()) { progress ->
+          emit(Parsing(request.isLoadMoreItem, progress))
+        }
+        .orEmpty()
+      val totalResults = content?.let { onlineLibraryManager.extractTotalResults(it) }
+      val totalPages = onlineLibraryManager.calculateTotalPages(totalResults ?: ZERO, ITEMS_PER_PAGE)
+      emit(Success(request, books, totalPages, totalResults))
+    }.retry((FIVE - ONE).toLong()) { it is Exception }
+      .catch { throwable -> emit(Error(request, throwable)) }
+      .onStart { emit(Loading(request.isLoadMoreItem)) }
 
   private fun Response<String>.getResolvedBaseUrl(): String {
     val url = raw().networkResponse?.request?.url ?: raw().request.url

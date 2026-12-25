@@ -52,4 +52,15 @@ class ObserveOnlineLibrary @Inject constructor(
         }
       }
   }
+
+  suspend fun fetchLanguageCount(
+    query: String?,
+    category: String?,
+    language: String
+  ): Int? {
+    if (!connectivityManager.isNetworkAvailable()) {
+      return null
+    }
+    return repository.fetchLanguageCount(query, category, language)
+  }
 }

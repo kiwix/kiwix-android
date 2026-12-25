@@ -289,6 +289,78 @@ class OnlineLibraryTabsUseCaseTest {
     assertThat(useCase.tabDataMap["fra"]?.isLoadingMore).isFalse()
   }
 
+  @Nested
+  inner class FilterHandlingTests {
+    @Test
+    fun `adding new language preserves existing tab cache and does not re-fetch active tab`() =
+      runTest {
+        val existingBook = mockk<LibkiwixBook>()
+        useCase.tabDataMap["eng"] = TabData(
+          books = listOf(existingBook),
+          totalPages = 5,
+          currentPage = 2,
+          isLoaded = true
+        )
+        val currentTabs = listOf(
+          LanguageTab("eng", "English", resultCount = 1300),
+          LanguageTab("fra", "French", resultCount = 24)
+        )
+        val currentRequest = OnlineLibraryRequest(
+          query = "water",
+          category = "wikipedia",
+          lang = "eng",
+          isLoadMoreItem = false,
+          page = 2
+        )
+
+        val result = useCase.handleFiltersChanged(
+          category = "wikipedia",
+          language = "eng,fra,deu",
+          searchQuery = "water",
+          currentTabs = currentTabs,
+          currentSelectedTabIndex = 0,
+          currentRequest = currentRequest
+        )
+
+        assertThat(result.newRequest).isNull()
+        assertThat(result.selectedTabIndex).isEqualTo(0)
+        assertThat(result.tabs.map { it.languageCode to it.resultCount }).containsExactly(
+          "eng" to 1300,
+          "fra" to 24,
+          "deu" to null
+        )
+        assertThat(useCase.tabDataMap["eng"]?.currentPage).isEqualTo(2)
+        assertThat(useCase.tabDataMap["eng"]?.books).containsExactly(existingBook)
+      }
+
+    @Test
+    fun `changing search query clears tab cache and returns new request`() = runTest {
+      useCase.tabDataMap["eng"] = TabData(books = listOf(mockk()), totalPages = 5, currentPage = 2)
+      val currentTabs = listOf(LanguageTab("eng", "English", resultCount = 1300))
+      val currentRequest = OnlineLibraryRequest(
+        query = "",
+        category = "wikipedia",
+        lang = "eng",
+        isLoadMoreItem = false,
+        page = 2
+      )
+
+      val result = useCase.handleFiltersChanged(
+        category = "wikipedia",
+        language = "eng",
+        searchQuery = "physics",
+        currentTabs = currentTabs,
+        currentSelectedTabIndex = 0,
+        currentRequest = currentRequest
+      )
+
+      assertThat(result.newRequest).isNotNull
+      assertThat(result.newRequest?.query).isEqualTo("physics")
+      assertThat(result.tabs.single().resultCount).isNull()
+      assertThat(useCase.tabDataMap).isEmpty()
+    }
+  }
+
   @Test
   fun `clear empties tabDataMap`() {
     useCase.tabDataMap["eng"] = TabData()
