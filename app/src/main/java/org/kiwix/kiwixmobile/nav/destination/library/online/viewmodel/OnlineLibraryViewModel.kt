@@ -49,7 +49,9 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.isNetworkAvailable
 import org.kiwix.kiwixmobile.core.dao.DownloadRoomDao
@@ -150,7 +152,14 @@ class OnlineLibraryViewModel @Inject constructor(
     val category: String? = null,
     val lang: String? = null,
     val isLoadMoreItem: Boolean,
-    val page: Int
+    val page: Int,
+    val startOffset: Int? = null
+  )
+
+  data class LanguagePrefetchResult(
+    val books: List<LibkiwixBook>,
+    val totalPages: Int,
+    val totalResults: Int?
   )
 
   sealed class OnlineLibraryState {
@@ -161,7 +170,8 @@ class OnlineLibraryViewModel @Inject constructor(
     data class Success(
       val request: OnlineLibraryRequest,
       val books: List<LibkiwixBook>,
-      val totalPages: Int
+      val totalPages: Int,
+      val totalResults: Int? = null
     ) : OnlineLibraryState()
 
     data class Error(
@@ -178,7 +188,8 @@ class OnlineLibraryViewModel @Inject constructor(
 
   data class LanguageTab(
     val languageCode: String? = null,
-    val displayName: String = ""
+    val displayName: String = "",
+    val resultCount: Int? = null
   )
 
   data class TabData(
@@ -186,7 +197,9 @@ class OnlineLibraryViewModel @Inject constructor(
     val totalPages: Int = ZERO,
     val currentPage: Int = ZERO,
     val isLoadingMore: Boolean = false,
-    val isLoaded: Boolean = false
+    val isLoaded: Boolean = false,
+    val nextStartOffset: Int? = null,
+    val totalResults: Int? = null
   )
 
   data class OnlineLibraryUiState(
@@ -268,6 +281,10 @@ class OnlineLibraryViewModel @Inject constructor(
 
   internal val networkBooks = MutableStateFlow<List<LibkiwixBook>>(emptyList())
   internal var totalPages: Int = 0
+  private val cachedLanguageCounts = ConcurrentHashMap<String, Int>()
+  private val localBookIds = MutableStateFlow<Set<String>>(emptySet())
+  private var languageCountJob: Job? = null
+  private var activeCountFilterKey: Pair<String, String>? = null
   private val coroutineJobs: MutableList<Job> = mutableListOf()
   val isAndroid13OrAbove = permissionChecker.isAndroid13orAbove()
 
@@ -287,6 +304,7 @@ class OnlineLibraryViewModel @Inject constructor(
   private fun observeFlows() {
     coroutineJobs.apply {
       add(observeLibraryItems())
+      add(observeLocalBookIds())
       add(updateNetworkStates())
       add(observeLibrary())
       add(observeFilters())
@@ -317,6 +335,19 @@ class OnlineLibraryViewModel @Inject constructor(
     throwable.printStackTrace()
     Log.e("OnlineLibraryViewModel", "Error----$throwable")
   }.launchIn(viewModelScope)
+
+  private fun observeLocalBookIds() =
+    libkiwixBookOnDisk.books()
+      .map { bookOnDiskList ->
+        bookOnDiskList.mapNotNull { it.book.id.takeIf(String::isNotBlank) }.toSet()
+      }
+      .distinctUntilChanged()
+      .flowOn(ioDispatcher)
+      .onEach { ids ->
+        localBookIds.value = ids
+        refreshTabCountsFromCache()
+      }
+      .launchIn(viewModelScope)
 
   private fun updateLibraryItems(items: List<LibraryListItem>) {
     _uiState.update { current ->
@@ -369,8 +400,8 @@ class OnlineLibraryViewModel @Inject constructor(
     }
       .distinctUntilChanged()
       .filterNotNull()
-      .onEach { handleFiltersChanged(it) }
       .flowOn(ioDispatcher)
+      .onEach { handleFiltersChanged(it) }
       .launchIn(viewModelScope)
 
   internal suspend fun handleFiltersChanged(input: FiltersInput) {
@@ -382,16 +413,42 @@ class OnlineLibraryViewModel @Inject constructor(
       currentSelectedTabIndex = uiState.value.selectedTabIndex,
       currentRequest = currentRequest
     )
+    clearCachedCountsIfFiltersChanged(result.newRequest?.query, result.newRequest?.category)
+    val tabsWithCounts = result.tabs.map { tab ->
+      tab.copy(resultCount = resolveVisibleTabCount(tab))
+    }
     _uiState.update { current ->
       current.copy(
-        tabs = result.tabs,
+        tabs = tabsWithCounts,
         selectedTabIndex = result.selectedTabIndex
       )
     }
-    result.newRequest?.let {
-      updateOnlineLibraryFilters(it)
+    val newRequest = result.newRequest
+    if (newRequest != null) {
+      updateOnlineLibraryFilters(newRequest)
+    } else {
+      refreshMissingLanguageCounts()
     }
   }
+
+  private fun clearCachedCountsIfFiltersChanged(newQuery: String?, newCategory: String?) {
+    val updatedQuery = newQuery ?: currentRequest.query
+    val updatedCategory = newCategory ?: currentRequest.category
+    val updatedFilterKey = updatedQuery.orEmpty() to updatedCategory.orEmpty()
+    if (updatedFilterKey != currentFilterKey()) {
+      clearLanguageCounts()
+    }
+  }
+
+  private fun clearLanguageCounts() {
+    languageCountJob?.cancel()
+    languageCountJob = null
+    activeCountFilterKey = null
+    cachedLanguageCounts.clear()
+  }
+
+  private fun currentFilterKey(): Pair<String, String> =
+    currentRequest.query.orEmpty() to currentRequest.category.orEmpty()
 
   fun selectTab(index: Int) {
     if (index !in uiState.value.tabs.indices) return
@@ -409,7 +466,8 @@ class OnlineLibraryViewModel @Inject constructor(
         currentRequest = currentRequest.copy(
           lang = tab.languageCode,
           page = result.currentPage,
-          isLoadMoreItem = false
+          isLoadMoreItem = false,
+          startOffset = null
         )
         totalPages = result.totalPages
         networkBooks.value = result.books
@@ -430,6 +488,7 @@ class OnlineLibraryViewModel @Inject constructor(
         if (result.books.isEmpty()) {
           updateLibraryItems(emptyList())
         }
+        refreshMissingLanguageCounts()
       }
 
       is TabSelectedResult.FetchNeeded -> {
@@ -453,22 +512,22 @@ class OnlineLibraryViewModel @Inject constructor(
   }
 
   internal fun updateOnlineLibraryFilters(newRequest: OnlineLibraryRequest) {
+    clearCachedCountsIfFiltersChanged(newRequest.query, newRequest.category)
     currentRequest = currentRequest.copy(
       query = newRequest.query ?: currentRequest.query,
       category = newRequest.category ?: currentRequest.category,
       lang = newRequest.lang ?: currentRequest.lang,
       page = newRequest.page,
-      isLoadMoreItem = newRequest.isLoadMoreItem
+      isLoadMoreItem = newRequest.isLoadMoreItem,
+      startOffset = newRequest.startOffset
     )
-    viewModelScope.launch {
-      onlineLibraryRequest.emit(currentRequest)
-    }
+    onlineLibraryRequest.tryEmit(currentRequest)
   }
 
   private fun updateNetworkStates() =
     observeNetworkState(connectivityObserver.networkStates)
-      .onEach { handleNetworkState(it) }
       .flowOn(ioDispatcher)
+      .onEach { handleNetworkState(it) }
       .launchIn(viewModelScope)
 
   internal suspend fun handleNetworkState(state: ObserveNetworkState.Result) {
@@ -521,8 +580,8 @@ class OnlineLibraryViewModel @Inject constructor(
 
   private fun observeLibrary() =
     observeOnlineLibrary(onlineLibraryRequest)
-      .onEach { state -> handleLibraryState(state) }
       .flowOn(ioDispatcher)
+      .onEach { state -> handleLibraryState(state) }
       .launchIn(viewModelScope)
 
   @Suppress("CyclomaticComplexMethod")
@@ -556,7 +615,16 @@ class OnlineLibraryViewModel @Inject constructor(
         state.progress
       )
 
-      is Success -> handleSuccessState(state)
+      is Success -> {
+        handleSuccessState(state)
+        val language = runCatching { state.request.lang.orEmpty() }.getOrDefault("")
+        val rawTotal = state.totalResults ?: cachedLanguageCounts[language]
+        rawTotal?.let {
+          val filterKey = state.request.query.orEmpty() to state.request.category.orEmpty()
+          updateLanguageCount(filterKey = filterKey, language = language, count = it)
+        }
+        refreshMissingLanguageCounts()
+      }
 
       is OnlineLibraryState.Error -> {
         if (networkBooks.value.isEmpty()) {
@@ -565,6 +633,97 @@ class OnlineLibraryViewModel @Inject constructor(
         resetDownloadState()
       }
     }
+  }
+
+  private fun refreshMissingLanguageCounts() {
+    val filterKey = currentFilterKey()
+    if (languageCountJob?.isActive == true && activeCountFilterKey == filterKey) {
+      return
+    }
+    if (findNextLanguageNeedingCount() == null) {
+      return
+    }
+    languageCountJob?.cancel()
+    activeCountFilterKey = filterKey
+    val attemptedThisRun = mutableSetOf<String>()
+    languageCountJob = viewModelScope.launch {
+      val (query, category) = filterKey
+      while (isActive) {
+        val nextLanguage = findNextLanguageNeedingCount(attemptedThisRun) ?: break
+        attemptedThisRun.add(nextLanguage)
+        observeOnlineLibrary.prefetchLanguageTab(query, category, nextLanguage)?.let { prefetched ->
+          applyPrefetchedLanguageTab(filterKey, nextLanguage, prefetched)
+        }
+      }
+    }
+  }
+
+  private fun applyPrefetchedLanguageTab(
+    filterKey: Pair<String, String>,
+    language: String,
+    prefetched: LanguagePrefetchResult
+  ) {
+    if (filterKey != currentFilterKey()) return
+    onlineLibraryTabsUseCase.populatePrefetchedTab(
+      tabKey = language,
+      books = prefetched.books,
+      totalPages = prefetched.totalPages,
+      totalResults = prefetched.totalResults,
+      isActiveTab = language == currentRequest.lang.orEmpty()
+    )
+    prefetched.totalResults?.let { count ->
+      updateLanguageCount(filterKey, language, count)
+    }
+  }
+
+  private fun findNextLanguageNeedingCount(excluding: Set<String> = emptySet()): String? {
+    val activeLang = currentRequest.lang.orEmpty()
+    return uiState.value.tabs
+      .firstOrNull { tab ->
+        val lang = tab.languageCode.orEmpty()
+        lang != activeLang &&
+          !cachedLanguageCounts.containsKey(lang) &&
+          lang !in excluding
+      }
+      ?.let { it.languageCode.orEmpty() }
+  }
+
+  private fun updateLanguageCount(
+    filterKey: Pair<String, String>,
+    language: String,
+    count: Int
+  ) {
+    if (filterKey != currentFilterKey()) return
+    cachedLanguageCounts[language] = count
+    val visibleCount = computeVisibleTabCount(language, count)
+    _uiState.update { state ->
+      val tabs = state.tabs.map { tab ->
+        if (tab.languageCode.orEmpty() == language) tab.copy(resultCount = visibleCount) else tab
+      }
+      state.copy(tabs = tabs)
+    }
+  }
+
+  private fun refreshTabCountsFromCache() {
+    if (cachedLanguageCounts.isEmpty()) return
+    _uiState.update { state ->
+      val tabs = state.tabs.map { tab ->
+        tab.copy(resultCount = resolveVisibleTabCount(tab))
+      }
+      state.copy(tabs = tabs)
+    }
+  }
+
+  private fun resolveVisibleTabCount(tab: LanguageTab): Int? {
+    val lang = tab.languageCode.orEmpty()
+    return cachedLanguageCounts[lang]?.let { computeVisibleTabCount(lang, it) }
+      ?: tab.resultCount
+  }
+
+  private fun computeVisibleTabCount(language: String, rawTotal: Int): Int {
+    val loadedBooks = onlineLibraryTabsUseCase.tabDataMap[language]?.books.orEmpty()
+    val downloadedCount = loadedBooks.count { it.id in localBookIds.value }
+    return (rawTotal - downloadedCount).coerceAtLeast(ZERO)
   }
 
   private suspend fun handleSuccessState(state: Success) {
@@ -595,9 +754,10 @@ class OnlineLibraryViewModel @Inject constructor(
 
   private suspend fun isAllRemoteBooksAlreadyDownloaded(updatedBooks: List<LibkiwixBook>): Boolean {
     if (updatedBooks.isEmpty()) return false
-    val localBookIds = books().first().map { it.id }.toSet()
-    val allBooks = updatedBooks.filterNot { it.id in localBookIds }
-    return allBooks.isEmpty()
+    return withContext(ioDispatcher) {
+      val localBookIds = books().first().map { it.id }.toSet()
+      updatedBooks.all { it.id in localBookIds }
+    }
   }
 
   private fun updateDownloadProgressIfNeeded(isLoadMore: Boolean, progress: Int) {
@@ -805,6 +965,7 @@ class OnlineLibraryViewModel @Inject constructor(
       when (refreshLibraryAction(uiState.value.items.isNotEmpty())) {
         Proceed -> {
           onlineLibraryTabsUseCase.clear()
+          clearLanguageCounts()
           updateOnlineLibraryFilters(getOnlineLibraryRequest())
           if (isExplicitRefresh) {
             _uiState.update {
@@ -898,6 +1059,8 @@ class OnlineLibraryViewModel @Inject constructor(
   }
 
   override fun onCleared() {
+    languageCountJob?.cancel()
+    languageCountJob = null
     coroutineJobs.forEach {
       it.cancel()
     }

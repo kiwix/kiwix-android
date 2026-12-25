@@ -18,22 +18,28 @@
 
 package org.kiwix.kiwixmobile.nav.destination.library.online.repository
 
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 import org.kiwix.kiwixmobile.core.data.remote.KiwixService
+import org.kiwix.kiwixmobile.core.entity.LibkiwixBook
 import org.kiwix.kiwixmobile.core.utils.FIVE
 import org.kiwix.kiwixmobile.data.remote.OnlineLibraryManager
+import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.LanguagePrefetchResult
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryRequest
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Error
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Loading
@@ -53,6 +59,7 @@ class OnlineLibraryRepositoryImplTest {
 
   @BeforeEach
   fun setup() {
+    clearMocks(onlineLibraryManager)
     kiwixService = mockk()
     repository = OnlineLibraryRepositoryImpl(
       onlineLibraryManager,
@@ -86,14 +93,83 @@ class OnlineLibraryRepositoryImplTest {
         any()
       )
     } returns arrayListOf()
-    every { onlineLibraryManager.totalResult } returns 10
+    coEvery { onlineLibraryManager.extractTotalResults("xml") } returns 10
     every { onlineLibraryManager.calculateTotalPages(any(), any()) } returns 1
 
     val result = repository.fetchOnlineLibrary(request).toList()
     advanceUntilIdle()
     assertTrue(result[0] is Loading)
     assertTrue(result[1] is Parsing)
-    assertTrue(result[2] is Success)
+    assertEquals(10, (result[2] as Success).totalResults)
+  }
+
+  @Test
+  fun `prefetchLanguageTab requests 10 books and skips parsing when totalResults is 0`() = runTest {
+    every { onlineLibraryManager.buildLibraryUrl(any(), 0, 10, "water", "fra", "books") } returns "fra-url"
+    coEvery { kiwixService.getLibraryPage("fra-url") } returns Response.success("French feed")
+    coEvery { onlineLibraryManager.extractTotalResults("French feed") } returns 0
+    every { onlineLibraryManager.calculateTotalPages(0, any()) } returns 0
+
+    val result = repository.prefetchLanguageTab("water", "books", "fra")
+
+    assertEquals(LanguagePrefetchResult(emptyList(), 0, 0), result)
+    coVerify(exactly = 0) { onlineLibraryManager.parseOPDSStreamAndGetBooks(any(), any(), any()) }
+  }
+
+  @Test
+  fun `prefetchLanguageTab requests 10 books and parses books when totalResults is positive`() =
+    runTest {
+      val prefetchedBooks = arrayListOf(mockk<LibkiwixBook>(relaxed = true))
+      every { onlineLibraryManager.buildLibraryUrl(any(), 0, 10, "water", "fra", "books") } returns "fra-url"
+      coEvery { kiwixService.getLibraryPage("fra-url") } returns Response.success("French feed")
+      coEvery { onlineLibraryManager.extractTotalResults("French feed") } returns 24
+      every { onlineLibraryManager.calculateTotalPages(24, any()) } returns 1
+      coEvery {
+        onlineLibraryManager.parseOPDSStreamAndGetBooks("French feed", any(), any())
+      } returns prefetchedBooks
+
+      val result = repository.prefetchLanguageTab("water", "books", "fra")
+
+      assertEquals(LanguagePrefetchResult(prefetchedBooks, 1, 24), result)
+    }
+
+  @Test
+  fun `prefetchLanguageTab returns null on non-cancellation exception`() = runTest {
+    every { onlineLibraryManager.buildLibraryUrl(any(), 0, 10, "water", "fra", "books") } returns "fra-url"
+    coEvery { kiwixService.getLibraryPage("fra-url") } throws RuntimeException("HTTP error")
+
+    val result = repository.prefetchLanguageTab("water", "books", "fra")
+
+    assertNull(result)
+  }
+
+  @Test
+  fun `prefetchLanguageTab rethrows CancellationException`() {
+    every { onlineLibraryManager.buildLibraryUrl(any(), 0, 10, "water", "fra", "books") } returns "fra-url"
+    coEvery { kiwixService.getLibraryPage("fra-url") } throws CancellationException("cancelled")
+
+    assertThrows(CancellationException::class.java) {
+      runTest { repository.prefetchLanguageTab("water", "books", "fra") }
+    }
+  }
+
+  @Test
+  fun `fetchOnlineLibrary uses explicit startOffset when provided`() = runTest {
+    val request = OnlineLibraryRequest(page = 1, isLoadMoreItem = true, startOffset = 10)
+    val response = mockk<Response<String>>(relaxed = true)
+    every {
+      onlineLibraryManager.buildLibraryUrl(any(), 10, any(), null, null, null)
+    } returns "offset-url"
+    coEvery { kiwixService.getLibraryPage("offset-url") } returns response
+    every { response.body() } returns "xml"
+    coEvery { onlineLibraryManager.parseOPDSStreamAndGetBooks(any(), any(), any()) } returns arrayListOf()
+    coEvery { onlineLibraryManager.extractTotalResults("xml") } returns 35
+    every { onlineLibraryManager.calculateTotalPages(35, any()) } returns 2
+
+    val result = repository.fetchOnlineLibrary(request).toList()
+
+    assertTrue(result.last() is Success)
+    coVerify(exactly = 1) { onlineLibraryManager.buildLibraryUrl(any(), 10, any(), null, null, null) }
   }
 
   @Test
@@ -146,7 +222,7 @@ class OnlineLibraryRepositoryImplTest {
 
     every { response.body() } returns "xml"
     coEvery { onlineLibraryManager.parseOPDSStreamAndGetBooks(any(), any(), any()) } returns arrayListOf()
-    every { onlineLibraryManager.totalResult } returns 10
+    coEvery { onlineLibraryManager.extractTotalResults("xml") } returns 10
     every { onlineLibraryManager.calculateTotalPages(any(), any()) } returns 1
 
     val result = repository.fetchOnlineLibrary(request).toList()
@@ -174,7 +250,7 @@ class OnlineLibraryRepositoryImplTest {
     coEvery { kiwixService.getLibraryPage(any()) } returns response
     every { response.body() } returns "xml"
     coEvery { onlineLibraryManager.parseOPDSStreamAndGetBooks(any(), any(), any()) } returns arrayListOf()
-    every { onlineLibraryManager.totalResult } returns 10
+    coEvery { onlineLibraryManager.extractTotalResults("xml") } returns 10
     every { onlineLibraryManager.calculateTotalPages(any(), any()) } returns 1
 
     val result = repository.fetchOnlineLibrary(request).toList()
@@ -202,7 +278,6 @@ class OnlineLibraryRepositoryImplTest {
     coEvery { kiwixService.getLibraryPage(any()) } returns response
     every { response.body() } returns null
     coEvery { onlineLibraryManager.parseOPDSStreamAndGetBooks(any(), any(), any()) } returns null
-    every { onlineLibraryManager.totalResult } returns 0
     every { onlineLibraryManager.calculateTotalPages(any(), any()) } returns 0
 
     val result = repository.fetchOnlineLibrary(request).toList()
@@ -258,7 +333,7 @@ class OnlineLibraryRepositoryImplTest {
       thirdArg<suspend (Int) -> Unit>().invoke(100)
       arrayListOf()
     }
-    every { onlineLibraryManager.totalResult } returns 10
+    coEvery { onlineLibraryManager.extractTotalResults("xml") } returns 10
     every { onlineLibraryManager.calculateTotalPages(any(), any()) } returns 1
 
     val result = repository.fetchOnlineLibrary(request).toList()
@@ -269,7 +344,7 @@ class OnlineLibraryRepositoryImplTest {
         Parsing(false, 50),
         Parsing(false, 80),
         Parsing(false, 100),
-        Success(request, emptyList(), 1)
+        Success(request, emptyList(), 1, totalResults = 10)
       ),
       result
     )

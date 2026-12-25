@@ -23,7 +23,6 @@ import com.tonyodev.fetch2.Status
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -43,7 +42,6 @@ import org.kiwix.kiwixmobile.zimManager.Fat32Checker.FileSystemState.CanWrite4Gb
 import org.kiwix.kiwixmobile.zimManager.libraryView.LibraryListItem
 import org.kiwix.sharedFunctions.MainDispatcherRule
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class ObserveOnlineLibraryItemsTest {
   private val kiwixDataStore: KiwixDataStore = mockk()
   private val fat32Checker: Fat32Checker = mockk()

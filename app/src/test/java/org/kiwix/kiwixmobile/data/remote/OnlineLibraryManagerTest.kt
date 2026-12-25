@@ -176,7 +176,6 @@ class OnlineLibraryManagerTest {
     }
 
     assertNull(result)
-    assertEquals(ZERO, onlineLibraryManager.totalResult)
     assertTrue(progressUpdates.isEmpty())
   }
 
@@ -188,12 +187,11 @@ class OnlineLibraryManagerTest {
     }
 
     assertNull(result)
-    assertEquals(ZERO, onlineLibraryManager.totalResult)
-    assertTrue(progressUpdates.isEmpty())
+    assertEquals(listOf(60), progressUpdates)
   }
 
   @Test
-  fun `parseOPDSStreamAndGetBooks extracts totalResults before failing to parse books`() = runTest {
+  fun `parseOPDSStreamAndGetBooks emits initial OPDS progress for valid XML`() = runTest {
     val xml = """
       <?xml version="1.0" encoding="UTF-8"?>
       <feed xmlns="http://www.w3.org/2005/Atom">
@@ -207,21 +205,30 @@ class OnlineLibraryManagerTest {
     }
 
     assertNull(result)
-    assertEquals(5, onlineLibraryManager.totalResult)
     assertEquals(listOf(60), progressUpdates)
   }
 
   @Test
-  fun `parseOPDSStreamAndGetBooks defaults totalResults to zero when tag is missing`() = runTest {
+  fun `reads a namespaced OPDS total independently of the number of entries`() = runTest {
+    val xml = """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <feed xmlns="http://www.w3.org/2005/Atom" xmlns:os="http://a9.com/-/spec/opensearch/1.1/">
+        <os:totalResults>128</os:totalResults>
+      </feed>
+    """.trimIndent()
+
+    assertEquals(128, onlineLibraryManager.extractTotalResults(xml))
+  }
+
+  @Test
+  fun `distinguishes a missing count from an empty catalog`() = runTest {
     val xml = """
       <?xml version="1.0" encoding="UTF-8"?>
       <feed xmlns="http://www.w3.org/2005/Atom" />
     """.trimIndent()
 
-    val result = onlineLibraryManager.parseOPDSStreamAndGetBooks(xml, HOST)
-
-    assertNull(result)
-    assertEquals(ZERO, onlineLibraryManager.totalResult)
+    assertNull(onlineLibraryManager.extractTotalResults(xml))
+    assertEquals(ZERO, onlineLibraryManager.extractTotalResults("<feed><totalResults>0</totalResults></feed>"))
   }
 
   private companion object {

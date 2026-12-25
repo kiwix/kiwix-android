@@ -18,6 +18,7 @@
 
 package org.kiwix.kiwixmobile.nav.destination.library.online
 
+import android.icu.text.CompactDecimalFormat
 import android.os.Build
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,6 +35,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -64,6 +66,7 @@ import org.kiwix.sharedFunctions.TestApplication
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @RunWith(RobolectricTestRunner::class)
@@ -511,12 +514,14 @@ class OnlineLibraryScreenTest {
   fun `shows language tabs when multiple tabs exist and clicking tab selects it`() {
     val viewModel = createMockViewModel()
     val tabs = listOf(
-      OnlineLibraryViewModel.LanguageTab("en", "ENGLISH"),
-      OnlineLibraryViewModel.LanguageTab("es", "SPANISH")
+      OnlineLibraryViewModel.LanguageTab("en", "ENGLISH", resultCount = 128),
+      OnlineLibraryViewModel.LanguageTab("es", "SPANISH", resultCount = 0)
     )
 
     renderScreen(createUiState(tabs = tabs), viewModel = viewModel)
 
+    composeTestRule.onNodeWithText("128").assertExists()
+    composeTestRule.onNodeWithText("0").assertExists()
     composeTestRule
       .onNodeWithTag(LANGUAGE_TABS_ROW_TESTING_TAG)
       .assertExists()
@@ -539,6 +544,8 @@ class OnlineLibraryScreenTest {
 
     renderScreen(createUiState(tabs = tabs))
 
+    composeTestRule.onNodeWithText("0").assertDoesNotExist()
+
     composeTestRule
       .onNodeWithTag(LANGUAGE_TABS_ROW_TESTING_TAG)
       .assertExists()
@@ -551,5 +558,52 @@ class OnlineLibraryScreenTest {
     composeTestRule
       .onNodeWithTag(LANGUAGE_TABS_ROW_TESTING_TAG)
       .assertDoesNotExist()
+  }
+
+  @Test
+  @Config(qualifiers = "en-rUS")
+  fun `formats language tab counts compactly for numbers over thousand`() {
+    val tabs = listOf(
+      OnlineLibraryViewModel.LanguageTab(null, "ALL", resultCount = 12345),
+      OnlineLibraryViewModel.LanguageTab("en", "ENGLISH", resultCount = 1234)
+    )
+
+    renderScreen(createUiState(tabs = tabs))
+
+    composeTestRule.onNodeWithText("12K").assertExists()
+    composeTestRule.onNodeWithText("1.2K").assertExists()
+    composeTestRule.onNodeWithText("12345").assertDoesNotExist()
+    composeTestRule.onNodeWithText("1234").assertDoesNotExist()
+  }
+
+  @Test
+  @Config(qualifiers = "fr-rFR")
+  fun `formats language tab counts using device locale`() {
+    val tabs = listOf(
+      OnlineLibraryViewModel.LanguageTab("fr", "FRENCH", resultCount = 1234)
+    )
+    val expectedFrenchCount = CompactDecimalFormat
+      .getInstance(Locale.FRANCE, CompactDecimalFormat.CompactStyle.SHORT)
+      .format(1234L)
+
+    renderScreen(createUiState(tabs = tabs))
+
+    composeTestRule.onNodeWithText(expectedFrenchCount).assertExists()
+    composeTestRule.onNodeWithText("1.2K").assertDoesNotExist()
+  }
+
+  @Test
+  fun `uses default observable locale when no override is provided`() {
+    val tabs = listOf(
+      OnlineLibraryViewModel.LanguageTab("en", "ENGLISH", resultCount = 1234)
+    )
+    val expectedLocale = context.resources.configuration.locales.get(ZERO) ?: Locale.getDefault()
+    val expectedDefaultCount = CompactDecimalFormat
+      .getInstance(expectedLocale, CompactDecimalFormat.CompactStyle.SHORT)
+      .format(1234L)
+
+    renderScreen(createUiState(tabs = tabs))
+
+    composeTestRule.onNodeWithText(expectedDefaultCount).assertExists()
   }
 }

@@ -19,6 +19,7 @@
 package org.kiwix.kiwixmobile.nav.destination.library.online.helper
 
 import android.net.ConnectivityManager
+import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -37,11 +38,13 @@ import kotlinx.coroutines.test.runTest
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.kiwix.kiwixmobile.core.compat.CompatHelper.Companion.isNetworkAvailable
 import org.kiwix.kiwixmobile.nav.destination.library.online.repository.OnlineLibraryRepository
+import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.LanguagePrefetchResult
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryRequest
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Idle
@@ -59,6 +62,7 @@ class ObserveOnlineLibraryTest {
 
   @BeforeEach
   fun setup() {
+    clearMocks(repository, connectivityManager)
     observeOnlineLibrary = ObserveOnlineLibrary(
       repository,
       connectivityManager
@@ -162,5 +166,26 @@ class ObserveOnlineLibraryTest {
     assertFalse(results.any { it is Success && it.request.page == 1 })
 
     job.cancel()
+  }
+
+  @Test
+  fun `prefetchLanguageTab returns null without hitting repository when offline`() = runTest {
+    every { connectivityManager.isNetworkAvailable() } returns false
+
+    val result = observeOnlineLibrary.prefetchLanguageTab("water", "books", "fra")
+
+    assertNull(result)
+    coVerify(exactly = 0) { repository.prefetchLanguageTab(any(), any(), any()) }
+  }
+
+  @Test
+  fun `prefetchLanguageTab delegates to repository when network allowed`() = runTest {
+    val expected = LanguagePrefetchResult(emptyList(), 1, 24)
+    every { connectivityManager.isNetworkAvailable() } returns true
+    coEvery { repository.prefetchLanguageTab("water", "books", "fra") } returns expected
+
+    val result = observeOnlineLibrary.prefetchLanguageTab("water", "books", "fra")
+
+    assertEquals(expected, result)
   }
 }
