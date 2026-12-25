@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -57,7 +58,6 @@ import org.kiwix.kiwixmobile.core.StorageObserver
 import org.kiwix.kiwixmobile.core.base.BackPressActivityExtensions
 import org.kiwix.kiwixmobile.core.base.SideEffect
 import org.kiwix.kiwixmobile.core.dao.LibkiwixBookOnDisk
-import org.kiwix.kiwixmobile.core.data.DataSource
 import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.extensions.canReadFile
 import org.kiwix.kiwixmobile.core.extensions.toast
@@ -81,6 +81,7 @@ import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListIte
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem.BookOnDisk
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.SelectionMode.MULTI
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.SelectionMode.NORMAL
+import org.kiwix.kiwixmobile.nav.destination.library.LanguageTab
 import org.kiwix.kiwixmobile.nav.destination.library.StorageSelectDialogConfig
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.CopyMoveErrorDialog
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.FileSystemScanDialog
@@ -101,6 +102,7 @@ import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.ReadeWritePermissionResultAction.OpenFilePicker
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.ReadeWritePermissionResultAction.ProcessZimFiles
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.ReadeWritePermissionResultAction.ScanStorage
+import org.kiwix.kiwixmobile.nav.destination.library.local.usecase.LocalLibraryTabsUseCase
 import org.kiwix.kiwixmobile.utils.effects.ShowStorageSelectionDialog
 import org.kiwix.kiwixmobile.zimManager.fileselectView.FileSelectListState
 import org.kiwix.kiwixmobile.zimManager.fileselectView.effects.DeleteFiles
@@ -128,12 +130,12 @@ private const val SHOW_SCAN_DIALOG_DELAY = 2000L
  * - File selection and multi-selection
  * - Side effects for file operations (delete, share, validate, navigate)
  */
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "LargeClass")
 @HiltViewModel
 class LocalLibraryViewModel @Inject constructor(
   private val libkiwixBookOnDisk: LibkiwixBookOnDisk,
   private val storageObserver: StorageObserver,
-  private val dataSource: DataSource,
+  private val localLibraryTabsUseCase: LocalLibraryTabsUseCase,
   private val context: Application,
   private val processSelectedZimFilesForStandalone: ProcessSelectedZimFilesForStandalone,
   private val processSelectedZimFilesForPlayStore: ProcessSelectedZimFilesForPlayStore,
@@ -142,6 +144,7 @@ class LocalLibraryViewModel @Inject constructor(
   val kiwixDataStore: KiwixDataStore,
   private val zimReaderFactory: ZimFileReader.Factory,
   private val deleteFilesUseCase: DeleteFilesUseCase,
+  private val tabSelectionHolder: LocalLibraryTabSelectionHolder,
   @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel(), SelectedZimFileCallback {
   /**
@@ -186,13 +189,16 @@ class LocalLibraryViewModel @Inject constructor(
     val scanning: ScanningState = ScanningState(false, ZERO),
     val noFileView: NoFileView = NoFileView("", "", false),
     val permissionDeniedLayoutShowing: Boolean = false,
-    val actionMenuItems: List<ActionMenuItem> = emptyList()
+    val actionMenuItems: List<ActionMenuItem> = emptyList(),
+    val tabs: List<LanguageTab> = emptyList(),
+    val selectedTabIndex: Int = ZERO
   )
 
   data class ScanningState(val isScanning: Boolean, val progress: Int)
   data class NoFileView(val title: String, val buttonText: String, val isVisible: Boolean)
 
   private var shouldScanFileSystem = false
+  private var tabBooksMap: Map<String, List<BookOnDisk>> = emptyMap()
   private lateinit var validateZimViewModel: ValidateZimViewModel
   private lateinit var alertDialogShower: AlertDialogShower
   private val _uiState = MutableStateFlow(LocalLibraryUiState())
@@ -495,10 +501,34 @@ class LocalLibraryViewModel @Inject constructor(
   ) = booksFromFileSystem.filterNot { idsInDao.contains(it.id) }
 
   private fun updateBookItems() =
-    dataSource
-      .booksOnDiskAsListItems()
+    combine(
+      libkiwixBookOnDisk.books(),
+      kiwixDataStore.selectedOnlineContentLanguage,
+      kiwixDataStore.prefLanguage
+    ) { books, selectedLanguage, _ ->
+      val currentTabs = uiState.value.tabs
+      val selectedLanguageCode =
+        currentTabs.getOrNull(uiState.value.selectedTabIndex)?.languageCode
+          ?: tabSelectionHolder.selectedLanguageCode
+      localLibraryTabsUseCase.buildTabs(
+        books = books,
+        selectedOnlineContentLanguage = selectedLanguage,
+        selectedLanguageCode = selectedLanguageCode
+      )
+    }
+      .flowOn(ioDispatcher)
       .catch { it.printStackTrace() }
-      .onEach { newList ->
+      .onEach { tabsResult ->
+        tabBooksMap = tabsResult.booksByLanguage
+        val activeTabCode = tabsResult.tabs.getOrNull(tabsResult.selectedTabIndex)?.languageCode
+        if (activeTabCode != null) {
+          tabSelectionHolder.selectedLanguageCode = activeTabCode
+        }
+        val newList: List<BooksOnDiskListItem> = if (activeTabCode != null) {
+          tabsResult.booksByLanguage[activeTabCode].orEmpty()
+        } else {
+          emptyList()
+        }
         updateState { current ->
           val updatedListState = current.fileSelectListState.let {
             if (it.bookOnDiskListItems.isEmpty()) {
@@ -508,6 +538,8 @@ class LocalLibraryViewModel @Inject constructor(
             }
           }
           current.copy(
+            tabs = tabsResult.tabs,
+            selectedTabIndex = tabsResult.selectedTabIndex,
             fileSelectListState = updatedListState,
             noFileView = current.noFileView.copy(
               isVisible = updatedListState.bookOnDiskListItems.isEmpty() || current.permissionDeniedLayoutShowing,
@@ -526,26 +558,50 @@ class LocalLibraryViewModel @Inject constructor(
         }
       }.launchIn(viewModelScope)
 
+  fun selectTab(index: Int) {
+    val tabs = uiState.value.tabs
+    if (index !in tabs.indices || index == uiState.value.selectedTabIndex) return
+    val selectedTab = tabs[index]
+    tabSelectionHolder.selectedLanguageCode = selectedTab.languageCode
+    val tabBooks = tabBooksMap[selectedTab.languageCode.orEmpty()].orEmpty()
+    updateState { current ->
+      current.copy(
+        selectedTabIndex = index,
+        fileSelectListState = FileSelectListState(
+          bookOnDiskListItems = tabBooks,
+          selectionMode = NORMAL
+        )
+      )
+    }
+  }
+
   private fun inheritSelections(
     oldState: FileSelectListState,
     newList: MutableList<BooksOnDiskListItem>
-  ): FileSelectListState =
-    oldState.copy(
-      bookOnDiskListItems =
-        newList.map { newBookOnDisk ->
-          val firstOrNull =
-            oldState.bookOnDiskListItems
-              .filterIsInstance<BookOnDisk>()
-              .firstOrNull { oldBookOnDisk ->
-                oldBookOnDisk.id == newBookOnDisk.id
-              }
-          if (newBookOnDisk is BookOnDisk) {
-            newBookOnDisk.copy(isSelected = firstOrNull?.isSelected == true)
-          } else {
-            newBookOnDisk
+  ): FileSelectListState {
+    val updatedItems = newList.map { newBookOnDisk ->
+      val firstOrNull =
+        oldState.bookOnDiskListItems
+          .filterIsInstance<BookOnDisk>()
+          .firstOrNull { oldBookOnDisk ->
+            oldBookOnDisk.id == newBookOnDisk.id
           }
+      if (newBookOnDisk is BookOnDisk) {
+        newBookOnDisk.copy(isSelected = firstOrNull?.isSelected == true)
+      } else {
+        newBookOnDisk
+      }
+    }
+    return oldState.copy(
+      bookOnDiskListItems = updatedItems,
+      selectionMode =
+        if (updatedItems.filterIsInstance<BookOnDisk>().none(BookOnDisk::isSelected)) {
+          NORMAL
+        } else {
+          oldState.selectionMode
         }
     )
+  }
 
   private fun updateState(transform: (LocalLibraryUiState) -> LocalLibraryUiState) {
     _uiState.value = transform(_uiState.value)

@@ -47,14 +47,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.BottomAppBarScrollBehavior
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryScrollableTabRow
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
@@ -69,7 +65,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalLocale
@@ -77,7 +72,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.navigation.NavHostController
@@ -95,7 +89,6 @@ import org.kiwix.kiwixmobile.core.ui.components.KiwixAppBar
 import org.kiwix.kiwixmobile.core.ui.components.KiwixFloatingActionButton
 import org.kiwix.kiwixmobile.core.ui.components.KiwixSearchView
 import org.kiwix.kiwixmobile.core.ui.components.KiwixSnackbarHost
-import org.kiwix.kiwixmobile.core.ui.components.ONE
 import org.kiwix.kiwixmobile.core.ui.components.ProgressBarStyle
 import org.kiwix.kiwixmobile.core.ui.components.SwipeRefreshLayout
 import org.kiwix.kiwixmobile.core.ui.models.ActionMenuItem
@@ -104,14 +97,13 @@ import org.kiwix.kiwixmobile.core.ui.theme.TagShortTextContainerLight
 import org.kiwix.kiwixmobile.core.ui.theme.TagShortTextContentDark
 import org.kiwix.kiwixmobile.core.ui.theme.TagShortTextContentLight
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.EIGHT_DP
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.FORTY_EIGHT_DP
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.NO_ITEMS_AVAILABLE_IMAGE_HEIGHT
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.NO_ITEMS_AVAILABLE_IMAGE_WIDTH
-import org.kiwix.kiwixmobile.core.utils.ComposeDimens.ONE_DP
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.SIXTEEN_DP
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens.TWENTY_FOUR_DP
 import org.kiwix.kiwixmobile.core.utils.FIVE
 import org.kiwix.kiwixmobile.core.utils.ZERO
+import org.kiwix.kiwixmobile.nav.destination.library.LanguageTabsRow
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryUiState
 import org.kiwix.kiwixmobile.ui.TagChip
@@ -181,99 +173,6 @@ fun OnlineLibraryScreen(
 }
 
 @Composable
-fun LanguageTabsRow(
-  tabs: List<OnlineLibraryViewModel.LanguageTab>,
-  selectedTabIndex: Int,
-  onTabSelected: (Int) -> Unit,
-  modifier: Modifier = Modifier
-) {
-  val safeIndex = selectedTabIndex.coerceIn(
-    minimumValue = ZERO,
-    maximumValue = (tabs.size - ONE).coerceAtLeast(ZERO)
-  )
-  val locale = LocalLocale.current.platformLocale
-  val countFormatter = remember(locale) {
-    CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
-  }
-  Box(modifier = modifier.fillMaxWidth()) {
-    HorizontalDivider(
-      modifier = Modifier
-        .fillMaxWidth()
-        .align(Alignment.BottomCenter),
-      color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-      thickness = ONE_DP
-    )
-    SecondaryScrollableTabRow(
-      selectedTabIndex = safeIndex,
-      edgePadding = SIXTEEN_DP,
-      containerColor = Color.Transparent,
-      divider = {},
-      indicator = {
-        TabRowDefaults.SecondaryIndicator(
-          Modifier.tabIndicatorOffset(safeIndex),
-          color = MaterialTheme.colorScheme.primary
-        )
-      },
-      modifier = Modifier
-        .fillMaxWidth()
-        .semantics { testTag = LANGUAGE_TABS_ROW_TESTING_TAG }
-    ) {
-      tabs.forEachIndexed { index, tab ->
-        val isSelected = index == safeIndex
-        Tab(
-          selected = isSelected,
-          onClick = { onTabSelected(index) },
-          text = {
-            LanguageTabLabel(tab, isSelected, countFormatter)
-          },
-          modifier = Modifier
-            .height(FORTY_EIGHT_DP)
-            .semantics {
-              testTag = "$LANGUAGE_TAB_TESTING_TAG_PREFIX${tab.displayName}"
-            }
-        )
-      }
-    }
-  }
-}
-
-@Composable
-private fun LanguageTabLabel(
-  tab: OnlineLibraryViewModel.LanguageTab,
-  isSelected: Boolean,
-  countFormatter: CompactDecimalFormat
-) {
-  Row(
-    horizontalArrangement = Arrangement.spacedBy(EIGHT_DP),
-    verticalAlignment = Alignment.CenterVertically
-  ) {
-    Text(
-      text = tab.displayName,
-      style = MaterialTheme.typography.labelLarge,
-      fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-      color = if (isSelected) {
-        MaterialTheme.colorScheme.primary
-      } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-      },
-      maxLines = ONE,
-      softWrap = false
-    )
-    tab.resultCount?.let { count ->
-      TagChip(
-        text = countFormatter.format(count.toLong()),
-        containerColorLight = TagShortTextContainerLight,
-        containerColorDark = TagShortTextContainerDark,
-        contentColorLight = TagShortTextContentLight,
-        contentColorDark = TagShortTextContentDark,
-        maxLines = ONE,
-        softWrap = false
-      )
-    }
-  }
-}
-
-@Composable
 private fun OnlineLibraryMainContent(
   uiState: OnlineLibraryUiState,
   onlineLibraryViewModel: OnlineLibraryViewModel,
@@ -297,7 +196,9 @@ private fun OnlineLibraryMainContent(
         LanguageTabsRow(
           tabs = uiState.tabs,
           selectedTabIndex = uiState.selectedTabIndex,
-          onTabSelected = onlineLibraryViewModel::selectTab
+          onTabSelected = onlineLibraryViewModel::selectTab,
+          rowTestTag = LANGUAGE_TABS_ROW_TESTING_TAG,
+          tabTestTagPrefix = LANGUAGE_TAB_TESTING_TAG_PREFIX
         )
       }
 

@@ -114,8 +114,6 @@ import org.kiwix.libkiwix.Book
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Provider
-import kotlin.collections.map
-import kotlin.collections.toSet
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val IDLE_SCANNING_PROGRESS = 10

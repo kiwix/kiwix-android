@@ -18,11 +18,14 @@
 
 package org.kiwix.kiwixmobile.nav.destination.library.local
 
+import android.icu.text.CompactDecimalFormat
 import android.os.Build
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -46,6 +49,7 @@ import org.kiwix.kiwixmobile.core.ui.components.SWIPE_REFRESH_TESTING_TAG
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem.BookOnDisk
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.SelectionMode
+import org.kiwix.kiwixmobile.nav.destination.library.LanguageTab
 import org.kiwix.kiwixmobile.ui.BookItemScreen.BOOK_ITEM_CHECKBOX_TESTING_TAG
 import org.kiwix.kiwixmobile.ui.BookItemScreen.BOOK_ITEM_TESTING_TAG
 import org.kiwix.kiwixmobile.zimManager.fileselectView.FileSelectListState
@@ -54,6 +58,7 @@ import org.kiwix.sharedFunctions.assertAccessibilitySemantics
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @RunWith(RobolectricTestRunner::class)
@@ -72,7 +77,9 @@ class LocalLibraryScreenTest {
     scanningProgress: Int = 0,
     noFileViewVisible: Boolean = false,
     noFileViewTitle: String = "",
-    noFileViewButtonText: String = ""
+    noFileViewButtonText: String = "",
+    tabs: List<LanguageTab> = emptyList(),
+    selectedTabIndex: Int = 0
   ): LocalLibraryViewModel.LocalLibraryUiState = LocalLibraryViewModel.LocalLibraryUiState(
     fileSelectListState = FileSelectListState(bookOnDiskListItems, selectionMode),
     scanning = LocalLibraryViewModel.ScanningState(isScanning, scanningProgress),
@@ -80,7 +87,9 @@ class LocalLibraryScreenTest {
       noFileViewTitle,
       noFileViewButtonText,
       noFileViewVisible
-    )
+    ),
+    tabs = tabs,
+    selectedTabIndex = selectedTabIndex
   )
 
   private fun renderScreen(
@@ -90,18 +99,20 @@ class LocalLibraryScreenTest {
     onClick: (BookOnDisk) -> Unit = {},
     onLongClick: (BookOnDisk) -> Unit = {},
     onMultiSelect: (BookOnDisk) -> Unit = {},
-    listState: LazyListState? = null
+    onTabSelected: (Int) -> Unit = {},
+    listStateProvider: @Composable () -> LazyListState = { rememberLazyListState() }
   ) {
     composeTestRule.setContent {
       LocalLibraryScreen(
         state = state,
         actionMenuItems = emptyList(),
-        listState = listState ?: rememberLazyListState(),
+        listState = listStateProvider(),
         onRefresh = onRefresh,
         onDownloadButtonClick = onDownloadButtonClick,
         onClick = onClick,
         onLongClick = onLongClick,
         onMultiSelect = onMultiSelect,
+        onTabSelected = onTabSelected,
         bottomAppBarScrollBehaviour = null,
         onUserBackPressed = { mockk(relaxed = true) },
         navHostController = rememberNavController(),
@@ -321,5 +332,91 @@ class LocalLibraryScreenTest {
     composeTestRule
       .onNodeWithContentDescription(context.getString(R.string.pref_back_to_top))
       .assertIsDisplayed()
+  }
+
+  @Test
+  fun localLibraryScreen_backToTopButton_tracksUpdatedListState() {
+    val books = List(10) { i ->
+      mockk<BookOnDisk>(relaxed = true) {
+        every { id } returns "$i"
+        every { book.title } returns "Book $i"
+      }
+    }
+    val initialState = LazyListState(firstVisibleItemIndex = 0)
+    val scrolledState = LazyListState(firstVisibleItemIndex = 6)
+    val activeListState = mutableStateOf(initialState)
+    renderScreen(
+      state = createTestState(bookOnDiskListItems = books),
+      listStateProvider = { activeListState.value }
+    )
+
+    composeTestRule
+      .onNodeWithContentDescription(context.getString(R.string.pref_back_to_top))
+      .assertDoesNotExist()
+
+    composeTestRule.runOnUiThread {
+      activeListState.value = scrolledState
+    }
+
+    composeTestRule
+      .onNodeWithContentDescription(context.getString(R.string.pref_back_to_top))
+      .assertIsDisplayed()
+  }
+
+  @Test
+  fun localLibraryScreen_showsLanguageTabsWithCounts_andClickingTabTriggersCallback() {
+    var selectedIndex = -1
+    val book = mockk<BookOnDisk>(relaxed = true)
+    val tabs = listOf(
+      LanguageTab("eng", "English", resultCount = 2),
+      LanguageTab("fra", "French", resultCount = 1500)
+    )
+    val expectedFormattedCount = CompactDecimalFormat.getInstance(
+      Locale.getDefault(),
+      CompactDecimalFormat.CompactStyle.SHORT
+    ).format(1500)
+
+    renderScreen(
+      createTestState(
+        bookOnDiskListItems = listOf(book),
+        tabs = tabs,
+        selectedTabIndex = 0
+      ),
+      onTabSelected = { selectedIndex = it }
+    )
+
+    composeTestRule
+      .onNodeWithTag(LOCAL_LIBRARY_LANGUAGE_TABS_ROW_TESTING_TAG)
+      .assertIsDisplayed()
+    composeTestRule
+      .onNodeWithTag("${LOCAL_LIBRARY_LANGUAGE_TAB_TESTING_TAG_PREFIX}English")
+      .assertIsDisplayed()
+    composeTestRule
+      .onNodeWithText("2")
+      .assertIsDisplayed()
+    composeTestRule
+      .onNodeWithTag("${LOCAL_LIBRARY_LANGUAGE_TAB_TESTING_TAG_PREFIX}French")
+      .assertIsDisplayed()
+      .performClick()
+    composeTestRule
+      .onNodeWithText(expectedFormattedCount)
+      .assertIsDisplayed()
+
+    assert(selectedIndex == 1)
+  }
+
+  @Test
+  fun localLibraryScreen_hidesLanguageTabs_whenTabsAreEmpty() {
+    val book = mockk<BookOnDisk>(relaxed = true)
+    renderScreen(
+      createTestState(
+        bookOnDiskListItems = listOf(book),
+        tabs = emptyList()
+      )
+    )
+
+    composeTestRule
+      .onNodeWithTag(LOCAL_LIBRARY_LANGUAGE_TABS_ROW_TESTING_TAG)
+      .assertDoesNotExist()
   }
 }
