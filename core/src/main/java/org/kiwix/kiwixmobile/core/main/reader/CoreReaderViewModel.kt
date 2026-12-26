@@ -1831,15 +1831,14 @@ abstract class CoreReaderViewModel(
       onReadAloudMenuClicked()
       return
     }
-    val effect = if (!kiwixPermissionChecker.shouldShowRationale(activity, POST_NOTIFICATIONS)) {
-      ReaderEffect.RequestNotificationPermission
-    } else {
-      ReaderEffect.ShowKiwixDialog(
-        KiwixDialog.NotificationPermissionDialog,
-        onClick = { emitEffect(ReaderEffect.NavigateToAppSettings) }
+    if (!kiwixPermissionChecker.shouldShowRationale(activity, POST_NOTIFICATIONS)) {
+      emitEffect(
+        ReaderEffect.ShowKiwixDialog(
+          KiwixDialog.NotificationPermissionDialog,
+          onClick = { emitEffect(ReaderEffect.NavigateToAppSettings) }
+        )
       )
     }
-    emitEffect(effect)
   }
 
   protected open suspend fun restoreTabs(
