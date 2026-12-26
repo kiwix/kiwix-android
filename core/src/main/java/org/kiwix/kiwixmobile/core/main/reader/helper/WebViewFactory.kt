@@ -84,7 +84,6 @@ class WebViewFactory @Inject constructor(
     mainDispatcher
   ).also(::addZimCookies)
 
-  // Apple: WebViewConfiguration.swift + BrowserViewModel.swift init
   private fun addZimCookies(webView: KiwixWebView) {
     if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
     if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return
@@ -98,7 +97,6 @@ class WebViewFactory @Inject constructor(
       "zimCookies",
       setOf(ZIM_ORIGIN)
     ) { view, message, _, _, _ ->
-      // Apple: userContentController(_:didReceive:)
       val body = message.data ?: return@addWebMessageListener
       val zimFileId = zimReaderContainer.id ?: return@addWebMessageListener
       if (body == "zimCookieStoreReady") {
