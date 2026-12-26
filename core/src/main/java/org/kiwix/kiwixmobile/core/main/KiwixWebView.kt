@@ -31,6 +31,8 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.core.content.ContextCompat
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -179,6 +181,9 @@ open class KiwixWebView constructor(
     removeJavascriptInterface("tts")
     removeJavascriptInterface("DocumentParser")
     removeJavascriptInterface("_VideoEnabledWebView")
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+      WebViewCompat.removeWebMessageListener(this, "zimCookies")
+    }
     // Dispose the chrome client (nulls its view references in parent class)
     kiwixWebChromeClient?.dispose()
     kiwixWebChromeClient = null
