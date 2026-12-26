@@ -40,6 +40,7 @@ import org.kiwix.kiwixmobile.core.entity.LibkiwixBook
 import org.kiwix.kiwixmobile.core.extensions.isFileExist
 import org.kiwix.kiwixmobile.core.reader.ZimReaderContainer
 import org.kiwix.kiwixmobile.core.reader.ZimReaderSource
+import org.kiwix.kiwixmobile.core.reader.cookies.ZimCookieStore
 import org.kiwix.kiwixmobile.core.utils.files.FileUtils
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem.BookOnDisk
 import org.kiwix.sharedFunctions.MainDispatcherRule
@@ -50,6 +51,7 @@ class DeleteFilesUseCaseTest {
 
   private val libkiwixBookOnDisk = mockk<LibkiwixBookOnDisk>(relaxed = true)
   private val zimReaderContainer = mockk<ZimReaderContainer>(relaxed = true)
+  private val cookieStore = mockk<ZimCookieStore>(relaxed = true)
 
   private var file1 = File("/storage/kiwix.zim")
   private val file2 = File("/storage/test.zim")
@@ -79,7 +81,7 @@ class DeleteFilesUseCaseTest {
     book = BookOnDisk(book = libkiwixBook, zimReaderSource = ZimReaderSource(file1))
 
     deleteFilesUseCase =
-      DeleteFilesUseCase(libkiwixBookOnDisk, zimReaderContainer, testDispatcher)
+      DeleteFilesUseCase(libkiwixBookOnDisk, zimReaderContainer, cookieStore, testDispatcher)
   }
 
   @AfterEach

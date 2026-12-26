@@ -23,6 +23,7 @@ import org.kiwix.kiwixmobile.core.dao.LibkiwixBookOnDisk
 import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.extensions.isFileExist
 import org.kiwix.kiwixmobile.core.reader.ZimReaderContainer
+import org.kiwix.kiwixmobile.core.reader.cookies.ZimCookieStore
 import org.kiwix.kiwixmobile.core.utils.files.FileUtils
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.BooksOnDiskListItem
 import javax.inject.Inject
@@ -30,6 +31,7 @@ import javax.inject.Inject
 data class DeleteFilesUseCase @Inject constructor(
   private val libkiwixBookOnDisk: LibkiwixBookOnDisk,
   private val zimReaderContainer: ZimReaderContainer,
+  private val cookieStore: ZimCookieStore,
   @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
   suspend operator fun invoke(
@@ -58,6 +60,7 @@ data class DeleteFilesUseCase @Inject constructor(
     }
 
     libkiwixBookOnDisk.delete(book.book.id)
+    cookieStore.deleteAllFor(book.book.id)
     return true
   }
 }
