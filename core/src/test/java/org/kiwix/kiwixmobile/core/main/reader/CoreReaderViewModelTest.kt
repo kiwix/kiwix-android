@@ -2370,29 +2370,7 @@ internal class CoreReaderViewModelTest {
     }
 
     @Test
-    fun whenPermissionIsDeniedAndShouldNotShowRationale_emitsRequestNotificationPermissionEffect() =
-      runTest {
-        val viewModel = spyk(viewModel)
-
-        every {
-          kiwixPermissionChecker.shouldShowRationale(
-            coreMainActivity,
-            POST_NOTIFICATIONS
-          )
-        } returns false
-
-        viewModel.effects.test {
-          viewModel.onNotificationPermissionResult(isGranted = false, coreMainActivity)
-
-          val effect = awaitItem()
-          assertThat(effect).isEqualTo(ReaderEffect.RequestNotificationPermission)
-
-          expectNoEvents()
-        }
-      }
-
-    @Test
-    fun whenPermissionIsDeniedAndShouldShowRationale_emitsDialogEffectAndNavigatesToSettingsOnClick() =
+    fun whenPermissionIsDeniedAndShouldShowRationale_doesNotRequestAgain() =
       runTest {
         val viewModel = spyk(viewModel)
 
@@ -2402,6 +2380,25 @@ internal class CoreReaderViewModelTest {
             POST_NOTIFICATIONS
           )
         } returns true
+
+        viewModel.effects.test {
+          viewModel.onNotificationPermissionResult(isGranted = false, coreMainActivity)
+
+          expectNoEvents()
+        }
+      }
+
+    @Test
+    fun whenPermissionIsDeniedAndShouldNotShowRationale_emitsDialogAndNavigatesToSettingsOnClick() =
+      runTest {
+        val viewModel = spyk(viewModel)
+
+        every {
+          kiwixPermissionChecker.shouldShowRationale(
+            coreMainActivity,
+            POST_NOTIFICATIONS
+          )
+        } returns false
 
         viewModel.effects.test {
           viewModel.onNotificationPermissionResult(isGranted = false, coreMainActivity)
