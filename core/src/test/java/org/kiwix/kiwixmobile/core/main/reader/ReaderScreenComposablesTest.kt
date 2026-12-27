@@ -803,6 +803,7 @@ class ReaderScreenComposablesTest {
 
     composeTestRule
       .onNodeWithTag(TTS_CONTROL_VOICE_BUTTON_TESTING_TAG)
+      .assertContentDescriptionEquals(context.getString(R.string.tts_select_voice))
       .performClick()
     composeTestRule.waitForIdle()
 
@@ -824,6 +825,10 @@ class ReaderScreenComposablesTest {
 
     composeTestRule
       .onNodeWithTag(TTS_VOICE_SELECTION_DIALOG_TESTING_TAG)
+      .assertIsDisplayed()
+
+    composeTestRule
+      .onNodeWithText(context.getString(R.string.tts_select_voice))
       .assertIsDisplayed()
 
     composeTestRule
@@ -869,6 +874,7 @@ class ReaderScreenComposablesTest {
     composeTestRule
       .onNodeWithTag(TTS_FLOATING_SPEAKER_BUTTON_TESTING_TAG)
       .assertIsDisplayed()
+      .assertContentDescriptionEquals(context.getString(R.string.tts_show_controls))
   }
 
   @Test

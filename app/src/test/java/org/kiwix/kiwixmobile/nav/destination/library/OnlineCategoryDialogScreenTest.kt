@@ -20,6 +20,7 @@ package org.kiwix.kiwixmobile.nav.destination.library
 
 import android.app.Application
 import android.os.Build
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -41,9 +42,11 @@ import org.junit.runner.RunWith
 import org.kiwix.kiwixmobile.R
 import org.kiwix.kiwixmobile.core.base.SideEffect
 import org.kiwix.kiwixmobile.core.ui.components.CONTENT_LOADING_PROGRESS_BAR_TESTING_TAG
+import org.kiwix.kiwixmobile.core.ui.components.NAVIGATION_ICON_TESTING_TAG
 import org.kiwix.kiwixmobile.core.zim_manager.Category
 import org.kiwix.kiwixmobile.nav.destination.library.online.CATEGORY_ITEM_CHECKBOX_TESTING_TAG
 import org.kiwix.kiwixmobile.nav.destination.library.online.OnlineCategoryDialogScreen
+import org.kiwix.kiwixmobile.nav.destination.library.online.ShowCategoryDialog
 import org.kiwix.kiwixmobile.nav.destination.library.online.toSentenceCaseCategory
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.CategoryListItem
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.CategoryViewModel
@@ -51,6 +54,7 @@ import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.State
 import org.kiwix.sharedFunctions.TestApplication
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.kiwix.kiwixmobile.core.R as CoreR
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Build.VERSION_CODES.R], application = TestApplication::class)
@@ -217,6 +221,28 @@ class OnlineCategoryDialogScreenTest {
         CategoryViewModel.Action.Select(CategoryListItem.CategoryItem(category))
       )
     }
+  }
+
+  @Test
+  fun backArrow_isReadAsBack_andDismissesDialog() {
+    var dismissed = false
+    composeRule.setContent {
+      ShowCategoryDialog(
+        categoryViewModel = viewModel,
+        showCategoryDialog = true,
+        onDismiss = { dismissed = true }
+      )
+    }
+
+    val context = ApplicationProvider.getApplicationContext<Application>()
+    composeRule
+      .onNodeWithTag(NAVIGATION_ICON_TESTING_TAG)
+      .assertContentDescriptionEquals(
+        context.getString(CoreR.string.toolbar_back_button_content_description)
+      )
+      .performClick()
+
+    assertThat(dismissed).isTrue()
   }
 
   @Test

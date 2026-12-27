@@ -28,9 +28,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,7 +49,6 @@ import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.main.note.SHARE_MENU_BUTTON_TESTING_TAG
 import org.kiwix.kiwixmobile.core.page.DELETE_MENU_ICON_TESTING_TAG
 import org.kiwix.kiwixmobile.core.reader.integrity.ValidateZimViewModel
-import org.kiwix.kiwixmobile.core.ui.components.NavigationIcon
 import org.kiwix.kiwixmobile.core.ui.models.ActionMenuItem
 import org.kiwix.kiwixmobile.core.ui.models.IconItem
 import org.kiwix.kiwixmobile.core.ui.theme.KiwixTheme
@@ -62,6 +58,7 @@ import org.kiwix.kiwixmobile.core.utils.dialog.AlertDialogShower
 import org.kiwix.kiwixmobile.core.utils.dialog.DialogHost
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.SelectionMode
 import org.kiwix.kiwixmobile.main.KiwixMainActivity
+import org.kiwix.kiwixmobile.nav.destination.library.LibraryNavigationIcon
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestReadWritePermission
 import org.kiwix.kiwixmobile.ui.KiwixDestination
 
@@ -147,9 +144,8 @@ fun LocalLibraryRoute(
       onUserBackPressed = localLibraryViewModel::handleUserBackPressed,
       navHostController = navController,
       navigationIcon = {
-        NavigationIcon(
-          iconItem = navigationIconItem(uiState.value.fileSelectListState.selectionMode == SelectionMode.MULTI),
-          contentDescription = string.open_drawer,
+        LibraryNavigationIcon(
+          showBackArrow = uiState.value.fileSelectListState.selectionMode == SelectionMode.MULTI,
           onClick = localLibraryViewModel::onNavigationIconClick
         )
       }
@@ -159,12 +155,6 @@ fun LocalLibraryRoute(
   LaunchedEffect(zimFileUriArg) {
     LanguageUtils(mainActivity).changeFont(mainActivity, localLibraryViewModel.kiwixDataStore)
   }
-}
-
-fun navigationIconItem(isMultiMode: Boolean): IconItem = if (isMultiMode) {
-  IconItem.Vector(Icons.AutoMirrored.Filled.ArrowBack)
-} else {
-  IconItem.Vector(Icons.Filled.Menu)
 }
 
 @OptIn(ExperimentalPermissionsApi::class)

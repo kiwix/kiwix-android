@@ -959,7 +959,7 @@ private fun TtsControlButtonsRow(
       ) {
         Icon(
           painter = painterResource(id = R.drawable.ic_graphic_eq),
-          contentDescription = stringResource(R.string.menu_read_aloud),
+          contentDescription = stringResource(R.string.tts_select_voice),
           tint = MaterialTheme.colorScheme.onSurface,
           modifier = Modifier.size(TWENTY_FOUR_DP)
         )
@@ -998,7 +998,7 @@ private fun TtsFloatingActionButton(onReaderAction: (ReaderAction) -> Unit) {
       KiwixFloatingActionButton(
         icon = painterResource(id = R.drawable.ic_volume_up),
         onClick = { onReaderAction(ShowTtsControlsOverlay) },
-        contentDescription = stringResource(R.string.menu_read_aloud),
+        contentDescription = stringResource(R.string.tts_show_controls),
         modifier = Modifier
           .offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
           .pointerInput(Unit) {
@@ -1029,7 +1029,7 @@ private fun VoiceSelectionDialog(
     textContentColor = MaterialTheme.colorScheme.onSurface,
     title = {
       Text(
-        text = stringResource(R.string.menu_read_aloud),
+        text = stringResource(R.string.tts_select_voice),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold
       )

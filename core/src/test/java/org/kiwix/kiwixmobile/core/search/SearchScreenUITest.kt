@@ -19,6 +19,7 @@
 package org.kiwix.kiwixmobile.core.search
 
 import android.os.Build
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -30,7 +31,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import io.mockk.mockk
 import io.mockk.verify
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -38,10 +38,10 @@ import org.junit.runner.RunWith
 import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.search.SearchListItem.RecentSearchListItem
 import org.kiwix.kiwixmobile.core.search.SearchListItem.ZimSearchResultListItem
+import org.kiwix.kiwixmobile.core.search.viewmodel.Action
 import org.kiwix.kiwixmobile.core.search.viewmodel.SearchScreenUiState
 import org.kiwix.kiwixmobile.core.search.viewmodel.SearchViewModel
 import org.kiwix.kiwixmobile.core.ui.models.ActionMenuItem
-import org.kiwix.kiwixmobile.core.ui.models.IconItem
 import org.kiwix.sharedFunctions.assertAccessibilitySemantics
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -76,14 +76,6 @@ class SearchScreenUITest {
       )
     }
   }
-
-  private fun voiceSearchActionMenuItem(onClick: () -> Unit = {}) = ActionMenuItem(
-    contentDescription = R.string.search_label,
-    icon = IconItem.Drawable(R.drawable.ic_mic_black_24dp),
-    testingTag = VOICE_SEARCH_TESTING_TAG,
-    isEnabled = true,
-    onClick = onClick
-  )
 
   @Test
   fun searchScreen_whenScreenLaunched_searchFieldIsDisplayed() {
@@ -258,21 +250,21 @@ class SearchScreenUITest {
   }
 
   @Test
-  fun searchScreen_whenVoiceSearchIconDisplayed_isVisible() {
-    mockSearchScreenContent(actionMenuItems = listOf(voiceSearchActionMenuItem()))
+  fun searchScreen_voiceSearchIcon_isVisibleAndReadAsVoiceSearch() {
+    mockSearchScreenContent(actionMenuItems = buildActionMenuItems(mockViewModel))
     composeTestRule
       .onNodeWithTag(VOICE_SEARCH_TESTING_TAG)
       .assertIsDisplayed()
+      .assertContentDescriptionEquals(context.getString(R.string.voice_search))
   }
 
   @Test
-  fun searchScreen_whenVoiceSearchIconClicked_callbackIsTriggered() {
-    var clicked = false
-    mockSearchScreenContent(actionMenuItems = listOf(voiceSearchActionMenuItem { clicked = true }))
+  fun searchScreen_whenVoiceSearchIconClicked_promptsForSpeechInput() {
+    mockSearchScreenContent(actionMenuItems = buildActionMenuItems(mockViewModel))
     composeTestRule
       .onNodeWithTag(VOICE_SEARCH_TESTING_TAG)
       .performClick()
-    assertTrue("Voice search callback should be triggered", clicked)
+    verify { mockViewModel.actions.tryEmit(Action.ReceivedPromptForSpeechInput) }
   }
 
   @Test

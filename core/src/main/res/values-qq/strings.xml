@@ -35,6 +35,7 @@
   <string name="save_media_error">This error message shows to the user in an “Android Toast”, when there is an error while saving the file in phone storage.</string>
   <string name="save_media_saved">This appears in an “Android Toast” when a file is successfully saved in the “Downloads/org.kiwix/” directory of the phone storage. Here “%s” will be replaced by the saved file name on runtime.</string>
   <string name="search_label">{{Identical|Search}}</string>
+  <string name="voice_search">This is read by screen readers for the microphone button on the search screen. Tapping the button lets the user search by speaking.</string>
   <string name="searched_list">Needs documentation in order to be translated</string>
   <string name="more_options">Tooltip shown when hovering the mouse over the logo that indicates the More actions dropdown menu.</string>
   <string name="choose_file">This is a text message to inform the user please select a file .zim file.</string>
@@ -161,6 +162,8 @@
   <string name="delete_zim_failed">This message appears in the “Android Toast” as an error message. When there are some files that could not be deleted, due to some reason.</string>
   <string name="tts_pause">{{identical|pause}}</string>
   <string name="tts_resume">{{identical|resume}}</string>
+  <string name="tts_select_voice">This is the title of the dialog where the user chooses the “Read Aloud” voice. It is also the tooltip of the button that opens the dialog, and screen readers read it for that button.</string>
+  <string name="tts_show_controls">This is read by screen readers for the small speaker button in the reader. The button is shown while “Read Aloud” is running and its controls are hidden. Tapping the button shows the controls again.</string>
   <string name="stop">{{Identical|Stop}}</string>
   <string name="internal_storage">{{Identical|Internal}}\n\nIn settings, under Storage section. This is in a list and shows that this storage location is the internal storage of the device (as opposed to e.g. an sd card)</string>
   <string name="external_storage">{{Identical|External}}</string>
