@@ -35,8 +35,12 @@ import io.mockk.slot
 import io.mockk.spyk
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
@@ -993,6 +997,64 @@ class CopyMoveFileHandlerTest {
         fileCopyMoveCallback.onError(any())
         copyMoveProgressBarController.dismissCopyMoveProgressDialog()
       }
+    }
+
+    @Test
+    fun cancelledCopy_removesPartialDestinationAndPreservesExistingFiles() = runTest {
+      val originalFile = File(tempDir, "source.zim").apply { writeText("original contents") }
+      val existingFile = File(tempDir, "test.zim").apply { writeText("existing contents") }
+      val copyStarted = CompletableDeferred<File>()
+      coEvery {
+        fileOperationHandler.copy(sourceUri, any(), any())
+      } coAnswers {
+        val partialFile = secondArg<File>()
+        partialFile.writeText(originalFile.readText().take(4))
+        copyStarted.complete(partialFile)
+        awaitCancellation()
+      }
+
+      val copyJob = launch { fileHandler.performCopyOperation(false) }
+      val partialFile = copyStarted.await()
+      assertTrue(partialFile.exists())
+      assertEquals("test_1.zim", partialFile.name)
+
+      copyJob.cancelAndJoin()
+
+      assertFalse(partialFile.exists())
+      assertEquals("original contents", originalFile.readText())
+      assertEquals("existing contents", existingFile.readText())
+      verify(exactly = 0) {
+        fileCopyMoveCallback.onError(any())
+        fileCopyMoveCallback.onFileCopied(any())
+      }
+      coVerify(exactly = 0) {
+        fileOperationHandler.delete(any(), any())
+      }
+    }
+
+    @Test
+    fun cancelledSuccessNotification_preservesCompletedCopy() = runTest {
+      fileHandler = spyk(fileHandler)
+      val notificationStarted = CompletableDeferred<File>()
+      coEvery {
+        fileOperationHandler.copy(sourceUri, any(), any())
+      } coAnswers {
+        secondArg<File>().writeText("complete contents")
+      }
+      coEvery {
+        fileHandler.notifyFileOperationSuccess(any(), sourceUri)
+      } coAnswers {
+        notificationStarted.complete(firstArg<File>())
+        awaitCancellation()
+      }
+
+      val copyJob = launch { fileHandler.performCopyOperation(false) }
+      val copiedFile = notificationStarted.await()
+      copyJob.cancelAndJoin()
+
+      assertTrue(copiedFile.exists())
+      assertEquals("complete contents", copiedFile.readText())
+      verify(exactly = 0) { fileCopyMoveCallback.onError(any()) }
     }
 
     @Test

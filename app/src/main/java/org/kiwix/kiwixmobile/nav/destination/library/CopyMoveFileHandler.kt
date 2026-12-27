@@ -24,10 +24,12 @@ import androidx.annotation.VisibleForTesting
 import androidx.documentfile.provider.DocumentFile
 import dagger.hilt.android.qualifiers.ApplicationContext
 import eu.mhutti1.utils.storage.StorageDevice
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainCoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -310,6 +312,7 @@ class CopyMoveFileHandler @Inject constructor(
 
   private suspend fun copyZimFileToPublicAppDirectory() {
     val destinationFile = getDestinationFile()
+    var copyCompleted = false
     try {
       copyMoveProgressBarController.showProgress(getCopyMoveTitle())
       fileOperationHandler.copy(
@@ -317,9 +320,18 @@ class CopyMoveFileHandler @Inject constructor(
         destinationFile,
         copyMoveProgressBarController::updateProgress
       )
+      copyCompleted = true
       withContext(mainDispatcher) {
         notifyFileOperationSuccess(destinationFile, requireSelectedFileUri())
       }
+    } catch (cancelled: CancellationException) {
+      if (!copyCompleted) {
+        // Deleting the partial file must not be cancelled along with the copy.
+        withContext(NonCancellable) {
+          destinationFile.deleteFile(ioDispatcher)
+        }
+      }
+      throw cancelled
     } catch (ignore: Exception) {
       ignore.printStackTrace()
       handleFileOperationError(
