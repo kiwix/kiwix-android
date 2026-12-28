@@ -89,7 +89,7 @@ class NoteMetadataFactory @Inject constructor(
   ): String =
     savedNoteFile?.nameWithoutExtension
       ?: currentWebViewUrl?.takeIf(String::isNotBlank)
-        ?.let(::getNoteFileNameFromUrl)
+        ?.let(::getArticleNameFromUrl)
         ?.takeIf(String::isNotEmpty)
       ?: articleTitle.orEmpty()
 
@@ -107,7 +107,9 @@ class NoteMetadataFactory @Inject constructor(
   private fun getTextAfterLastSlashWithoutExtension(path: String): String =
     path.substringAfterLast('/', "").substringBeforeLast('.')
 
-  private fun getNoteFileNameFromUrl(url: String): String =
+  // Article names can contain dots (e.g. "U.S._Climate_Alliance"), so only strip the
+  // ".html"/".htm" extension used by older ZIM files.
+  private fun getArticleNameFromUrl(url: String): String =
     url.removePrefix(CONTENT_PREFIX)
       .removePrefix(ARTICLE_NAMESPACE)
       .removeSuffix(".html")
