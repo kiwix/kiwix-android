@@ -406,8 +406,7 @@ class ObjectBoxToRoomMigratorTest : BaseActivityTest() {
 
       clearRoomAndBoxStoreDatabases(box)
 
-      // Test to insert the items with same id. Notes are unique by ZIM ID and article URL,
-      // so the second item is another article.
+      // Test to insert the items with same id.
       val noteItem2 =
         getNoteListItem(
           databaseId = 1,

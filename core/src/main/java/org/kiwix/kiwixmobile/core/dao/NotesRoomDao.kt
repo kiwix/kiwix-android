@@ -41,10 +41,9 @@ abstract class NotesRoomDao : PageDao {
   fun notes(): Flow<List<Page>> =
     notesAsEntity().map { it.map(::toNoteListItem) }
 
-  @Query("SELECT * FROM NotesRoomEntity WHERE zimId = :zimId AND zimUrl = :zimUrl LIMIT 1")
+  @Query("SELECT * FROM NotesRoomEntity WHERE zimId = :zimId AND zimUrl = :zimUrl")
   abstract fun noteAsEntity(zimId: String, zimUrl: String): NotesRoomEntity?
 
-  /** The saved note of the article [zimUrl] in the ZIM file [zimId], if there is one. */
   fun note(zimId: String, zimUrl: String): NoteListItem? =
     noteAsEntity(zimId, zimUrl)?.let(::toNoteListItem)
 
@@ -77,11 +76,6 @@ abstract class NotesRoomDao : PageDao {
   @Insert(onConflict = OnConflictStrategy.REPLACE)
   abstract fun saveNote(notesRoomEntity: NotesRoomEntity)
 
-  /**
-   * Deletes the note of the article [zimUrl] in the ZIM file [zimId]. Notes are not deleted by
-   * title, because two notes can have the same title (e.g. the same article in two flavours
-   * of a ZIM file).
-   */
   @Query("DELETE FROM NotesRoomEntity WHERE zimId = :zimId AND zimUrl = :zimUrl")
   abstract fun deleteNote(zimId: String, zimUrl: String)
 

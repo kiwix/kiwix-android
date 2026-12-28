@@ -382,16 +382,11 @@ abstract class KiwixRoomDatabase : RoomDatabase() {
         }
       }
 
-    /**
-     * Notes were unique by their title, so a note replaced another note with the same title,
-     * e.g. the same article in two flavours of a ZIM file. They are now unique by ZIM ID and
-     * article URL. Rows that already share a ZIM ID and URL (saved under two titles) are reduced
-     * to the newest one first, so that creating the new unique index can not fail.
-     */
     @Suppress("MagicNumber")
     val MIGRATION_10_11 =
       object : Migration(10, 11) {
         override fun migrate(db: SupportSQLiteDatabase) {
+          // Keep only the newest row of each zimId and zimUrl, so the unique index can be created.
           db.execSQL(
             """
             DELETE FROM `NotesRoomEntity` WHERE `id` NOT IN (

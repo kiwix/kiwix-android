@@ -20,6 +20,7 @@ package org.kiwix.kiwixmobile.core.main.note.helper
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import org.kiwix.kiwixmobile.core.main.MainRepositoryActions
 import org.kiwix.kiwixmobile.core.main.note.AddNoteDialogConfig
 import org.kiwix.kiwixmobile.core.reader.ZimFileReader.Companion.CONTENT_PREFIX
 import org.kiwix.kiwixmobile.core.reader.ZimReaderContainer
@@ -31,9 +32,13 @@ private const val ARTICLE_NAMESPACE = "A/"
 private const val ENCODED_SLASH = "%2F"
 
 class NoteMetadataFactory @Inject constructor(
-  @param:ApplicationContext private val context: Context
+  @param:ApplicationContext private val context: Context,
+  private val repositoryActions: MainRepositoryActions
 ) {
-  fun create(config: AddNoteDialogConfig, zimReaderContainer: ZimReaderContainer): NoteMetadata {
+  suspend fun create(
+    config: AddNoteDialogConfig,
+    zimReaderContainer: ZimReaderContainer
+  ): NoteMetadata {
     val noteListItem = config.noteListItem
 
     val zimFileName = noteListItem?.zimReaderSource?.toDatabase()
@@ -54,10 +59,8 @@ class NoteMetadataFactory @Inject constructor(
       name.ifEmpty { zimFileTitle }.orEmpty()
     }
 
-    // A saved note keeps the file it was saved in, so its folder and name come from that path.
-    // The name is not searched for in the path, because it can also appear in the folder name
-    // (e.g. the article "2026" in "wikipedia_en_all_maxi_2026-10").
-    val savedNoteFile = noteListItem?.noteFilePath?.takeIf(String::isNotBlank)?.let(::File)
+    val savedNoteFilePath = noteListItem?.noteFilePath ?: getSavedNoteFilePath(zimId, zimFileUrl)
+    val savedNoteFile = savedNoteFilePath?.takeIf(String::isNotBlank)?.let(::File)
 
     val articleNoteFileName =
       getArticleNoteFileName(savedNoteFile, config.currentWebViewUrl, articleTitle)
@@ -94,20 +97,16 @@ class NoteMetadataFactory @Inject constructor(
     savedNoteFile?.parent?.let { "$it/" }
       ?: "${getNotesDirectory(context)}$zimNoteDirectoryName/"
 
+  private suspend fun getSavedNoteFilePath(zimId: String, zimUrl: String): String? =
+    if (zimId.isEmpty() || zimUrl.isEmpty()) {
+      null
+    } else {
+      repositoryActions.getNote(zimId, zimUrl)?.noteFilePath
+    }
+
   private fun getTextAfterLastSlashWithoutExtension(path: String): String =
     path.substringAfterLast('/', "").substringBeforeLast('.')
 
-  /**
-   * The note file is named after the article's whole path in the ZIM file, so that two articles
-   * never share a note file: "blog/index.html" and "news/index.html" were both "index", and
-   * "www.example.com/about/" had no name at all and fell back to the page title.
-   *
-   * - The "https://kiwix.app/" prefix and the "A/" namespace of older ZIM files are removed, so
-   *   flat paths (e.g. "A/Earth") keep the name they had before ("Earth").
-   * - Article names can contain dots (e.g. "U.S._Climate_Alliance"), so only the ".html"/".htm"
-   *   extension used by older ZIM files is removed.
-   * - "/" is replaced by "%2F", so the note stays one file in the ZIM's notes folder.
-   */
   private fun getNoteFileNameFromUrl(url: String): String =
     url.removePrefix(CONTENT_PREFIX)
       .removePrefix(ARTICLE_NAMESPACE)

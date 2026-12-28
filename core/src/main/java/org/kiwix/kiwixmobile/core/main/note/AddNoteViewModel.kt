@@ -94,7 +94,7 @@ class AddNoteViewModel @Inject constructor(
   val effects = _effects.asSharedFlow()
   private var noteMetadata: NoteMetadata? = null
 
-  fun initialize(config: AddNoteDialogConfig) {
+  suspend fun initialize(config: AddNoteDialogConfig) {
     noteMetadata = noteMetadataFactory.create(config, zimReaderContainer)
     _uiState.update {
       it.copy(articleTitle = requireNoteMetadata().articleTitle.orEmpty())
@@ -104,10 +104,7 @@ class AddNoteViewModel @Inject constructor(
   fun setInitialNoteText() {
     viewModelScope.launch {
       val noteFileContent = withContext(ioDispatcher) {
-        // A note opened from the reader uses the file of the note already saved for the article.
-        val metadata = noteRepository.withSavedNoteFile(requireNoteMetadata())
-        noteMetadata = metadata
-        noteRepository.loadNote(metadata)
+        noteRepository.loadNote(requireNoteMetadata())
       }
       val textFieldValue =
         TextFieldValue(noteFileContent.text, TextRange(noteFileContent.text.length))

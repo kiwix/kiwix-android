@@ -19,11 +19,14 @@
 package org.kiwix.kiwixmobile.core.main.note.helper
 
 import android.content.Context
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import io.mockk.unmockkObject
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -31,6 +34,7 @@ import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.kiwix.kiwixmobile.core.main.MainRepositoryActions
 import org.kiwix.kiwixmobile.core.main.note.AddNoteDialogConfig
 import org.kiwix.kiwixmobile.core.page.notes.models.NoteListItem
 import org.kiwix.kiwixmobile.core.reader.ZimReaderContainer
@@ -41,6 +45,7 @@ class NoteMetadataFactoryTest {
   private lateinit var context: Context
   private lateinit var factory: NoteMetadataFactory
   private lateinit var zimReaderContainer: ZimReaderContainer
+  private lateinit var repositoryActions: MainRepositoryActions
 
   @BeforeEach
   fun setUp() {
@@ -49,7 +54,10 @@ class NoteMetadataFactoryTest {
     mockkObject(StorageUtils)
     every { StorageUtils.getNotesDirectory(context) } returns "/notes/"
 
-    factory = NoteMetadataFactory(context)
+    repositoryActions = mockk()
+    coEvery { repositoryActions.getNote(any(), any()) } returns null
+
+    factory = NoteMetadataFactory(context, repositoryActions)
   }
 
   @AfterEach
@@ -59,7 +67,7 @@ class NoteMetadataFactoryTest {
   }
 
   @Test
-  fun `create uses noteListItem values when available`() {
+  fun `create uses noteListItem values when available`() = runTest {
     val noteListItem = mockk<NoteListItem>()
 
     every { noteListItem.title } returns "Wikipedia: Earth"
@@ -87,7 +95,7 @@ class NoteMetadataFactoryTest {
   }
 
   @Test
-  fun `create uses reader container when noteListItem is null`() {
+  fun `create uses reader container when noteListItem is null`() = runTest {
     every { zimReaderContainer.name } returns "wikipedia_en.zim"
     every { zimReaderContainer.zimFileTitle } returns "Wikipedia"
     every { zimReaderContainer.id } returns "reader-id"
@@ -111,7 +119,7 @@ class NoteMetadataFactoryTest {
   }
 
   @Test
-  fun `create extracts article note file name for various url formats`() {
+  fun `create extracts article note file name for various url formats`() = runTest {
     assertEquals("Earth", articleNoteFileNameFor("https://kiwix.app/A/Earth.htm"))
     assertEquals("Earth", articleNoteFileNameFor("A/Earth.html"))
     assertEquals("Earth", articleNoteFileNameFor("https://kiwix.app/A/Earth.html"))
@@ -127,8 +135,8 @@ class NoteMetadataFactoryTest {
   }
 
   @Test
-  fun `create names the note file after the whole article path`() {
-    // Flat paths keep the name they had before, with or without the "A/" namespace.
+  fun `create names the note file after the whole article path`() = runTest {
+    // Flat paths, with or without the "A/" namespace.
     assertEquals("Earth", articleNoteFileNameFor("https://kiwix.app/Earth"))
     assertEquals("Earth", articleNoteFileNameFor("https://kiwix.app/A/Earth"))
     // zimit paths with folders and a trailing "/" get their own file each.
@@ -140,7 +148,7 @@ class NoteMetadataFactoryTest {
       "www.example.com%2Fcontact%2F",
       articleNoteFileNameFor("https://kiwix.app/www.example.com/contact/")
     )
-    // Paths ending in the same part no longer share "index".
+    // Paths ending in the same part get their own file.
     assertEquals(
       "www.example.com%2Fblog%2Findex",
       articleNoteFileNameFor("https://kiwix.app/www.example.com/blog/index.html")
@@ -156,7 +164,7 @@ class NoteMetadataFactoryTest {
   }
 
   @Test
-  fun `create gives two pages with the same title their own note file`() {
+  fun `create gives two pages with the same title their own note file`() = runTest {
     // zimit ZIMs often give many pages the site name as <title>.
     every { zimReaderContainer.name } returns "example_2026-10.zim"
     val about = factory.create(
@@ -179,8 +187,8 @@ class NoteMetadataFactoryTest {
   }
 
   @Test
-  fun `create puts notes of two flavours of a zim in their own folders`() {
-    fun notesDirectoryFor(zimFile: String): String {
+  fun `create puts notes of two flavours of a zim in their own folders`() = runTest {
+    suspend fun notesDirectoryFor(zimFile: String): String {
       val readerSource = mockk<ZimReaderSource>()
       every { readerSource.toDatabase() } returns zimFile
       every { zimReaderContainer.zimReaderSource } returns readerSource
@@ -205,7 +213,7 @@ class NoteMetadataFactoryTest {
   }
 
   @Test
-  fun `create reads folder and name of a saved note from its file path`() {
+  fun `create reads folder and name of a saved note from its file path`() = runTest {
     mapOf(
       // The article name also appears earlier in the path.
       "/notes/wikipedia_en_all_maxi_2026-10/2026.txt" to
@@ -230,7 +238,7 @@ class NoteMetadataFactoryTest {
   }
 
   @Test
-  fun `create keeps the article title after the first colon and space`() {
+  fun `create keeps the article title after the first colon and space`() = runTest {
     val metadata = factory.create(
       AddNoteDialogConfig(
         noteListItem = savedNoteListItem(
@@ -242,6 +250,37 @@ class NoteMetadataFactoryTest {
     )
 
     assertEquals("Batman: The Animated Series", metadata.articleTitle)
+  }
+
+  @Test
+  fun `create uses the file of the note saved for the article when opened from the reader`() =
+    runTest {
+      every { zimReaderContainer.id } returns "zim-id"
+      coEvery {
+        repositoryActions.getNote("zim-id", "https://kiwix.app/www.example.com/blog/index.html")
+      } returns savedNoteListItem(noteFilePath = "/notes/example_2026-10/index.txt")
+
+      val metadata = factory.create(
+        AddNoteDialogConfig(
+          articleTitle = "Blog",
+          currentWebViewUrl = "https://kiwix.app/www.example.com/blog/index.html"
+        ),
+        zimReaderContainer
+      )
+
+      assertEquals("/notes/example_2026-10/", metadata.zimNotesDirectory)
+      assertEquals("index", metadata.articleNoteFileName)
+      assertFalse(metadata.isExistingNote)
+    }
+
+  @Test
+  fun `create does not look up the saved note when opened from the notes list`() = runTest {
+    factory.create(
+      AddNoteDialogConfig(noteListItem = savedNoteListItem("/notes/wiki/Earth.txt")),
+      zimReaderContainer
+    )
+
+    coVerify(exactly = 0) { repositoryActions.getNote(any(), any()) }
   }
 
   private fun savedNoteListItem(
@@ -260,7 +299,7 @@ class NoteMetadataFactoryTest {
     )
   }
 
-  private fun articleNoteFileNameFor(url: String): String {
+  private suspend fun articleNoteFileNameFor(url: String): String {
     every { zimReaderContainer.name } returns "wikipedia_en.zim"
     return factory.create(
       AddNoteDialogConfig(articleTitle = "Earth", currentWebViewUrl = url),
@@ -269,7 +308,7 @@ class NoteMetadataFactoryTest {
   }
 
   @Test
-  fun `create falls back to article title when url missing`() {
+  fun `create falls back to article title when url missing`() = runTest {
     every { zimReaderContainer.name } returns "wikipedia_en.zim"
 
     val metadata = factory.create(
@@ -283,7 +322,7 @@ class NoteMetadataFactoryTest {
   }
 
   @Test
-  fun `create uses note file path when editing existing note`() {
+  fun `create uses note file path when editing existing note`() = runTest {
     val noteListItem = mockk<NoteListItem>()
 
     every { noteListItem.title } returns "Wikipedia: Earth"
@@ -309,7 +348,7 @@ class NoteMetadataFactoryTest {
   }
 
   @Test
-  fun `create sets isZimFileExist true when zim file exists`() {
+  fun `create sets isZimFileExist true when zim file exists`() = runTest {
     every { zimReaderContainer.name } returns "wikipedia_en.zim"
 
     val metadata = factory.create(
@@ -321,7 +360,7 @@ class NoteMetadataFactoryTest {
   }
 
   @Test
-  fun `create sets isZimFileExist false when zim file missing`() {
+  fun `create sets isZimFileExist false when zim file missing`() = runTest {
     every { zimReaderContainer.zimReaderSource } returns null
     every { zimReaderContainer.name } returns null
 

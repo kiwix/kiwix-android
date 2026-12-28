@@ -152,8 +152,8 @@ class KiwixRoomDatabaseTest {
           listOf("Wikipedia (nopic): Earth", "Wikipedia: Earth"),
           notes.map(NoteListItem::title)
         )
-        // After the upgrade two notes can have the same title. The row is written through the
-        // open helper, because this database does not allow DAO queries on the main thread.
+        // Two notes can have the same title. Written through the open helper, because this
+        // database does not allow DAO queries on the main thread.
         database.openHelper.writableDatabase.execSQL(
           "INSERT INTO NotesRoomEntity (zimId, zimUrl, noteTitle, noteFilePath) " +
             "VALUES ('zim-3', 'https://kiwix.app/A/Earth', 'Wikipedia: Earth', '/Notes/x/Earth.txt')"

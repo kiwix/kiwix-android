@@ -18,7 +18,6 @@
 
 package org.kiwix.kiwixmobile.core.main.note.repository
 
-import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,7 +30,6 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import org.kiwix.kiwixmobile.core.main.MainRepositoryActions
 import org.kiwix.kiwixmobile.core.main.note.helper.NoteMetadata
-import org.kiwix.kiwixmobile.core.page.notes.models.NoteListItem
 import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -51,8 +49,7 @@ class NoteRepositoryTest {
   private fun createMetadata(
     notesDirectory: String = "${tempDir.absolutePath}/",
     articleFileName: String = "earth",
-    zimUrl: String = "zim://earth",
-    isExistingNote: Boolean = false
+    zimUrl: String = "zim://earth"
   ) = NoteMetadata(
     zimFileName = "wikipedia.zim",
     zimFileTitle = "Wikipedia",
@@ -64,8 +61,7 @@ class NoteRepositoryTest {
     zimNoteDirectoryName = "Wikipedia",
     articleNoteFileName = articleFileName,
     zimNotesDirectory = notesDirectory,
-    isZimFileExist = true,
-    isExistingNote = isExistingNote
+    isZimFileExist = true
   )
 
   @Test
@@ -171,47 +167,6 @@ class NoteRepositoryTest {
   }
 
   @Test
-  fun `withSavedNoteFile uses the file of the note saved for the article`() = runTest {
-    // e.g. a note saved by an older version under the last part of a path with folders
-    val metadata = createMetadata(
-      articleFileName = "www.example.com%2Fblog%2Findex",
-      zimUrl = "https://kiwix.app/www.example.com/blog/index.html"
-    )
-    coEvery {
-      repositoryActions.getNote("1", "https://kiwix.app/www.example.com/blog/index.html")
-    } returns savedNote(noteFilePath = "/notes/example_2026-10/index.txt")
-
-    val result = repository.withSavedNoteFile(metadata)
-
-    assertEquals("/notes/example_2026-10/", result.zimNotesDirectory)
-    assertEquals("index", result.articleNoteFileName)
-  }
-
-  @Test
-  fun `withSavedNoteFile keeps the metadata when no note is saved for the article`() = runTest {
-    val metadata = createMetadata()
-    coEvery { repositoryActions.getNote(any(), any()) } returns null
-
-    assertEquals(metadata, repository.withSavedNoteFile(metadata))
-  }
-
-  @Test
-  fun `withSavedNoteFile keeps the metadata of a note opened from the notes list`() = runTest {
-    val metadata = createMetadata(isExistingNote = true)
-
-    assertEquals(metadata, repository.withSavedNoteFile(metadata))
-    coVerify(exactly = 0) { repositoryActions.getNote(any(), any()) }
-  }
-
-  @Test
-  fun `withSavedNoteFile keeps the metadata when the saved note has no file path`() = runTest {
-    val metadata = createMetadata()
-    coEvery { repositoryActions.getNote(any(), any()) } returns savedNote(noteFilePath = "")
-
-    assertEquals(metadata, repository.withSavedNoteFile(metadata))
-  }
-
-  @Test
   fun `deleteNote deletes only the note of this zim id and url`() = runTest {
     val metadata = createMetadata(zimUrl = "https://kiwix.app/A/Earth")
     File(metadata.zimNotesDirectory, "${metadata.articleNoteFileName}.txt").writeText("Hello")
@@ -220,13 +175,4 @@ class NoteRepositoryTest {
 
     coVerify(exactly = 1) { repositoryActions.deleteNote("1", "https://kiwix.app/A/Earth") }
   }
-
-  private fun savedNote(noteFilePath: String) = NoteListItem(
-    zimId = "1",
-    title = "Example: Blog",
-    zimReaderSource = null,
-    url = "https://kiwix.app/www.example.com/blog/index.html",
-    favicon = null,
-    noteFilePath = noteFilePath
-  )
 }

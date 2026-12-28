@@ -135,8 +135,7 @@ class NoteRoomDaoTest {
       assertEquals(notesList.size, 1)
       clearNotes()
 
-      // Test to insert the items with same id. Notes are unique by ZIM ID and article URL,
-      // so the second item is another article.
+      // Test to insert the items with same id.
       val noteItem2 = getNoteListItem(
         databaseId = 1,
         zimUrl = "http://kiwix.app/Installing",
@@ -229,7 +228,7 @@ class NoteRoomDaoTest {
       notesRoomDao.saveNote(note)
       val saved = (notesRoomDao.notes().first() as List<NoteListItem>).single()
 
-      // Edit from the Notes list: the item has its database id and keeps its title (#5164).
+      // Edit from the Notes list: the item has its database id and keeps its title.
       notesRoomDao.saveNote(saved.copy(noteFilePath = "/Notes/Alpine linux/I.txt"))
       // Save again from the reader with a newer page title.
       notesRoomDao.saveNote(note.copy(title = "Alpine Wiki: Installing Alpine"))
