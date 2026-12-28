@@ -111,12 +111,9 @@ class KiwixCrashHandlerTest {
         Intent.FLAG_ACTIVITY_NEW_TASK != 0
     )
 
-    assertSame(
-      exception,
-      intentSlot.captured.getSerializableExtra(
-        ErrorActivity.EXCEPTION_KEY,
-        Throwable::class.java
-      )
+    assertTrue(
+      intentSlot.captured.getStringExtra(ErrorActivity.EXCEPTION_KEY)
+        ?.contains("RuntimeException: Test crash") == true
     )
 
     verify(exactly = 1) {

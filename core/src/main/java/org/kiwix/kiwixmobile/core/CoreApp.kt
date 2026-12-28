@@ -26,6 +26,7 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import dagger.hilt.android.EarlyEntryPoints
 import org.kiwix.kiwixmobile.core.di.CoreAppEntryPoint
+import org.kiwix.kiwixmobile.core.error.KiwixCrashHandler
 import org.kiwix.kiwixmobile.core.utils.files.FileLogger
 
 @Suppress("UnnecessaryAbstractClass")
@@ -57,6 +58,9 @@ abstract class CoreApp : Application(), SingletonImageLoader.Factory {
     fileLogger = entryPoint.fileLogger()
     themeConfig.init()
     fileLogger.writeLogFile(this)
+    if (!BuildConfig.DEBUG) {
+      KiwixCrashHandler.install(this)
+    }
     configureStrictMode()
   }
 

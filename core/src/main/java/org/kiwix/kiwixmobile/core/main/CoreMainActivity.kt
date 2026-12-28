@@ -32,7 +32,6 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.material3.BottomAppBarScrollBehavior
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,7 +61,6 @@ import org.kiwix.kiwixmobile.core.dao.DownloadRoomDao
 import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.downloader.downloadManager.DOWNLOAD_TIMEOUT_LIMIT_REACH_NOTIFICATION_ID
 import org.kiwix.kiwixmobile.core.downloader.downloadManager.DownloadMonitorServiceManager
-import org.kiwix.kiwixmobile.core.error.KiwixCrashHandler
 import org.kiwix.kiwixmobile.core.extensions.ActivityExtensions.setNavigationResultOnCurrent
 import org.kiwix.kiwixmobile.core.extensions.browserIntent
 import org.kiwix.kiwixmobile.core.main.reader.helper.intent.ReaderIntentManager
@@ -185,7 +183,6 @@ abstract class CoreMainActivity : BaseActivity() {
   /**
    * For managing the the showing/hiding the bottomAppBar when scrolling.
    */
-  @OptIn(ExperimentalMaterial3Api::class)
   var bottomAppBarScrollBehaviour: BottomAppBarScrollBehavior? = null
 
   var activityResultForwarder: ((Int, Int, Intent?) -> Unit)? = null
@@ -213,9 +210,6 @@ abstract class CoreMainActivity : BaseActivity() {
     super.onCreate(savedInstanceState)
     splashScreen.setKeepOnScreenCondition {
       !CoreApp.instance.themeConfig.isThemeLoaded.value
-    }
-    if (!BuildConfig.DEBUG) {
-      KiwixCrashHandler.install(applicationContext)
     }
     lifecycleScope.launch(ioDispatcher) {
       setIsDebugBuild(BuildConfig.DEBUG)

@@ -22,6 +22,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Process
 import org.kiwix.kiwixmobile.core.main.KIWIX_INTERNAL_ERROR
+import java.io.PrintWriter
+import java.io.StringWriter
 import kotlin.system.exitProcess
 
 internal class KiwixCrashHandler(
@@ -37,7 +39,7 @@ internal class KiwixCrashHandler(
   override fun uncaughtException(thread: Thread, throwable: Throwable) {
     try {
       val intent = Intent(appContext, ErrorActivity::class.java).apply {
-        putExtra(ErrorActivity.EXCEPTION_KEY, throwable)
+        putExtra(ErrorActivity.EXCEPTION_KEY, toStackTraceString(throwable))
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       }
       appContext.startActivity(intent)
@@ -49,6 +51,19 @@ internal class KiwixCrashHandler(
       }
     }
   }
+
+  private fun toStackTraceString(throwable: Throwable): String =
+    try {
+      StringWriter().apply {
+        throwable.printStackTrace(PrintWriter(this))
+      }.toString()
+    } catch (_: Exception) {
+      // Some exceptions thrown by coroutines do not have a stack trace.
+      // These exceptions contain the full error message in the exception object itself.
+      // To handle these cases, log the full exception message as it contains the
+      // main cause of the error.
+      StringWriter().append("$throwable").toString()
+    }
 
   companion object {
     @Synchronized
