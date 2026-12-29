@@ -27,6 +27,7 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -131,6 +132,41 @@ class StorageObserverTest {
     verify { zimFileReader.dispose() }
   }
 
+  @Test
+  fun `only the file being downloaded is skipped`() = runTest {
+    val copy = File("/storage/Download/wiki.zim")
+    val downloadedFile = File("/storage/Kiwix/wiki.zim")
+    every { downloadModel.file } returns downloadedFile.path
+
+    assertThat(openedFiles(downloadedFile, copy)).containsExactly(copy)
+  }
+
+  @Test
+  fun `file being downloaded is skipped when the folder differs only in case`() = runTest {
+    every { downloadModel.file } returns "/storage/Kiwix/wiki.zim"
+
+    assertThat(openedFiles(File("/storage/kiwix/wiki.zim"))).isEmpty()
+  }
+
+  @Test
+  fun `download without a path skips only files with exactly its name`() = runTest {
+    val longerName = File("/storage/Download/my_wiki.zim")
+    every { downloadModel.file } returns null
+    every { downloadModel.fileNameFromUrl } returns "wiki.zim"
+
+    assertThat(openedFiles(File("/storage/Kiwix/wiki.zim"), longerName))
+      .containsExactly(longerName)
+  }
+
+  private suspend fun openedFiles(vararg scannedFiles: File): List<File?> {
+    val opened = mutableListOf<ZimReaderSource>()
+    coEvery { readerFactory.create(capture(opened), false) } returns null
+    downloads.value = listOf(downloadModel)
+    files.value = scannedFiles.toList()
+    storageObserver.getBooksOnFileSystem(scanningProgressListener).first()
+    return opened.map(ZimReaderSource::file)
+  }
+
   private fun booksOnFileSystem() =
     storageObserver.getBooksOnFileSystem(scanningProgressListener)
       .also {
@@ -139,13 +175,15 @@ class StorageObserverTest {
       }
 
   private fun withFiltering() {
+    every { downloadModel.file } returns null
     every { downloadModel.fileNameFromUrl } returns "test"
-    every { file.absolutePath } returns "This is a test"
+    every { file.name } returns "test"
   }
 
   private fun withNoFiltering() {
+    every { downloadModel.file } returns null
     every { downloadModel.fileNameFromUrl } returns "test"
-    every { file.absolutePath } returns "This won't match"
+    every { file.name } returns "This won't match"
     every { file.canonicalPath } returns "This won't match"
     every { zimReaderSource.file } returns file
   }

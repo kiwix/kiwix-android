@@ -61,7 +61,11 @@ class StorageObserver @Inject constructor(
     files.filter { fileHasNoMatchingDownload(downloads, it) }
 
   private fun fileHasNoMatchingDownload(downloads: List<DownloadModel>, file: File) =
-    downloads.none { file.absolutePath.endsWith(it.fileNameFromUrl) }
+    downloads.none { download ->
+      download.file
+        ?.let { File(it).canonicalPath.equals(file.canonicalPath, ignoreCase = true) }
+        ?: (file.name == download.fileNameFromUrl)
+    }
 
   private suspend fun convertToLibkiwixBook(file: File) =
     zimReaderFactory.create(ZimReaderSource(file), false)
