@@ -76,6 +76,7 @@ class StorageObserverTest {
 
   @BeforeEach fun init() {
     clearAllMocks()
+    files.value = emptyList()
     coEvery { kiwixDataStore.selectedStorage } returns flowOf("a")
     every { fileSearch.scan(scanningProgressListener) } returns files
     every { downloadRoomDao.downloads() } returns downloads
