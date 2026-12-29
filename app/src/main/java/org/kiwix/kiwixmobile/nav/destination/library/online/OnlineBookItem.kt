@@ -45,7 +45,6 @@ import org.kiwix.kiwixmobile.core.utils.ComposeDimens.ONLINE_BOOK_DISABLED_COLOR
 import org.kiwix.kiwixmobile.core.zim_manager.Byte
 import org.kiwix.kiwixmobile.ui.BookContent
 import org.kiwix.kiwixmobile.ui.LibraryCard
-import org.kiwix.kiwixmobile.zimManager.Fat32Checker.FileSystemState.CannotWrite4GbFile
 import org.kiwix.kiwixmobile.zimManager.Fat32Checker.FileSystemState.DetectingFileSystem
 import org.kiwix.kiwixmobile.zimManager.libraryView.AvailableSpaceCalculator
 import org.kiwix.kiwixmobile.zimManager.libraryView.LibraryListItem.BookItem
@@ -106,14 +105,16 @@ private fun ShowDetectingFileSystemUi(
     val context = LocalContext.current
     val overlayDescription = overlayContentDescription(item)
     val handleStorageCheckClick = {
-      when (item.fileSystemState) {
-        CannotWrite4GbFile -> context.toast(R.string.file_system_does_not_support_4gb)
-        DetectingFileSystem -> context.toast(R.string.detecting_file_system)
-        else -> {
-          if (item.canBeDownloaded && !hasAvailableSpaceInStorage) {
+      when {
+        item.canBeDownloaded -> {
+          if (!hasAvailableSpaceInStorage) {
             onBookItemClick.invoke(item)
           }
         }
+
+        item.fileSystemState == DetectingFileSystem -> context.toast(R.string.detecting_file_system)
+
+        else -> context.toast(R.string.file_system_does_not_support_4gb)
       }
     }
 

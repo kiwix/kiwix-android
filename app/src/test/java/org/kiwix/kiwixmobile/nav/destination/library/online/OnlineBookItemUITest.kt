@@ -43,6 +43,7 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -70,6 +71,7 @@ import org.kiwix.sharedFunctions.assertAccessibilitySemantics
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 import org.kiwix.kiwixmobile.R as AppR
 
 @RunWith(RobolectricTestRunner::class)
@@ -99,6 +101,7 @@ class OnlineBookItemUITest {
 
   @After
   fun tearDown() {
+    ShadowToast.reset()
     unmockkAll()
   }
 
@@ -565,15 +568,36 @@ class OnlineBookItemUITest {
   }
 
   @Test
-  fun onlineBookItem_whenDetectingFileSystem_overlayAbsorbsClick() {
+  fun onlineBookItem_whenLargeBookAndDetectingFileSystem_overlayAbsorbsClick() {
     coEvery {
       mockAvailableSpaceCalculator.hasAvailableSpaceForBook(any())
     } returns false
-    setContent(item = mockBookItem(fileSystemState = DetectingFileSystem))
+    setContent(
+      item = mockBookItem(
+        book = mockLibkiwixBook(size = (FOUR_GIGABYTES_IN_BYTES + 1).toString()),
+        fileSystemState = DetectingFileSystem
+      )
+    )
     composeTestRule
       .onNodeWithTag(ONLINE_BOOK_OVERLAY_TESTING_TAG)
       .performClick()
     verify(exactly = 0) { mockOnBookItemClick.invoke(any()) }
+    assertThat(ShadowToast.getTextOfLatestToast())
+      .isEqualTo(context.getString(AppR.string.detecting_file_system))
+  }
+
+  @Test
+  fun onlineBookItem_whenSmallBookAndDetectingFileSystemAndNoSpace_overlayClickInvokesCallback() {
+    coEvery {
+      mockAvailableSpaceCalculator.hasAvailableSpaceForBook(any())
+    } returns false
+    val item = mockBookItem(fileSystemState = DetectingFileSystem)
+    setContent(item = item)
+    composeTestRule
+      .onNodeWithTag(ONLINE_BOOK_OVERLAY_TESTING_TAG)
+      .performClick()
+    verify(exactly = 1) { mockOnBookItemClick.invoke(item) }
+    assertThat(ShadowToast.shownToastCount()).isZero
   }
 
   @Test
@@ -631,6 +655,22 @@ class OnlineBookItemUITest {
       .onNodeWithTag(ONLINE_BOOK_OVERLAY_TESTING_TAG)
       .performClick()
     verify(exactly = 0) { mockOnBookItemClick.invoke(any()) }
+    assertThat(ShadowToast.getTextOfLatestToast())
+      .isEqualTo(context.getString(AppR.string.file_system_does_not_support_4gb))
+  }
+
+  @Test
+  fun onlineBookItem_whenSmallBookAndCannotWrite4GbFileAndNoSpace_overlayClickInvokesCallback() {
+    coEvery {
+      mockAvailableSpaceCalculator.hasAvailableSpaceForBook(any())
+    } returns false
+    val item = mockBookItem(fileSystemState = CannotWrite4GbFile)
+    setContent(item = item)
+    composeTestRule
+      .onNodeWithTag(ONLINE_BOOK_OVERLAY_TESTING_TAG)
+      .performClick()
+    verify(exactly = 1) { mockOnBookItemClick.invoke(item) }
+    assertThat(ShadowToast.shownToastCount()).isZero
   }
 
   @Test
