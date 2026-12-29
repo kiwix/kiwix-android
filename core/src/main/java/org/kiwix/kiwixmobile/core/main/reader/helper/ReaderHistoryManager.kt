@@ -20,11 +20,11 @@ package org.kiwix.kiwixmobile.core.main.reader.helper
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import org.kiwix.kiwixmobile.core.extensions.withoutUrlFragment
 import org.kiwix.kiwixmobile.core.main.MainRepositoryActions
 import org.kiwix.kiwixmobile.core.page.history.models.HistoryListItem
 import org.kiwix.kiwixmobile.core.reader.ZimFileReader
 import org.kiwix.kiwixmobile.core.utils.LanguageUtils.Companion.getCurrentLocale
-import org.kiwix.kiwixmobile.core.utils.withoutUrlFragment
 import java.text.SimpleDateFormat
 import java.util.Date
 import javax.inject.Inject
@@ -43,8 +43,6 @@ class ReaderHistoryManager @Inject constructor(
     }
 
     val timestamp = System.currentTimeMillis()
-    // Keep one history entry per article, whatever section of it was shown
-    // (e.g. "Earth" and "Earth#Atmosphere"). The query is kept, some ZIM files need it.
     val history = HistoryListItem.HistoryItem(
       url = url.withoutUrlFragment(),
       title = title,

@@ -30,11 +30,11 @@ import kotlinx.coroutines.launch
 import org.kiwix.kiwixmobile.core.LibkiwixBookFactory
 import org.kiwix.kiwixmobile.core.R.string
 import org.kiwix.kiwixmobile.core.dao.LibkiwixBookmarks
+import org.kiwix.kiwixmobile.core.extensions.withoutUrlFragment
 import org.kiwix.kiwixmobile.core.main.MainRepositoryActions
 import org.kiwix.kiwixmobile.core.page.bookmark.models.LibkiwixBookmarkItem
 import org.kiwix.kiwixmobile.core.reader.ZimFileReader
 import org.kiwix.kiwixmobile.core.reader.ZimReaderContainer
-import org.kiwix.kiwixmobile.core.utils.withoutUrlFragment
 import org.kiwix.libkiwix.Book
 import javax.inject.Inject
 
@@ -72,8 +72,8 @@ class BookmarkManager @Inject constructor(
         flow = libkiwixBookmarks.bookmarkUrlsForCurrentBook(zimFileReaderId),
         flow2 = webUrlsFlow
       ) { bookmarkUrls, webUrl ->
-        // A bookmark is for the whole article, whatever section of it is shown.
-        webUrl?.withoutUrlFragment() in bookmarkUrls
+        webUrl != null &&
+          bookmarkUrls.any { it.withoutUrlFragment() == webUrl.withoutUrlFragment() }
       }.collect { isBookmarked ->
         _bookmarkState.value = BookmarkState(isBookmarked)
       }
@@ -94,7 +94,9 @@ class BookmarkManager @Inject constructor(
 
         isBookmarked -> {
           val libKiwixBook = getLibkiwixBook(zimFileReader)
-          mainRepositoryActions.deleteBookmark(libKiwixBook.id, articleUrl.withoutUrlFragment())
+          getBookmarkUrlsOfArticle(zimFileReader, articleUrl).forEach {
+            mainRepositoryActions.deleteBookmark(libKiwixBook.id, it)
+          }
           BookmarkSaveResult.BookmarkRemoved
         }
 
@@ -116,6 +118,16 @@ class BookmarkManager @Inject constructor(
       // we have an issue with split zim files, see #3827
       BookmarkSaveResult.Failure(string.unable_to_add_to_bookmarks)
     }
+  }
+
+  private suspend fun getBookmarkUrlsOfArticle(
+    zimFileReader: ZimFileReader,
+    articleUrl: String
+  ): List<String> {
+    val articleUrlWithoutFragment = articleUrl.withoutUrlFragment()
+    return libkiwixBookmarks.getCurrentZimBookmarksUrl(zimFileReader)
+      .filter { it.withoutUrlFragment() == articleUrlWithoutFragment }
+      .ifEmpty { listOf(articleUrlWithoutFragment) }
   }
 
   /**

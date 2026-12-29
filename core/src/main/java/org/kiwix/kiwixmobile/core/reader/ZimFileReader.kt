@@ -32,13 +32,13 @@ import kotlinx.coroutines.withContext
 import org.kiwix.kiwixmobile.core.CoreApp
 import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.entity.LibkiwixBook
+import org.kiwix.kiwixmobile.core.extensions.withoutUrlFragment
+import org.kiwix.kiwixmobile.core.extensions.withoutUrlQueryAndFragment
 import org.kiwix.kiwixmobile.core.reader.ZimFileReader.Companion.CONTENT_PREFIX
 import org.kiwix.kiwixmobile.core.utils.TAG_KIWIX
 import org.kiwix.kiwixmobile.core.utils.files.FileUtils
 import org.kiwix.kiwixmobile.core.utils.files.FileUtils.getSpellingDBDir
 import org.kiwix.kiwixmobile.core.utils.files.Log
-import org.kiwix.kiwixmobile.core.utils.withoutUrlFragment
-import org.kiwix.kiwixmobile.core.utils.withoutUrlQueryAndFragment
 import org.kiwix.libkiwix.JNIKiwixException
 import org.kiwix.libkiwix.SpellingsDB
 import org.kiwix.libzim.Archive
