@@ -343,12 +343,21 @@ class OnlineLibraryViewModel @Inject constructor(
       .launchIn(viewModelScope)
 
   private fun updateLibraryItems(items: List<LibraryListItem>) {
+    val showNoContent = items.isEmpty()
+    val noContentMessage = noContentMessageWhenItemsComesFromOnlineSource(items)
     _uiState.update { current ->
-      current.copy(
-        items = items,
-        noContentMessage = noContentMessageWhenItemsComesFromOnlineSource(items),
-        showNoContent = items.isEmpty()
-      )
+      if (current.items == items &&
+        current.showNoContent == showNoContent &&
+        current.noContentMessage == noContentMessage
+      ) {
+        current
+      } else {
+        current.copy(
+          items = items,
+          noContentMessage = noContentMessage,
+          showNoContent = showNoContent
+        )
+      }
     }
   }
 
@@ -391,8 +400,8 @@ class OnlineLibraryViewModel @Inject constructor(
     ) { showCategoryDialog, category, language, searchQuery, appLanguage ->
       FiltersInput(category, language, searchQuery, appLanguage).takeUnless { showCategoryDialog }
     }
-      .distinctUntilChanged()
       .filterNotNull()
+      .distinctUntilChanged()
       .flowOn(ioDispatcher)
       .onEach { handleFiltersChanged(it) }
       .launchIn(viewModelScope)
@@ -411,10 +420,16 @@ class OnlineLibraryViewModel @Inject constructor(
       tab.copy(resultCount = resolveVisibleTabCount(tab))
     }
     _uiState.update { current ->
-      current.copy(
-        tabs = tabsWithCounts,
-        selectedTabIndex = result.selectedTabIndex
-      )
+      val tabsChanged = tabsWithCounts != current.tabs
+      val indexChanged = result.selectedTabIndex != current.selectedTabIndex
+      if (!tabsChanged && !indexChanged) {
+        current
+      } else {
+        current.copy(
+          tabs = if (tabsChanged) tabsWithCounts else current.tabs,
+          selectedTabIndex = result.selectedTabIndex
+        )
+      }
     }
     val newRequest = result.newRequest
     if (newRequest != null) {
@@ -611,12 +626,16 @@ class OnlineLibraryViewModel @Inject constructor(
       is Success -> {
         handleSuccessState(state)
         val language = runCatching { state.request.lang.orEmpty() }.getOrDefault("")
-        val rawTotal = state.totalResults ?: cachedLanguageCounts[language]
-        rawTotal?.let {
-          val filterKey = state.request.query.orEmpty() to state.request.category.orEmpty()
-          updateLanguageCount(filterKey = filterKey, language = language, count = it)
+        val filterKey = runCatching {
+          state.request.query.orEmpty() to state.request.category.orEmpty()
+        }.getOrElse { currentFilterKey() }
+        if (filterKey == currentFilterKey()) {
+          val rawTotal = state.totalResults ?: cachedLanguageCounts[language]
+          rawTotal?.let {
+            updateLanguageCount(filterKey = filterKey, language = language, count = it)
+          }
+          refreshMissingLanguageCounts()
         }
-        refreshMissingLanguageCounts()
       }
 
       is OnlineLibraryState.Error -> {
@@ -690,6 +709,12 @@ class OnlineLibraryViewModel @Inject constructor(
     cachedLanguageCounts[language] = count
     val visibleCount = computeVisibleTabCount(language, count)
     _uiState.update { state ->
+      val needsUpdate = state.tabs.any {
+        it.languageCode.orEmpty() == language && it.resultCount != visibleCount
+      }
+      if (!needsUpdate) {
+        return@update state
+      }
       val tabs = state.tabs.map { tab ->
         if (tab.languageCode.orEmpty() == language) tab.copy(resultCount = visibleCount) else tab
       }
@@ -703,7 +728,7 @@ class OnlineLibraryViewModel @Inject constructor(
       val tabs = state.tabs.map { tab ->
         tab.copy(resultCount = resolveVisibleTabCount(tab))
       }
-      state.copy(tabs = tabs)
+      if (tabs == state.tabs) state else state.copy(tabs = tabs)
     }
   }
 
@@ -729,12 +754,17 @@ class OnlineLibraryViewModel @Inject constructor(
 
     if (result.isCurrentTab) {
       totalPages = result.totalPages
+      val booksUnchanged = !result.isLoadMore &&
+        uiState.value.items.isNotEmpty() &&
+        networkBooks.value.hasSameBooksAs(result.updatedBooks)
       if (result.updatedBooks.isNotEmpty()) {
-        _uiState.update { it.copy(showNoContent = false) }
+        _uiState.update { if (it.showNoContent) it.copy(showNoContent = false) else it }
       }
-      networkBooks.emit(result.updatedBooks)
-      if (!result.isLoadMore && result.updatedBooks.isNotEmpty()) {
-        sendUiEvent(UiEvent.ScrollToTop)
+      if (!booksUnchanged) {
+        networkBooks.emit(result.updatedBooks)
+        if (!result.isLoadMore && result.updatedBooks.isNotEmpty()) {
+          sendUiEvent(UiEvent.ScrollToTop)
+        }
       }
       resetDownloadState()
       if (result.updatedBooks.isEmpty() || isAllRemoteBooksAlreadyDownloaded(result.updatedBooks)) {
@@ -744,6 +774,34 @@ class OnlineLibraryViewModel @Inject constructor(
       resetDownloadState()
     }
   }
+
+  private fun List<LibkiwixBook>.hasSameBooksAs(other: List<LibkiwixBook>): Boolean =
+    this === other ||
+      size == other.size &&
+      indices.all { index -> this[index].isSameContentAs(other[index]) }
+
+  private fun LibkiwixBook.isSameContentAs(other: LibkiwixBook): Boolean =
+    this === other ||
+      id.isNotBlank() &&
+      id == other.id &&
+      contentSignature() == other.contentSignature()
+
+  private fun LibkiwixBook.contentSignature(): List<Any?> = listOf(
+    title,
+    description,
+    language,
+    creator,
+    publisher,
+    date,
+    url,
+    articleCount,
+    mediaCount,
+    size,
+    bookName,
+    favicon,
+    tags,
+    path
+  )
 
   private suspend fun isAllRemoteBooksAlreadyDownloaded(updatedBooks: List<LibkiwixBook>): Boolean {
     if (updatedBooks.isEmpty()) return false
@@ -1018,26 +1076,35 @@ class OnlineLibraryViewModel @Inject constructor(
   }
 
   fun onSearchQueryChanged(query: String) {
-    _uiState.update {
-      it.copy(searchQuery = query.trim())
+    val trimmedQuery = query.trim()
+    _uiState.update { current ->
+      if (current.searchQuery == trimmedQuery) {
+        current
+      } else {
+        current.copy(searchQuery = trimmedQuery)
+      }
     }
   }
 
   fun closeSearchView() {
-    _uiState.update {
-      it.copy(searchQuery = "", isSearchActive = false)
+    _uiState.update { current ->
+      if (!current.isSearchActive && current.searchQuery.isEmpty()) {
+        current
+      } else {
+        current.copy(searchQuery = "", isSearchActive = false)
+      }
     }
   }
 
   fun openSearchView() {
-    _uiState.update {
-      it.copy(isSearchActive = true)
+    _uiState.update { current ->
+      if (current.isSearchActive) current else current.copy(isSearchActive = true)
     }
   }
 
   fun clearSearch() {
-    _uiState.update {
-      it.copy(searchQuery = "")
+    _uiState.update { current ->
+      if (current.searchQuery.isEmpty()) current else current.copy(searchQuery = "")
     }
   }
 

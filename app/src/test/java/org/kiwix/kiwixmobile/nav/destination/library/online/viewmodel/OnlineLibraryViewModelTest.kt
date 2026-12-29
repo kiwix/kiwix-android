@@ -36,10 +36,12 @@ import io.mockk.spyk
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -101,6 +103,7 @@ import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibr
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.UiEvent.ShowDialog
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.UiEvent.ShowNoSpaceSnackbar
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.UiEvent.ShowSnackbar
+import org.kiwix.kiwixmobile.zimManager.Fat32Checker.FileSystemState.CanWrite4GbFile
 import org.kiwix.kiwixmobile.zimManager.libraryView.AvailableSpaceCalculator
 import org.kiwix.kiwixmobile.zimManager.libraryView.LibraryListItem
 import org.kiwix.sharedFunctions.MainDispatcherRule
@@ -1508,7 +1511,7 @@ class OnlineLibraryViewModelTest {
     }
 
     @Test
-    fun `a filter change clears counts and ignores a late total from the previous search`() =
+    fun `a filter change keeps visible counts until refreshed and ignores late totals`() =
       runTest {
         advanceUntilIdle()
         coEvery { observeLibrary.prefetchLanguageTab("water", "books", "fra") } coAnswers {
@@ -1532,7 +1535,7 @@ class OnlineLibraryViewModelTest {
           Success(books = emptyList(), totalPages = 1, request = waterRequest, totalResults = 99)
         )
 
-        assertThat(viewModel.uiState.value.tabs.map { it.resultCount }).containsExactly(null, null)
+        assertThat(viewModel.uiState.value.tabs.map { it.resultCount }).containsExactly(50, null)
 
         viewModel.handleLibraryState(
           Success(
@@ -2079,6 +2082,99 @@ class OnlineLibraryViewModelTest {
 
         assertThat(viewModel.uiState.value.showScanningProgressBar).isFalse()
         assertThat(viewModel.networkBooks.value).containsExactly(book)
+      }
+
+    @Test
+    fun `unchanged results and counts do not refresh tabs, body items, or scroll position`() =
+      runTest {
+        every { observeItems.invoke(any(), any(), any(), any()) } answers {
+          thirdArg<Flow<List<LibkiwixBook>>>().map { books ->
+            books.map { LibraryListItem.BookItem(it, CanWrite4GbFile) }
+          }
+        }
+        viewModel.onClearedExposed()
+        viewModel = OnlineLibraryViewModel(
+          downloaderProvider,
+          kiwixDataStore,
+          bookUtils,
+          libkiwixBookOnDisk,
+          downloadDao,
+          availableSpaceCalculator,
+          permissionChecker,
+          context,
+          connectivityObserver,
+          connectivityManager,
+          observeItems,
+          resolveClick,
+          observeLibrary,
+          refreshAction,
+          observeNetwork,
+          storageDeviceProvider,
+          onlineLibraryTabsUseCase,
+          mainDispatcherRule.dispatcher
+        )
+        advanceUntilIdle()
+        coEvery { observeLibrary.prefetchLanguageTab("minecraf", "", "fra") } returns
+          OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 0, 0)
+        coEvery { observeLibrary.prefetchLanguageTab("minecraft", "", "fra") } returns
+          OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 0, 0)
+
+        val firstBook = LibkiwixBook(_id = "mc-1", _title = "Minecraft Wiki")
+        viewModel.handleFiltersChanged(
+          OnlineLibraryViewModel.FiltersInput("", "eng,fra", "minecraf", "")
+        )
+        viewModel.handleLibraryState(
+          Success(
+            books = listOf(firstBook),
+            totalPages = 1,
+            request = viewModel.currentRequest,
+            totalResults = 1
+          )
+        )
+        advanceUntilIdle()
+
+        val tabsBefore = viewModel.uiState.value.tabs
+        val itemsBefore = viewModel.uiState.value.items
+        assertThat(itemsBefore).hasSize(1)
+        val secondBook = LibkiwixBook(_id = "mc-1", _title = "Minecraft Wiki")
+
+        viewModel.uiEvents.test {
+          viewModel.handleFiltersChanged(
+            OnlineLibraryViewModel.FiltersInput("", "eng,fra", "minecraft", "")
+          )
+          assertThat(viewModel.uiState.value.tabs).isSameAs(tabsBefore)
+
+          viewModel.handleLibraryState(
+            Success(
+              books = listOf(secondBook),
+              totalPages = 1,
+              request = viewModel.currentRequest,
+              totalResults = 1
+            )
+          )
+          advanceUntilIdle()
+
+          expectNoEvents()
+          cancelAndIgnoreRemainingEvents()
+        }
+
+        assertThat(viewModel.uiState.value.tabs).isSameAs(tabsBefore)
+        assertThat(viewModel.uiState.value.items).isSameAs(itemsBefore)
+      }
+
+    @Test
+    fun `closing category dialog without changes does not re-trigger filter request`() =
+      runTest {
+        advanceUntilIdle()
+        viewModel.onlineLibraryRequest.test {
+          awaitItem()
+          viewModel.setShowCategoryDialog(true)
+          advanceTimeBy(600.milliseconds)
+          viewModel.setShowCategoryDialog(false)
+          advanceTimeBy(600.milliseconds)
+          expectNoEvents()
+          cancelAndIgnoreRemainingEvents()
+        }
       }
   }
 }

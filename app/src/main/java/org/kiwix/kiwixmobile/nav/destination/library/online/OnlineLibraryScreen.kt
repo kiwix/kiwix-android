@@ -38,7 +38,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -86,6 +86,7 @@ import org.kiwix.kiwixmobile.core.ui.components.KiwixAppBar
 import org.kiwix.kiwixmobile.core.ui.components.KiwixFloatingActionButton
 import org.kiwix.kiwixmobile.core.ui.components.KiwixSearchView
 import org.kiwix.kiwixmobile.core.ui.components.KiwixSnackbarHost
+import org.kiwix.kiwixmobile.core.ui.components.ONE
 import org.kiwix.kiwixmobile.core.ui.components.ProgressBarStyle
 import org.kiwix.kiwixmobile.core.ui.components.SwipeRefreshLayout
 import org.kiwix.kiwixmobile.core.ui.models.ActionMenuItem
@@ -286,6 +287,20 @@ private fun OnlineLibraryScreenContent(
   }
 }
 
+private fun buildOnlineLibraryItemKeys(items: List<LibraryListItem>): List<String> {
+  val seenCounts = HashMap<String, Int>(items.size)
+  return items.map { item ->
+    val baseKey = when (item) {
+      is DividerItem -> "divider_${item.id}_${item.sectionTitle}"
+      is LibraryListItem.BookItem -> "book_${item.book.id}"
+      is LibraryListItem.LibraryDownloadItem -> "download_${item.downloadId}_${item.id}"
+    }
+    val occurrence = seenCounts[baseKey] ?: ZERO
+    seenCounts[baseKey] = occurrence + ONE
+    if (occurrence == ZERO) baseKey else "${baseKey}_$occurrence"
+  }
+}
+
 @OptIn(FlowPreview::class)
 @Composable
 private fun OnlineLibraryList(
@@ -293,6 +308,7 @@ private fun OnlineLibraryList(
   lazyListState: LazyListState,
   onlineLibraryViewModel: OnlineLibraryViewModel
 ) {
+  val itemKeys = remember(state.items) { buildOnlineLibraryItemKeys(state.items) }
   LazyColumn(
     modifier = Modifier
       .fillMaxSize()
@@ -300,7 +316,11 @@ private fun OnlineLibraryList(
       .hideKeyboardOnLazyColumnScroll(lazyListState),
     state = lazyListState
   ) {
-    items(state.items) { item ->
+    itemsIndexed(
+      items = state.items,
+      key = { index, _ -> itemKeys[index] },
+      contentType = { _, item -> item::class }
+    ) { _, item ->
       when (item) {
         is DividerItem -> {
           if (item.id != Long.MIN_VALUE) {
