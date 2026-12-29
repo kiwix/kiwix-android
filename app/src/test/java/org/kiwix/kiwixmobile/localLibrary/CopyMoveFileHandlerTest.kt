@@ -1058,6 +1058,122 @@ class CopyMoveFileHandlerTest {
     }
 
     @Test
+    fun cancelledMove_removesPartialDestinationAndPreservesSourceAndExistingFiles() = runTest {
+      val originalFile = File(tempDir, "source.zim").apply { writeText("original contents") }
+      val existingFile = File(tempDir, "test.zim").apply { writeText("existing contents") }
+      val moveStarted = CompletableDeferred<File>()
+      coEvery {
+        fileOperationHandler.move(selectedFile, sourceUri, any(), any(), any())
+      } coAnswers {
+        val partialFile = arg<File>(3)
+        partialFile.writeText(originalFile.readText().take(4))
+        moveStarted.complete(partialFile)
+        awaitCancellation()
+      }
+
+      var returnedNormally = false
+      val moveJob = launch {
+        fileHandler.performMoveOperation(false)
+        returnedNormally = true
+      }
+      val partialFile = moveStarted.await()
+      assertTrue(partialFile.exists())
+      assertEquals("test_1.zim", partialFile.name)
+
+      moveJob.cancelAndJoin()
+
+      assertFalse(returnedNormally)
+      assertFalse(partialFile.exists())
+      assertEquals("original contents", originalFile.readText())
+      assertEquals("existing contents", existingFile.readText())
+      verify(exactly = 0) {
+        fileCopyMoveCallback.onError(any())
+        fileCopyMoveCallback.onFileMoved(any())
+      }
+      coVerify(exactly = 0) {
+        fileOperationHandler.delete(any(), any())
+      }
+    }
+
+    @Test
+    fun cancelledSourceDeletion_preservesCompletedMove() = runTest {
+      val originalFile = File(tempDir, "source.zim").apply { writeText("original contents") }
+      val movedFile = File(tempDir, "test.zim")
+      val sourceDeleted = CompletableDeferred<Unit>()
+      coEvery {
+        fileOperationHandler.move(selectedFile, sourceUri, any(), any(), any())
+      } coAnswers {
+        arg<File>(3).writeText(originalFile.readText())
+        true
+      }
+      coEvery {
+        fileOperationHandler.delete(sourceUri, selectedFile)
+      } coAnswers {
+        assertTrue(originalFile.delete())
+        sourceDeleted.complete(Unit)
+        awaitCancellation()
+      }
+
+      var returnedNormally = false
+      val moveJob = launch {
+        fileHandler.performMoveOperation(false)
+        returnedNormally = true
+      }
+      sourceDeleted.await()
+      moveJob.cancelAndJoin()
+
+      assertFalse(returnedNormally)
+      assertFalse(originalFile.exists())
+      assertTrue(movedFile.exists())
+      assertEquals("original contents", movedFile.readText())
+      verify(exactly = 0) {
+        fileCopyMoveCallback.onError(any())
+        fileCopyMoveCallback.onFileMoved(any())
+      }
+    }
+
+    @Test
+    fun cancelledMoveValidation_preservesCompletedDestinationAndSource() = runTest {
+      val originalFile = File(tempDir, "source.zim").apply { writeText("original contents") }
+      val movedFile = File(tempDir, "test.zim")
+      val validationStarted = CompletableDeferred<Unit>()
+      fileHandler.shouldValidateZimFile = true
+      mockkConstructor(ZimReaderSource::class)
+      coEvery {
+        fileOperationHandler.move(selectedFile, sourceUri, any(), any(), any())
+      } coAnswers {
+        arg<File>(3).writeText(originalFile.readText())
+        true
+      }
+      coEvery {
+        anyConstructed<ZimReaderSource>().createArchive(mainDispatcherRule.dispatcher)
+      } coAnswers {
+        validationStarted.complete(Unit)
+        awaitCancellation()
+      }
+
+      var returnedNormally = false
+      val moveJob = launch {
+        fileHandler.performMoveOperation(false)
+        returnedNormally = true
+      }
+      validationStarted.await()
+      moveJob.cancelAndJoin()
+
+      assertFalse(returnedNormally)
+      assertEquals("original contents", movedFile.readText())
+      assertEquals("original contents", originalFile.readText())
+      verify(exactly = 0) {
+        fileCopyMoveCallback.onError(any())
+        fileCopyMoveCallback.onFileMoved(any())
+        fileOperationHandler.rollbackMove(any(), any())
+      }
+      coVerify(exactly = 0) {
+        fileOperationHandler.delete(any(), any())
+      }
+    }
+
+    @Test
     fun copyThrowsException_handlesFileOperationError() = runTest {
       coEvery {
         fileOperationHandler.copy(any(), any(), any())

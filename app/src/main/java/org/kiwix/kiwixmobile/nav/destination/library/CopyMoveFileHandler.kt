@@ -343,9 +343,10 @@ class CopyMoveFileHandler @Inject constructor(
 
   private suspend fun moveZimFileToPublicAppDirectory() {
     val destinationFile = getDestinationFile()
+    var moveCompleted = false
     try {
       copyMoveProgressBarController.showProgress(getCopyMoveTitle())
-      val moveSuccess = fileOperationHandler.move(
+      moveCompleted = fileOperationHandler.move(
         selectedFile = requireSelectedFile(),
         sourceUri = requireSelectedFileUri(),
         destinationFolderUri = DocumentFile.fromFile(getSelectedStorageRoot()).uri,
@@ -353,7 +354,7 @@ class CopyMoveFileHandler @Inject constructor(
         copyMoveProgressBarController::updateProgress
       )
       withContext(mainDispatcher) {
-        if (moveSuccess) {
+        if (moveCompleted) {
           notifyFileOperationSuccess(destinationFile, requireSelectedFileUri())
         } else {
           handleFileOperationError(
@@ -362,6 +363,14 @@ class CopyMoveFileHandler @Inject constructor(
           )
         }
       }
+    } catch (cancelled: CancellationException) {
+      if (!moveCompleted) {
+        // A move can fall back to copying when the selected document has no parent.
+        withContext(NonCancellable) {
+          destinationFile.deleteFile(ioDispatcher)
+        }
+      }
+      throw cancelled
     } catch (ignore: Exception) {
       ignore.printStackTrace()
       handleFileOperationError(
@@ -424,6 +433,8 @@ class CopyMoveFileHandler @Inject constructor(
       // create archive object, and check if it has the mainEntry or not to validate the ZIM file.
       archive = ZimReaderSource(destinationFile).createArchive(ioDispatcher)
       archive?.hasMainEntry() == true
+    } catch (cancelled: CancellationException) {
+      throw cancelled
     } catch (_: Exception) {
       // if it is a invalid ZIM file
       false
