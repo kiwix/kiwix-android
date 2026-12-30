@@ -40,12 +40,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.MultiplePermissionsState
 import com.google.accompanist.permissions.PermissionState
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
-import com.google.accompanist.permissions.rememberPermissionState
 import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.R.string
 import org.kiwix.kiwixmobile.core.extensions.handlePermissionRequest
 import org.kiwix.kiwixmobile.core.extensions.navigateToAppSettings
+import org.kiwix.kiwixmobile.core.extensions.rememberKiwixMultiplePermissionsState
+import org.kiwix.kiwixmobile.core.extensions.rememberKiwixPermissionState
 import org.kiwix.kiwixmobile.core.extensions.startActivityWithContext
 import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.page.SEARCH_ICON_TESTING_TAG
@@ -73,39 +73,35 @@ internal fun LocalFileTransferScreenRoute(
   }
   val context = LocalContext.current
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  val locationPermissions = rememberMultiplePermissionsState(viewModel.locationPermission)
-  val storagePermission = if (uiState.isWritePermissionRequired) {
-    rememberPermissionState(WRITE_EXTERNAL_STORAGE)
-  } else {
-    null
-  }
+  val locationPermissions = rememberKiwixMultiplePermissionsState(
+    permissions = viewModel.locationPermission,
+    onGranted = viewModel::onPermissionGranted,
+    onPermanentlyDenied = {
+      viewModel.onPermissionRationaleRequired(viewModel.locationPermission)
+    }
+  )
+  val storagePermission = rememberStoragePermissionState(
+    isWritePermissionRequired = uiState.isWritePermissionRequired,
+    onGranted = viewModel::onPermissionGranted,
+    onPermanentlyDenied = {
+      viewModel.onPermissionRationaleRequired(listOf(WRITE_EXTERNAL_STORAGE))
+    }
+  )
   val enableLocationServicesLauncher =
     rememberLauncherForActivityResult(StartActivityForResult()) {
       if (it.resultCode != Activity.RESULT_OK && !viewModel.isLocationServiceEnabled) {
         context.toast(string.permission_refused_location)
       }
     }
-  LaunchedEffect(Unit) {
-    viewModel.events.collect { event ->
-      when (event) {
-        NavigateBack -> navigateBack()
-        is ShowDialog -> handleDialog(
-          dialog = event.dialog,
-          context = context,
-          alertDialogShower = alertDialogShower,
-          enableLocationServicesLauncher = enableLocationServicesLauncher
-        )
-
-        is RequestPermission -> handlePermissionRequest(
-          permissions = event.permissions,
-          locationPermissions = locationPermissions,
-          storagePermission = storagePermission,
-          onPermissionGranted = viewModel::onPermissionGranted,
-          onPermissionRationaleRequired = viewModel::onPermissionRationaleRequired
-        )
-      }
-    }
-  }
+  ObserveLocalFileTransferEvents(
+    viewModel = viewModel,
+    context = context,
+    alertDialogShower = alertDialogShower,
+    enableLocationServicesLauncher = enableLocationServicesLauncher,
+    locationPermissions = locationPermissions,
+    storagePermission = storagePermission,
+    navigateBack = navigateBack
+  )
 
   KiwixTheme {
     LocalFileTransferScreen(
@@ -183,20 +179,64 @@ private fun handleDialog(
 }
 
 @OptIn(ExperimentalPermissionsApi::class)
+@Composable
+private fun ObserveLocalFileTransferEvents(
+  viewModel: LocalFileTransferViewModel,
+  context: Context,
+  alertDialogShower: AlertDialogShower,
+  enableLocationServicesLauncher: ManagedActivityResultLauncher<Intent, ActivityResult>,
+  locationPermissions: MultiplePermissionsState,
+  storagePermission: PermissionState?,
+  navigateBack: () -> Unit
+) {
+  LaunchedEffect(Unit) {
+    viewModel.events.collect { event ->
+      when (event) {
+        NavigateBack -> navigateBack()
+        is ShowDialog -> handleDialog(
+          dialog = event.dialog,
+          context = context,
+          alertDialogShower = alertDialogShower,
+          enableLocationServicesLauncher = enableLocationServicesLauncher
+        )
+
+        is RequestPermission -> handlePermissionRequest(
+          permissions = event.permissions,
+          locationPermissions = locationPermissions,
+          storagePermission = storagePermission,
+          onPermissionGranted = viewModel::onPermissionGranted
+        )
+      }
+    }
+  }
+}
+
+@OptIn(ExperimentalPermissionsApi::class)
+@Composable
+private fun rememberStoragePermissionState(
+  isWritePermissionRequired: Boolean,
+  onGranted: () -> Unit,
+  onPermanentlyDenied: () -> Unit
+): PermissionState? = if (isWritePermissionRequired) {
+  rememberKiwixPermissionState(
+    permission = WRITE_EXTERNAL_STORAGE,
+    onGranted = onGranted,
+    onPermanentlyDenied = onPermanentlyDenied
+  )
+} else {
+  null
+}
+
+@OptIn(ExperimentalPermissionsApi::class)
 private fun handlePermissionRequest(
   permissions: List<String>,
   locationPermissions: MultiplePermissionsState,
   storagePermission: PermissionState?,
-  onPermissionGranted: () -> Unit,
-  onPermissionRationaleRequired: (List<String>) -> Unit
+  onPermissionGranted: () -> Unit
 ) {
   if (permissions.contains(WRITE_EXTERNAL_STORAGE)) {
-    storagePermission?.handlePermissionRequest(onPermissionGranted) {
-      onPermissionRationaleRequired(permissions)
-    }
+    storagePermission?.handlePermissionRequest(onPermissionGranted)
   } else {
-    locationPermissions.handlePermissionRequest(onPermissionGranted) {
-      onPermissionRationaleRequired(permissions)
-    }
+    locationPermissions.handlePermissionRequest(onPermissionGranted)
   }
 }

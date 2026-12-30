@@ -84,9 +84,11 @@ class BrandedDownloadViewModel @Inject constructor(
   }
 
   fun onNotificationPermissionResult(granted: Boolean) {
-    if (granted) {
-      viewModelScope.launch(ioDispatcher) {
+    viewModelScope.launch(ioDispatcher) {
+      if (granted) {
         actions.emit(ClickedDownload)
+      } else {
+        _effects.emit(requestNotificationPermission.onPermissionDeniedEffect)
       }
     }
   }

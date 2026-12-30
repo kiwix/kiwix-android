@@ -72,14 +72,42 @@ class RequestNotificationPermissionTest {
     private val activity: CoreMainActivity = mockk()
 
     @Test
-    fun invokeWith_rationaleNotRequired_returnsRequestNotificationPermission() {
-      every {
-        kiwixPermissionChecker.shouldShowRationale(activity, POST_NOTIFICATIONS)
-      } returns false
-
+    fun invokeWith_coreMainActivity_returnsRequestNotificationPermission() {
       val request = requestNotificationPermission.invokeWith(activity)
 
       assertEquals(NotificationPermissionAction.RequestNotificationPermission, request)
+
+      verify(exactly = 0) {
+        kiwixPermissionChecker.shouldShowRationale(any(), any())
+      }
+
+      verify(exactly = 0) {
+        alertDialogShower.show(any(), any())
+      }
+    }
+
+    @Test
+    fun onPermissionDenied_nonCoreMainActivity_doesNotShowDialog() {
+      val nonCoreActivity: AppCompatActivity = mockk()
+
+      requestNotificationPermission.onPermissionDeniedEffect.invokeWith(nonCoreActivity)
+
+      verify(exactly = 0) {
+        kiwixPermissionChecker.shouldShowRationale(any(), any())
+      }
+
+      verify(exactly = 0) {
+        alertDialogShower.show(any(), any())
+      }
+    }
+
+    @Test
+    fun onPermissionDenied_whenShouldShowRationale_doesNotShowDialog() {
+      every {
+        kiwixPermissionChecker.shouldShowRationale(activity, POST_NOTIFICATIONS)
+      } returns true
+
+      requestNotificationPermission.onPermissionDeniedEffect.invokeWith(activity)
 
       verify(exactly = 1) {
         kiwixPermissionChecker.shouldShowRationale(activity, POST_NOTIFICATIONS)
@@ -91,17 +119,12 @@ class RequestNotificationPermissionTest {
     }
 
     @Test
-    fun invokeWith_rationaleRequired_showsDialogAndReturnsNone() {
+    fun onPermissionDenied_whenPermanentlyDenied_showsDialog() {
       every {
         kiwixPermissionChecker.shouldShowRationale(activity, POST_NOTIFICATIONS)
-      } returns true
+      } returns false
 
-      val request = requestNotificationPermission.invokeWith(activity)
-
-      assertEquals(
-        NotificationPermissionAction.None,
-        request
-      )
+      requestNotificationPermission.onPermissionDeniedEffect.invokeWith(activity)
 
       verify(exactly = 1) {
         kiwixPermissionChecker.shouldShowRationale(activity, POST_NOTIFICATIONS)
