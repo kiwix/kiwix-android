@@ -38,6 +38,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalPermissionsApi::class)
@@ -48,7 +50,10 @@ class RememberKiwixPermissionStateTest {
   @JvmField
   val composeTestRule = createComposeRule()
 
-  private fun fakeRegistryOwner(result: Any): ActivityResultRegistryOwner =
+  private fun fakeRegistryOwner(
+    result: Any,
+    onBeforeDispatch: () -> Unit = {}
+  ): ActivityResultRegistryOwner =
     object : ActivityResultRegistryOwner {
       override val activityResultRegistry: ActivityResultRegistry =
         object : ActivityResultRegistry() {
@@ -58,6 +63,7 @@ class RememberKiwixPermissionStateTest {
             input: I,
             options: ActivityOptionsCompat?
           ) {
+            onBeforeDispatch()
             @Suppress("UNCHECKED_CAST")
             dispatchResult(requestCode, result as O)
           }
@@ -88,6 +94,31 @@ class RememberKiwixPermissionStateTest {
   }
 
   @Test
+  fun rememberKiwixPermissionState_whenGranted_invokesOnGranted() {
+    var capturedState: PermissionState? = null
+    var grantedCount = 0
+    var permanentlyDeniedCount = 0
+    composeTestRule.setContent {
+      CompositionLocalProvider(LocalActivityResultRegistryOwner provides fakeRegistryOwner(true)) {
+        capturedState = rememberKiwixPermissionState(
+          permission = POST_NOTIFICATIONS,
+          onGranted = { grantedCount++ },
+          onPermanentlyDenied = { permanentlyDeniedCount++ }
+        )
+      }
+    }
+
+    composeTestRule.waitForIdle()
+    composeTestRule.runOnIdle {
+      capturedState?.handlePermissionRequest(onGranted = { grantedCount++ })
+    }
+    composeTestRule.waitForIdle()
+
+    assertEquals(1, grantedCount)
+    assertEquals(0, permanentlyDeniedCount)
+  }
+
+  @Test
   fun rememberKiwixMultiplePermissionsState_whenPermanentlyDenied_invokesCallback() {
     val permissions = listOf(READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE)
     val deniedResult = permissions.associateWith { false }
@@ -112,5 +143,37 @@ class RememberKiwixPermissionStateTest {
     composeTestRule.waitForIdle()
 
     assertEquals(1, permanentlyDeniedCount)
+  }
+
+  @Test
+  fun rememberKiwixMultiplePermissionsState_whenGranted_invokesOnGranted() {
+    val permissions = listOf(READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE)
+    val grantedResult = permissions.associateWith { true }
+    var capturedState: MultiplePermissionsState? = null
+    var grantedCount = 0
+    var permanentlyDeniedCount = 0
+    composeTestRule.setContent {
+      CompositionLocalProvider(
+        LocalActivityResultRegistryOwner provides fakeRegistryOwner(grantedResult) {
+          shadowOf(RuntimeEnvironment.getApplication())
+            .grantPermissions(READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE)
+        }
+      ) {
+        capturedState = rememberKiwixMultiplePermissionsState(
+          permissions = permissions,
+          onGranted = { grantedCount++ },
+          onPermanentlyDenied = { permanentlyDeniedCount++ }
+        )
+      }
+    }
+
+    composeTestRule.waitForIdle()
+    composeTestRule.runOnIdle {
+      capturedState?.handlePermissionRequest(onGranted = { grantedCount++ })
+    }
+    composeTestRule.waitForIdle()
+
+    assertEquals(1, grantedCount)
+    assertEquals(0, permanentlyDeniedCount)
   }
 }
