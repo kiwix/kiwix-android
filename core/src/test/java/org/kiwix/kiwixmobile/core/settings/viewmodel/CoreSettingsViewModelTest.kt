@@ -307,6 +307,21 @@ internal class CoreSettingsViewModelTest {
   }
 
   @Nested
+  inner class OnResume {
+    @Test
+    fun `onResume refreshes only the permission item`() = runTest {
+      val spyViewModel = spykViewModel()
+
+      spyViewModel.onResume()
+      advanceUntilIdle()
+
+      coVerify(exactly = 1) { spyViewModel.showPermissionItem() }
+      coVerify(exactly = 0) { spyViewModel.initialize() }
+      coVerify(exactly = 0) { spyViewModel.setStorage() }
+    }
+  }
+
+  @Nested
   inner class PreferenceSetters {
     @Test
     fun `setAppTheme delegates to kiwixDataStore`() = runTest {
