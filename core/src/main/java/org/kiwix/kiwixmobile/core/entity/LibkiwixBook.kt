@@ -152,4 +152,34 @@ data class LibkiwixBook(
 
   // Only use the book's id to generate a hash code
   override fun hashCode(): Int = id.hashCode()
+
+  fun isSameContentAs(other: LibkiwixBook): Boolean =
+    this === other ||
+      id.isNotBlank() &&
+      id == other.id &&
+      contentSignature() == other.contentSignature()
+
+  private fun contentSignature(): List<Any?> = listOf(
+    title,
+    description,
+    language,
+    creator,
+    publisher,
+    date,
+    url,
+    articleCount,
+    mediaCount,
+    size,
+    bookName,
+    favicon,
+    tags,
+    path
+  )
 }
+
+fun List<LibkiwixBook>.hasSameBooksAs(other: List<LibkiwixBook>): Boolean =
+  this === other ||
+    size == other.size &&
+    indices.all { index ->
+      this[index] === other[index] || this[index].isSameContentAs(other[index])
+    }

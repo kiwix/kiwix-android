@@ -59,6 +59,7 @@ import org.kiwix.kiwixmobile.core.dao.LibkiwixBookOnDisk
 import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.downloader.Downloader
 import org.kiwix.kiwixmobile.core.entity.LibkiwixBook
+import org.kiwix.kiwixmobile.core.entity.hasSameBooksAs
 import org.kiwix.kiwixmobile.core.utils.BookUtils
 import org.kiwix.kiwixmobile.core.utils.EXTERNAL_SELECT_POSITION
 import org.kiwix.kiwixmobile.core.utils.INTERNAL_SELECT_POSITION
@@ -345,19 +346,12 @@ class OnlineLibraryViewModel @Inject constructor(
   private fun updateLibraryItems(items: List<LibraryListItem>) {
     val showNoContent = items.isEmpty()
     val noContentMessage = noContentMessageWhenItemsComesFromOnlineSource(items)
-    _uiState.update { current ->
-      if (current.items == items &&
-        current.showNoContent == showNoContent &&
-        current.noContentMessage == noContentMessage
-      ) {
-        current
-      } else {
-        current.copy(
-          items = items,
-          noContentMessage = noContentMessage,
-          showNoContent = showNoContent
-        )
-      }
+    _uiState.updateIfChanged { current ->
+      current.copy(
+        items = items,
+        noContentMessage = noContentMessage,
+        showNoContent = showNoContent
+      )
     }
   }
 
@@ -419,17 +413,11 @@ class OnlineLibraryViewModel @Inject constructor(
     val tabsWithCounts = result.tabs.map { tab ->
       tab.copy(resultCount = resolveVisibleTabCount(tab))
     }
-    _uiState.update { current ->
-      val tabsChanged = tabsWithCounts != current.tabs
-      val indexChanged = result.selectedTabIndex != current.selectedTabIndex
-      if (!tabsChanged && !indexChanged) {
-        current
-      } else {
-        current.copy(
-          tabs = if (tabsChanged) tabsWithCounts else current.tabs,
-          selectedTabIndex = result.selectedTabIndex
-        )
-      }
+    _uiState.updateIfChanged { current ->
+      current.copy(
+        tabs = tabsWithCounts,
+        selectedTabIndex = result.selectedTabIndex
+      )
     }
     val newRequest = result.newRequest
     if (newRequest != null) {
@@ -708,13 +696,7 @@ class OnlineLibraryViewModel @Inject constructor(
     if (filterKey != currentFilterKey()) return
     cachedLanguageCounts[language] = count
     val visibleCount = computeVisibleTabCount(language, count)
-    _uiState.update { state ->
-      val needsUpdate = state.tabs.any {
-        it.languageCode.orEmpty() == language && it.resultCount != visibleCount
-      }
-      if (!needsUpdate) {
-        return@update state
-      }
+    _uiState.updateIfChanged { state ->
       val tabs = state.tabs.map { tab ->
         if (tab.languageCode.orEmpty() == language) tab.copy(resultCount = visibleCount) else tab
       }
@@ -728,7 +710,7 @@ class OnlineLibraryViewModel @Inject constructor(
       val tabs = state.tabs.map { tab ->
         tab.copy(resultCount = resolveVisibleTabCount(tab))
       }
-      if (tabs == state.tabs) state else state.copy(tabs = tabs)
+      state.copy(tabs = tabs)
     }
   }
 
@@ -758,7 +740,7 @@ class OnlineLibraryViewModel @Inject constructor(
         uiState.value.items.isNotEmpty() &&
         networkBooks.value.hasSameBooksAs(result.updatedBooks)
       if (result.updatedBooks.isNotEmpty()) {
-        _uiState.update { if (it.showNoContent) it.copy(showNoContent = false) else it }
+        _uiState.update { it.copy(showNoContent = false) }
       }
       if (!booksUnchanged) {
         networkBooks.emit(result.updatedBooks)
@@ -774,34 +756,6 @@ class OnlineLibraryViewModel @Inject constructor(
       resetDownloadState()
     }
   }
-
-  private fun List<LibkiwixBook>.hasSameBooksAs(other: List<LibkiwixBook>): Boolean =
-    this === other ||
-      size == other.size &&
-      indices.all { index -> this[index].isSameContentAs(other[index]) }
-
-  private fun LibkiwixBook.isSameContentAs(other: LibkiwixBook): Boolean =
-    this === other ||
-      id.isNotBlank() &&
-      id == other.id &&
-      contentSignature() == other.contentSignature()
-
-  private fun LibkiwixBook.contentSignature(): List<Any?> = listOf(
-    title,
-    description,
-    language,
-    creator,
-    publisher,
-    date,
-    url,
-    articleCount,
-    mediaCount,
-    size,
-    bookName,
-    favicon,
-    tags,
-    path
-  )
 
   private suspend fun isAllRemoteBooksAlreadyDownloaded(updatedBooks: List<LibkiwixBook>): Boolean {
     if (updatedBooks.isEmpty()) return false
@@ -1076,35 +1030,33 @@ class OnlineLibraryViewModel @Inject constructor(
   }
 
   fun onSearchQueryChanged(query: String) {
-    val trimmedQuery = query.trim()
-    _uiState.update { current ->
-      if (current.searchQuery == trimmedQuery) {
-        current
-      } else {
-        current.copy(searchQuery = trimmedQuery)
-      }
+    _uiState.update {
+      it.copy(searchQuery = query.trim())
     }
   }
 
   fun closeSearchView() {
-    _uiState.update { current ->
-      if (!current.isSearchActive && current.searchQuery.isEmpty()) {
-        current
-      } else {
-        current.copy(searchQuery = "", isSearchActive = false)
-      }
+    _uiState.update {
+      it.copy(searchQuery = "", isSearchActive = false)
     }
   }
 
   fun openSearchView() {
-    _uiState.update { current ->
-      if (current.isSearchActive) current else current.copy(isSearchActive = true)
+    _uiState.update {
+      it.copy(isSearchActive = true)
     }
   }
 
   fun clearSearch() {
-    _uiState.update { current ->
-      if (current.searchQuery.isEmpty()) current else current.copy(searchQuery = "")
+    _uiState.update {
+      it.copy(searchQuery = "")
+    }
+  }
+
+  private inline fun <T> MutableStateFlow<T>.updateIfChanged(compute: (T) -> T) {
+    update { current ->
+      val next = compute(current)
+      if (next == current) current else next
     }
   }
 
