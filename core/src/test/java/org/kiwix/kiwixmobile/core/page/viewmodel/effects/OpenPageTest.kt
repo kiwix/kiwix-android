@@ -35,6 +35,7 @@ internal class OpenPageTest {
 
   @Test
   fun `invokeWith navigates to page with historyUrl`() {
+    every { zimReaderContainer.id } returns null
     every { zimReaderContainer.zimReaderSource } returns zimReaderSource
     OpenPage(page, zimReaderContainer).invokeWith(activity)
     verify {
@@ -44,10 +45,39 @@ internal class OpenPageTest {
 
   @Test
   fun `invokeWith navigates to page with historyUrl and zimFilePath`() {
+    every { zimReaderContainer.id } returns null
     every { zimReaderContainer.zimReaderSource } returns null
     OpenPage(page, zimReaderContainer).invokeWith(activity)
     verify {
       activity.openPage(page.url, page.zimReaderSource!!)
     }
+  }
+
+  @Test
+  fun `invokeWith opens the page in the open book when the zim id matches but the file moved`() {
+    val movedSource: ZimReaderSource = mockk()
+    every { zimReaderContainer.id } returns page.zimId
+    every { zimReaderContainer.zimReaderSource } returns movedSource
+    val readerActivity: CoreMainActivity = mockk(relaxed = true)
+    OpenPage(page, zimReaderContainer).invokeWith(readerActivity)
+    verify(exactly = 0) { readerActivity.openPage(page.url, zimReaderSource) }
+    verify { readerActivity.openPage(page.url) }
+  }
+
+  @Test
+  fun `invokeWith opens the book of the page when both the zim id and the file differ`() {
+    every { zimReaderContainer.id } returns "anotherZimId"
+    every { zimReaderContainer.zimReaderSource } returns mockk()
+    OpenPage(page, zimReaderContainer).invokeWith(activity)
+    verify { activity.openPage(page.url, zimReaderSource) }
+  }
+
+  @Test
+  fun `invokeWith compares paths when the page has no zim id`() {
+    val pageWithoutId = PageImpl(zimReaderSource = zimReaderSource, zimId = "")
+    every { zimReaderContainer.id } returns "zimId"
+    every { zimReaderContainer.zimReaderSource } returns zimReaderSource
+    OpenPage(pageWithoutId, zimReaderContainer).invokeWith(activity)
+    verify { activity.openPage(pageWithoutId.url) }
   }
 }
