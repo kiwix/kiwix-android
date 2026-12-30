@@ -1174,6 +1174,45 @@ class CopyMoveFileHandlerTest {
     }
 
     @Test
+    fun cancelledCopyValidation_preservesCompletedCopy() = runTest {
+      val originalFile = File(tempDir, "source.zim").apply { writeText("original contents") }
+      val copiedFile = File(tempDir, "test.zim")
+      val validationStarted = CompletableDeferred<Unit>()
+      fileHandler.shouldValidateZimFile = true
+      mockkConstructor(ZimReaderSource::class)
+      coEvery {
+        fileOperationHandler.copy(sourceUri, any(), any())
+      } coAnswers {
+        secondArg<File>().writeText(originalFile.readText())
+      }
+      coEvery {
+        anyConstructed<ZimReaderSource>().createArchive(mainDispatcherRule.dispatcher)
+      } coAnswers {
+        validationStarted.complete(Unit)
+        awaitCancellation()
+      }
+
+      var returnedNormally = false
+      val copyJob = launch {
+        fileHandler.performCopyOperation(false)
+        returnedNormally = true
+      }
+      validationStarted.await()
+      copyJob.cancelAndJoin()
+
+      assertFalse(returnedNormally)
+      assertEquals("original contents", copiedFile.readText())
+      assertEquals("original contents", originalFile.readText())
+      verify(exactly = 0) {
+        fileCopyMoveCallback.onError(any())
+        fileCopyMoveCallback.onFileCopied(any())
+      }
+      coVerify(exactly = 0) {
+        fileOperationHandler.delete(any(), any())
+      }
+    }
+
+    @Test
     fun copyThrowsException_handlesFileOperationError() = runTest {
       coEvery {
         fileOperationHandler.copy(any(), any(), any())
