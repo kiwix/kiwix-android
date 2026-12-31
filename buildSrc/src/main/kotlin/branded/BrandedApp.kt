@@ -24,7 +24,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-const val dateFormat = "YYYY-MM"
+const val dateFormat = "yyyy-MM"
 
 data class BrandedApp(
   val name: String,
@@ -80,5 +80,7 @@ private fun versionNameFromUrl(url: String) =
       }
     }
 
-private fun formatCurrentDate(pattern: String = dateFormat) =
-  Date().let(SimpleDateFormat(pattern, Locale.ROOT)::format)
+private fun formatCurrentDate(pattern: String = dateFormat) = formatDate(Date(), pattern)
+
+internal fun formatDate(date: Date, pattern: String = dateFormat): String =
+  SimpleDateFormat(pattern, Locale.ROOT).format(date)
