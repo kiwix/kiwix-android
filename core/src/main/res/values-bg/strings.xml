@@ -106,9 +106,9 @@
   <string name="tts_not_enabled" fuzzy="true">Текст към говор не е позволен за този ZIM файл</string>
   <string name="next">Следващи</string>
   <string name="previous">Предишни</string>
-  <string name="wifi_only_title">Ще позволите ли смъкването на съдържание, чрез мобилната мрежа?</string>
+  <string name="wifi_only_title" fuzzy="true">Ще позволите ли смъкването на съдържание, чрез мобилната мрежа?</string>
   <string name="wifi_only_msg">Ако изберете “Да”, няма да бъдете предупреждавани повече. Иначе, винаги можете да промените това в Настройки.</string>
-  <string name="pref_wifi_only">Смъквай съдържание само чрез  WiFi</string>
+  <string name="pref_wifi_only" fuzzy="true">Смъквай съдържание само чрез  WiFi</string>
   <string name="time_day">ден</string>
   <string name="time_hour">ч.</string>
   <string name="time_minute">мин.</string>

@@ -159,9 +159,9 @@
   <string name="texttospeech_error" fuzzy="true">Gabim i papritur në “Tekst në të Folur”. Ju lutemi, riprovoni</string>
   <string name="next">Pasuesi</string>
   <string name="previous">E mëparshmja</string>
-  <string name="wifi_only_title">Të lejohet shkarkim lënde përmes rrjetit celular?</string>
+  <string name="wifi_only_title" fuzzy="true">Të lejohet shkarkim lënde përmes rrjetit celular?</string>
   <string name="wifi_only_msg">Nëse zgjidhni “Po”, s’do të sinjalizoheni më në të ardhmen. Sidoqoftë, mundeni përherë ta ndryshoni këtë, te Rregullimet</string>
-  <string name="pref_wifi_only">Shkarko lëndë vetëm përmes WiFi-it</string>
+  <string name="pref_wifi_only" fuzzy="true">Shkarko lëndë vetëm përmes WiFi-it</string>
   <string name="time_day">ditë</string>
   <string name="time_hour">h</string>
   <string name="time_minute">min.</string>

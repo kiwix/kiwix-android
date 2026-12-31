@@ -156,9 +156,9 @@
   <string name="texttospeech_error" fuzzy="true">Hitilafu isiyotarajiwa katika Maandishi hadi Hotuba. Tafadhali jaribu tena</string>
   <string name="next">Ijayo</string>
   <string name="previous">-liyopita</string>
-  <string name="wifi_only_title">Ungependa kuruhusu upakuaji wa maudhui kupitia mtandao wa simu?</string>
+  <string name="wifi_only_title" fuzzy="true">Ungependa kuruhusu upakuaji wa maudhui kupitia mtandao wa simu?</string>
   <string name="wifi_only_msg">Ukichagua “Ndiyo“ hutaonywa siku zijazo. Hata hivyo, unaweza kubadilisha hii kila wakati katika Mipangilio</string>
-  <string name="pref_wifi_only">Pakua maudhui tu kupitia WiFi</string>
+  <string name="pref_wifi_only" fuzzy="true">Pakua maudhui tu kupitia WiFi</string>
   <string name="time_day">siku</string>
   <string name="time_hour">h</string>
   <string name="time_minute">dakika</string>
@@ -296,6 +296,7 @@
   <string name="not_allowed">Hairuhusiwi</string>
   <string name="system_unable_to_grant_permission_message">Mfumo hauwezi kutoa ruhusa!</string>
   <string name="allow">Ruhusu</string>
+  <string name="swipe_down_for_library">Telezesha kidole Chini kwa Maktaba</string>
   <string name="no_notes">Hakuna Vidokezo</string>
   <string name="notes_from_all_books">Tazama Historia Kutoka kwa Vitabu Vyote</string>
   <string name="search_notes">Tafuta Vidokezo</string>

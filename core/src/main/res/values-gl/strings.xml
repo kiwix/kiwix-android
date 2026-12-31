@@ -117,9 +117,9 @@
   <string name="tts_not_enabled">A lectura en voz alta non está activa para este ficheiro ZIM</string>
   <string name="next">Seguinte</string>
   <string name="previous">Anterior</string>
-  <string name="wifi_only_title">Permitir descargar contido mediante a rede móbil?</string>
+  <string name="wifi_only_title" fuzzy="true">Permitir descargar contido mediante a rede móbil?</string>
   <string name="wifi_only_msg">Se escolle “Si”, non será advertido no futuro. Porén, sempre pode cambiar isto en Configuración</string>
-  <string name="pref_wifi_only">Descargar contido só mediante WiFi</string>
+  <string name="pref_wifi_only" fuzzy="true">Descargar contido só mediante WiFi</string>
   <string name="time_day">día</string>
   <string name="time_hour">h</string>
   <string name="time_minute">min</string>

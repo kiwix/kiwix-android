@@ -156,9 +156,9 @@
   <string name="texttospeech_error" fuzzy="true">Alahiʒiba chiriŋ sabbu zaŋ chaŋ yɛligu ni. Pahimi suɣilo labi niŋ</string>
   <string name="next">Din paya</string>
   <string name="previous">Din gari</string>
-  <string name="wifi_only_title">Timi deebu soli a nucheebaŋ ni?</string>
+  <string name="wifi_only_title" fuzzy="true">Timi deebu soli a nucheebaŋ ni?</string>
   <string name="wifi_only_msg">Di yi niŋ ka a piigi “iin“ a kuli nya saɣisigu dahinshɛli. Amaa a ni tooi niŋ taɣibu a bintaɣindisi ni saha shɛli kam</string>
-  <string name="pref_wifi_only">Zaŋmi WiFi koŋko deei lahabali</string>
+  <string name="pref_wifi_only" fuzzy="true">Zaŋmi WiFi koŋko deei lahabali</string>
   <string name="time_day">Dabisili</string>
   <string name="time_hour">h</string>
   <string name="time_minute">min</string>
@@ -306,6 +306,7 @@
   <string name="not_allowed">Soli kani</string>
   <string name="system_unable_to_grant_permission_message">Di puuni bi tooi ti soli!</string>
   <string name="allow">Saɣima</string>
+  <string name="swipe_down_for_library">Dihimi gbuni zaŋ n-ti Karimbu shee</string>
   <string name="no_notes">Lahabaya kani</string>
   <string name="notes_from_all_books">Lihimi Lahabaya din Yina Buku nima Zaa ni</string>
   <string name="search_notes">Vihimi lahabaya</string>

@@ -151,9 +151,9 @@
   <string name="texttospeech_error" fuzzy="true">Kuskuren da ba a tsammani a cikin Rubutu zuwa Jawabi. Da fatan a sake gwadawa</string>
   <string name="next">Na gaba</string>
   <string name="previous">A baya</string>
-  <string name="wifi_only_title">Bada izinin zazzage abun ciki ta hanyar sadarwar wayar hannu?</string>
+  <string name="wifi_only_title" fuzzy="true">Bada izinin zazzage abun ciki ta hanyar sadarwar wayar hannu?</string>
   <string name="wifi_only_msg">Idan ka zaɓi “Ee” ba za a yi maka gargaɗi nan gaba ba. Koyaya, koyaushe kuna iya canza wannan a cikin Saituna</string>
-  <string name="pref_wifi_only">Zazzage abun ciki ta hanyar WiFi kawai</string>
+  <string name="pref_wifi_only" fuzzy="true">Zazzage abun ciki ta hanyar WiFi kawai</string>
   <string name="time_day">Rana</string>
   <string name="time_hour">h</string>
   <string name="time_minute">min</string>
@@ -297,6 +297,7 @@
   <string name="not_allowed">Ba a yarda ba</string>
   <string name="system_unable_to_grant_permission_message">Tsarin baya iya ba da izini!</string>
   <string name="allow">Izini</string>
+  <string name="swipe_down_for_library">Danna ƙasa don Laburare</string>
   <string name="no_notes">Babu Bayani</string>
   <string name="notes_from_all_books">Duba Tarihi Daga Duk Littattafai</string>
   <string name="search_notes">Binciken Bayanan kula</string>

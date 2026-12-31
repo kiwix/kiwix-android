@@ -154,9 +154,9 @@
   <string name="tts_not_enabled">Les-høyt er ikke aktivert for denne ZIM-filen</string>
   <string name="next">Neste</string>
   <string name="previous">Forrige</string>
-  <string name="wifi_only_title">Vil du tillate nedlasting av innhold via mobilnettverket?</string>
+  <string name="wifi_only_title" fuzzy="true">Vil du tillate nedlasting av innhold via mobilnettverket?</string>
   <string name="wifi_only_msg">Hvis du velger «Ja» vil du ikke bli advart i fremtiden. Du kan imidlertid alltid endre dette i Innstillinger</string>
-  <string name="pref_wifi_only">Last ned innhold kun via WiFi</string>
+  <string name="pref_wifi_only" fuzzy="true">Last ned innhold kun via WiFi</string>
   <string name="time_day">dag</string>
   <string name="time_hour">t</string>
   <string name="time_minute">min</string>
@@ -252,6 +252,7 @@
   <string name="not_allowed">Ikke tillatt</string>
   <string name="system_unable_to_grant_permission_message">Systemet kan ikke gi tillatelse!</string>
   <string name="allow">Tillat</string>
+  <string name="swipe_down_for_library">Sveip ned for Bibliotek</string>
   <string name="no_notes">Ingen merknader</string>
   <string name="notes_from_all_books">Vis merknader fra alle bøker</string>
   <string name="search_notes">Søk i notater</string>

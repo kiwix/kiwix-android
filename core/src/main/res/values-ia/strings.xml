@@ -186,9 +186,9 @@
   <string name="texttospeech_error">Error inexpectate in le lectura a voce alte. Per favor tenta lo de novo</string>
   <string name="next">Sequente</string>
   <string name="previous">Precedente</string>
-  <string name="wifi_only_title">Permitter le discargamento de contento per le rete mobile?</string>
+  <string name="wifi_only_title" fuzzy="true">Permitter le discargamento de contento per le rete mobile?</string>
   <string name="wifi_only_msg">Si tu elige “Si” tu non essera advertite in futuro. Nonobstante, tu pote sempre cambiar isto in Parametros</string>
-  <string name="pref_wifi_only">Discargar contento solmente per WiFi</string>
+  <string name="pref_wifi_only" fuzzy="true">Discargar contento solmente per WiFi</string>
   <string name="time_day">die</string>
   <string name="time_hour">h</string>
   <string name="time_minute">min</string>

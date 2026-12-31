@@ -189,9 +189,9 @@
   <string name="texttospeech_error">Odottamaton virhe Lue ääneen -toiminnossa. Yritä uudelleen.</string>
   <string name="next">Seuraava</string>
   <string name="previous">Edellinen</string>
-  <string name="wifi_only_title">Salli sisällön lataaminen mobiiliverkon kautta?</string>
+  <string name="wifi_only_title" fuzzy="true">Salli sisällön lataaminen mobiiliverkon kautta?</string>
   <string name="wifi_only_msg">Jos valitset \"Kyllä\", et saa varoitusta jatkossa. Voit kuitenkin aina muuttaa tämän asetuksista.</string>
-  <string name="pref_wifi_only">Lataa sisältöä vain WiFin kautta</string>
+  <string name="pref_wifi_only" fuzzy="true">Lataa sisältöä vain WiFin kautta</string>
   <string name="time_day">päivä</string>
   <string name="time_hour">t</string>
   <string name="time_minute">min</string>

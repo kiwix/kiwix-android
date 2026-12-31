@@ -144,9 +144,9 @@
   <string name="texttospeech_error" fuzzy="true">உரையைப் பேச்சாக்குதலில் எதிர்பாராத பிழை. தயவுசெய்து மீண்டும் முயற்சி செய்க</string>
   <string name="next">அடுத்து</string>
   <string name="previous">முந்தைய</string>
-  <string name="wifi_only_title">கைபேசி இணையம் வழியாக உள்ளடக்கத்தைப் பதிவிறக்க அனுமதிக்கவா?</string>
+  <string name="wifi_only_title" fuzzy="true">கைபேசி இணையம் வழியாக உள்ளடக்கத்தைப் பதிவிறக்க அனுமதிக்கவா?</string>
   <string name="wifi_only_msg">“ஆம்” என்பதைத் தேர்வுசெய்தால் எதிர்காலத்தில் உங்களுக்கு எச்சரிக்கை செய்யப்படாது. இருப்பினும், இதை எப்போதும் அமைப்புகளில் மாற்றலாம்</string>
-  <string name="pref_wifi_only">வைஃபை வழியாக மட்டுமே உள்ளடக்கத்தைப் பதிவிறக்கவும்</string>
+  <string name="pref_wifi_only" fuzzy="true">வைஃபை வழியாக மட்டுமே உள்ளடக்கத்தைப் பதிவிறக்கவும்</string>
   <string name="time_day">நாள்</string>
   <string name="time_hour">மணி</string>
   <string name="time_minute">நிமிடம்</string>

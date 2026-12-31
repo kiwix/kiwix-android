@@ -76,8 +76,8 @@
   <string name="confirm_stop_download_msg">Ацалхиг зогсахд итклтә бәәнт?</string>
   <string name="next">Цааранднь</string>
   <string name="previous">Өмнк</string>
-  <string name="wifi_only_title">Һар утцна сүлҗәһәр татҗ авхиг зөвшәрхий?</string>
-  <string name="pref_wifi_only">Зөвкн WiFi-холвлтар татх</string>
+  <string name="wifi_only_title" fuzzy="true">Һар утцна сүлҗәһәр татҗ авхиг зөвшәрхий?</string>
+  <string name="pref_wifi_only" fuzzy="true">Зөвкн WiFi-холвлтар татх</string>
   <string name="time_day">өдр</string>
   <string name="time_hour">ц</string>
   <string name="time_minute">м</string>

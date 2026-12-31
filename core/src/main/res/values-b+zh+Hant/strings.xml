@@ -204,9 +204,9 @@
   <string name="texttospeech_error">朗讀出現意外錯誤，請重試</string>
   <string name="next">下一個</string>
   <string name="previous">上一個</string>
-  <string name="wifi_only_title">允許透過移動網路來下載內容？</string>
+  <string name="wifi_only_title" fuzzy="true">允許透過移動網路來下載內容？</string>
   <string name="wifi_only_msg">如果您選擇「是」，您之後不會收到警告。而您可以隨時在設定裡更改此項目</string>
-  <string name="pref_wifi_only">僅透過 WiFi 來下載內容</string>
+  <string name="pref_wifi_only" fuzzy="true">僅透過 WiFi 來下載內容</string>
   <string name="time_day">日</string>
   <string name="time_hour">時</string>
   <string name="time_minute">分</string>

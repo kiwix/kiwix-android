@@ -66,8 +66,10 @@
   <string name="pref_back_to_top_summary">Weist e Knäppchen ënnen op der Säit fir no uewen ze scrollen</string>
   <string name="pref_language_title">Sprooch</string>
   <string name="user_interface">Benotzeruewerfläch</string>
+  <string name="system_language_with_name">Systemsprooch (%s)</string>
   <string name="pref_language_chooser">Sicht eng Sprooch eraus</string>
   <string name="pref_credits">Auteuren a Lizenzen</string>
+  <string name="pref_credits_title">Mercien</string>
   <string name="tts_lang_not_supported">D’Sprooch vun dëser Säit gëtt net ënnerstëtzt. Et ass méiglech, datt den Artikel net richteg gelies ka ginn.</string>
   <string name="no_reader_application_installed">Fir dëse Fichierstyp gouf keng installéiert App fonnt</string>
   <string name="no_play_store_application_installed">D\'PlayStore-App gouf net fonnt</string>
@@ -153,7 +155,7 @@
   <string name="change_storage">Änneren</string>
   <string name="next">Nächst</string>
   <string name="previous">Vireg</string>
-  <string name="pref_wifi_only">Inhalt just iwwer WIFI eroflueden</string>
+  <string name="pref_wifi_only">Bicher just iwwer WiFi eroflueden</string>
   <string name="time_day">Dag</string>
   <string name="time_hour">h</string>
   <string name="time_minute">Minutten</string>
@@ -250,6 +252,8 @@
   <string name="reader">Lieser</string>
   <string name="no_open_book">Keen oppent Buch</string>
   <string name="open_library">Bibliothéik opmaachen</string>
+  <string name="tab_restored">Tab restauréiert</string>
+  <string name="tabs_restored">Tabs restauréiert</string>
   <string name="open_drawer">Tirang opmaachen</string>
   <string name="close_drawer">Tirang zoumaachen</string>
   <string name="preparing_file_for_copy">Virbereede fir ze kopéieren/réckelen</string>
@@ -283,4 +287,5 @@
   <string name="validating_zim_file">ZIM-Fichier gëtt validéiert …</string>
   <string name="validating_zim_files">ZIM-Fichier gëtt validéiert …</string>
   <string name="open_xiaomi_settings">Astellungen opmaachen</string>
+  <string name="image_selected">Bild ausgewielt</string>
 </resources>

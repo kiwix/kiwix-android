@@ -208,9 +208,9 @@
   <string name="texttospeech_error">Неожиданная ошибка при чтении вслух. Пожалуйста, попробуйте снова</string>
   <string name="next">Далее</string>
   <string name="previous">Предыдущий</string>
-  <string name="wifi_only_title">Разрешить загрузку контента через мобильную сеть?</string>
+  <string name="wifi_only_title" fuzzy="true">Разрешить загрузку контента через мобильную сеть?</string>
   <string name="wifi_only_msg">При выборе “Да”, вы не будете предупреждаться в будущем. Однако, вы всегда можете поменять это в Настройках.</string>
-  <string name="pref_wifi_only">Загружать контент только через WiFi</string>
+  <string name="pref_wifi_only" fuzzy="true">Загружать контент только через WiFi</string>
   <string name="time_day">день</string>
   <string name="time_hour">ч</string>
   <string name="time_minute">м</string>

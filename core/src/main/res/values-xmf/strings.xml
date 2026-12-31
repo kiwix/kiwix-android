@@ -118,7 +118,7 @@
   <string name="confirm_stop_download_msg">გონებნანო ვაგუმუოხარგუათი?</string>
   <string name="next">უკული</string>
   <string name="previous">კინოხიანი</string>
-  <string name="pref_wifi_only">დინოხიშ გიმოხარგუა ხვალე WiFi-ით</string>
+  <string name="pref_wifi_only" fuzzy="true">დინოხიშ გიმოხარგუა ხვალე WiFi-ით</string>
   <string name="time_day">დღა</string>
   <string name="time_hour">სთ</string>
   <string name="time_minute">წთ</string>

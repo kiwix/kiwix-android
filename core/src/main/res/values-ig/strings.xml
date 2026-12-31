@@ -156,9 +156,9 @@
   <string name="texttospeech_error" fuzzy="true">Njehie a na-atụghị anya ya na Ederede gaa na Okwu. Biko nwaa ọzọ</string>
   <string name="next">Nkeọzọ</string>
   <string name="previous">Nke gara aga</string>
-  <string name="wifi_only_title">Kwe ka nbudata ọdịnaya site na netwọk ekwentị?</string>
+  <string name="wifi_only_title" fuzzy="true">Kwe ka nbudata ọdịnaya site na netwọk ekwentị?</string>
   <string name="wifi_only_msg">Ọ bụrụ na ị họrọ “Ee“ agaghị adọ gị aka na ntị n’ọdịnihu. Agbanyeghị, ị nwere ike ịgbanwe nke a mgbe niile na Ntọala</string>
-  <string name="pref_wifi_only">Bụda ọdịnaya naanị site na WiFi</string>
+  <string name="pref_wifi_only" fuzzy="true">Bụda ọdịnaya naanị site na WiFi</string>
   <string name="time_day">ụbọchị</string>
   <string name="time_hour">h</string>
   <string name="time_minute">min</string>
@@ -297,6 +297,7 @@
   <string name="not_allowed">Enyeghi ikike</string>
   <string name="system_unable_to_grant_permission_message">Sistemu enweghị ike inye ikike!</string>
   <string name="allow">Kwee</string>
+  <string name="swipe_down_for_library">Gbadaa ala maka ọba akwụkwọ</string>
   <string name="no_notes">Enweghị ihe edeturu</string>
   <string name="notes_from_all_books">Lelee ndetu sitere na akwụkwọ niile</string>
   <string name="search_notes">Chọọ ndetu</string>

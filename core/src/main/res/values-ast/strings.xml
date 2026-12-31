@@ -133,9 +133,9 @@
   <string name="texttospeech_error" fuzzy="true">Fallu inesperáu nel Testu a Charra. Tenta nuevamente</string>
   <string name="next">Siguiente</string>
   <string name="previous">Anterior</string>
-  <string name="wifi_only_title">¿Permitir la descarga de conteníu pela rede móvil?</string>
+  <string name="wifi_only_title" fuzzy="true">¿Permitir la descarga de conteníu pela rede móvil?</string>
   <string name="wifi_only_msg">Si escueyes «Sí», nun recibirás esti avisu nel futuru. Sicasí, siempres puedes camudar esto na Configuración</string>
-  <string name="pref_wifi_only">Descargar conteníu namái per WiFi</string>
+  <string name="pref_wifi_only" fuzzy="true">Descargar conteníu namái per WiFi</string>
   <string name="time_day">día</string>
   <string name="time_hour">h</string>
   <string name="time_minute">min</string>

@@ -187,9 +187,9 @@
   <string name="texttospeech_error">Nepričakovana napaka pri glasnem branju. Prosimo, poskusite znova.</string>
   <string name="next">Naprej</string>
   <string name="previous">Nazaj</string>
-  <string name="wifi_only_title">Dovolite prenos vsebine v mobilnem omrežju?</string>
+  <string name="wifi_only_title" fuzzy="true">Dovolite prenos vsebine v mobilnem omrežju?</string>
   <string name="wifi_only_msg">Če boste izbrali »Da«, vas v prihodnje ne bomo opozarjali. Vendar lahko to vedno spremenite v nastavitvah.</string>
-  <string name="pref_wifi_only">Prenos vsebine samo prek Wi-Fi-ja</string>
+  <string name="pref_wifi_only" fuzzy="true">Prenos vsebine samo prek Wi-Fi-ja</string>
   <string name="time_day">dan</string>
   <string name="time_hour">h</string>
   <string name="time_minute">min</string>

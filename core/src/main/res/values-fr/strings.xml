@@ -234,9 +234,9 @@
   <string name="texttospeech_error">Erreur inattendue dans la lecture à voix haute. Veuillez réessayer.</string>
   <string name="next">Suivant</string>
   <string name="previous">Précédent</string>
-  <string name="wifi_only_title">Permettre le téléchargement de contenu via le réseau mobile ?</string>
+  <string name="wifi_only_title" fuzzy="true">Permettre le téléchargement de contenu via le réseau mobile ?</string>
   <string name="wifi_only_msg">Si vous choisissez « Oui », vous ne serez plus averti à l’avenir. Cependant, vous pouvez toujours revenir sur ce choix dans les paramètres.</string>
-  <string name="pref_wifi_only">Télécharger le contenu uniquement via WiFi</string>
+  <string name="pref_wifi_only" fuzzy="true">Télécharger le contenu uniquement via WiFi</string>
   <string name="time_day">jour</string>
   <string name="time_hour"> h</string>
   <string name="time_minute"> min</string>

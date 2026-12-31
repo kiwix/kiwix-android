@@ -238,9 +238,10 @@
   <string name="texttospeech_error">朗读出现意外错误。请重试</string>
   <string name="next">下一页</string>
   <string name="previous">上一页</string>
-  <string name="wifi_only_title">允许通过移动网络下载内容？</string>
+  <string name="wifi_only_title">允许通过移动网络下载书籍？</string>
   <string name="wifi_only_msg">如果您选择“是”，您今后就不会再被警告了。然而，您随时可以在设置中更改它</string>
-  <string name="pref_wifi_only">只通过 WiFi 下载内容</string>
+  <string name="pref_wifi_only">只通过 WiFi 下载书籍</string>
+  <string name="pref_wifi_only_summary">只在连接到 WiFi 时下载书籍</string>
   <string name="time_day">日</string>
   <string name="time_hour">时</string>
   <string name="time_minute">分</string>

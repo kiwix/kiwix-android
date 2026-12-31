@@ -189,9 +189,9 @@
   <string name="texttospeech_error">Се јави неочекувана грешка во „Прочитај на глас“. Обидете се повторно.</string>
   <string name="next">Следно</string>
   <string name="previous">Претходно</string>
-  <string name="wifi_only_title">Дозволувате преземање на содржини преку мобилна мрежа?</string>
+  <string name="wifi_only_title" fuzzy="true">Дозволувате преземање на содржини преку мобилна мрежа?</string>
   <string name="wifi_only_msg">Ако изберете „Да“, во иднина нема да бидете предупредувани. Но можете да го смените ова во Поставките</string>
-  <string name="pref_wifi_only">Преземај содржини само преку безжична врска</string>
+  <string name="pref_wifi_only" fuzzy="true">Преземај содржини само преку безжична врска</string>
   <string name="time_day">ден</string>
   <string name="time_hour">ч</string>
   <string name="time_minute">мин</string>

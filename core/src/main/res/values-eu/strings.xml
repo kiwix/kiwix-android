@@ -164,9 +164,9 @@
   <string name="texttospeech_error" fuzzy="true">Ustekabeko errore bat izan da testua ahots bihurtzeko eginbidean. Saiatu berriro.</string>
   <string name="next">Hurrengoa</string>
   <string name="previous">Aurrekoa</string>
-  <string name="wifi_only_title">Deskarga baimendu mobil konexioaren bidez?</string>
+  <string name="wifi_only_title" fuzzy="true">Deskarga baimendu mobil konexioaren bidez?</string>
   <string name="wifi_only_msg">“Bai” aukeratzen baduzu, etorkizunean ez dizugu abisatuko. Baina, hau aldatu dezakezu “Doikuntza” atalean.</string>
-  <string name="pref_wifi_only">Edukia WiFi-arekin baino ez deskargatu.</string>
+  <string name="pref_wifi_only" fuzzy="true">Edukia WiFi-arekin baino ez deskargatu.</string>
   <string name="time_day">eguna</string>
   <string name="time_hour">h</string>
   <string name="time_minute">min</string>

@@ -144,9 +144,9 @@
   <string name="texttospeech_error">Çewtiyeke nehêvîkirî rû da di Xwendina Dengî de. Ji kerema xwe cardin biceribîne</string>
   <string name="next">Pêşve</string>
   <string name="previous">Yê berê</string>
-  <string name="wifi_only_title">Bira ji tora mobîlê destûra daxistina naverokê bê dayîn?</string>
+  <string name="wifi_only_title" fuzzy="true">Bira ji tora mobîlê destûra daxistina naverokê bê dayîn?</string>
   <string name="wifi_only_msg">Heke li “Erê” hilbijêrî tu yê êdî hişyarî nebîne. Lê tu dikarî her tim vê li Mîhengê biguherîne</string>
-  <string name="pref_wifi_only">Naverokê tenê bi WIFIyê daxe</string>
+  <string name="pref_wifi_only" fuzzy="true">Naverokê tenê bi WIFIyê daxe</string>
   <string name="time_day">roj</string>
   <string name="time_hour">s</string>
   <string name="time_minute">dq</string>

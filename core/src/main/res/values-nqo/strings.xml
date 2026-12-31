@@ -144,9 +144,9 @@
   <string name="texttospeech_error" fuzzy="true">ߝߎ߬ߕߎ߲߬ߕߌ߫ ߡߊߟߐ߲ߓߊߟߌ ߘߏ߫ ߓߘߊ߫ ߓߌ߬ߟߊ߬ ߛߓߍߟߌ߫ ߞߎߡߕߊ ߟߊ߫ ߞߏ߫ ߘߐ߫. ߊ߬ ߡߊߝߍߣߍ߲߫ ߌߞߐ߫ ߖߊ߰ߣߌ߲߫</string>
   <string name="next">ߢߍߕߊ</string>
   <string name="previous">ߕߊ߬ߡߌ߲߬ߣߍ߲</string>
-  <string name="wifi_only_title">ߞߊ߬ ߞߣߐߘߐ ߟߎ߬ ߟߊ߬ߖߌ߰ߒ߬ߞߎ߲߬ߠߌ߲ ߠߊߘߊ߬ߤߊ߫ ߜߋߟߋ߲ߜߋߟߋ߲ ߞߙߏ߬ߝߏ ߟߊ߫؟</string>
+  <string name="wifi_only_title" fuzzy="true">ߞߊ߬ ߞߣߐߘߐ ߟߎ߬ ߟߊ߬ߖߌ߰ߒ߬ߞߎ߲߬ߠߌ߲ ߠߊߘߊ߬ߤߊ߫ ߜߋߟߋ߲ߜߋߟߋ߲ ߞߙߏ߬ߝߏ ߟߊ߫؟</string>
   <string name="wifi_only_msg">ߣߴߌ ߞߊ߬ ”ߊ߬ߥߐ߬” ߛߎߥߊ߲ߘߌ߫߸ ߌ ߕߍߣߊ߬ ߖߊ߲߬ߘߐߓߌ߬ߟߊ߬ ߟߊ߫ ߛߋ߲߬ߧߊ߫ ߣߊ߬ߕߐ ߟߎ߬ ߘߐ߫ ߏ߬ ߞߐ߫. ߏ߬ ߓߍ߯ ߣߴߊ߬ ߕߊ߫߸ ߌ ߘߌ߫ ߛߴߏ߬ ߡߊߝߊ߲߬ߟߋ߲߬ ߠߊ߫ ߟߊ߬ߓߍ߲߬ߢߐ߲߰ߡߦߊ߬ߘߊ ߞߣߐ߫ ߕߎ߬ߡߊ߬ ߓߍ߯.</string>
-  <string name="pref_wifi_only">ߞߣߐߘߐ ߟߊߖߌ߰ ߌ ߞߎ߲߬ ߥߌߝߌ ߘߐߙߐ߲߫ ߠߊ߫</string>
+  <string name="pref_wifi_only" fuzzy="true">ߞߣߐߘߐ ߟߊߖߌ߰ ߌ ߞߎ߲߬ ߥߌߝߌ ߘߐߙߐ߲߫ ߠߊ߫</string>
   <string name="time_day">ߟߏ߲</string>
   <string name="time_hour">ߕ</string>
   <string name="time_minute">ߡߌ߬ߛߍ߲</string>
@@ -282,6 +282,7 @@
   <string name="not_allowed">ߟߊߘߌ߬ߢߍ߬ߓߊߟߌ</string>
   <string name="system_unable_to_grant_permission_message">ߘߌ߬ߢߍ߬ ߞߍߣߍ߲߫ ߣߍ߫ ߞߊ߲ߞߋ ߢߍ߫ ߖߡߊ߬ߙߌ߬ߟߌ ߘߐ߫߹</string>
   <string name="allow">ߊ߬ ߟߊߘߌ߬ߢߍ߬</string>
+  <string name="swipe_down_for_library">ߊ߬ ߕߏ߬ߙߏ߲߬ߘߏ߫ ߘߎ߰ߟߊ ߘߐ߫ ߛߓߍߘߊ ߢߍ߫</string>
   <string name="no_notes">ߦߟߌߣߐ߫ ߕߴߦߋ߲߬</string>
   <string name="notes_from_all_books">ߦߟߌߣߐ ߘߐߜߍ߫ ߞߊ߬ ߝߘߊ߫ ߞߊ߬ߝߊ ߟߎ߬ ߓߍ߯ ߟߊ߫</string>
   <string name="search_notes">ߞߐߕߐ߮ ߟߎ߬ ߢߌߣߌ߲߫</string>

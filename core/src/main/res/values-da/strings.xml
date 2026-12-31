@@ -182,9 +182,9 @@
   <string name="texttospeech_error">Uventet fejl i højtlæsning. Prøv igen.</string>
   <string name="next">Næste</string>
   <string name="previous">Forrige</string>
-  <string name="wifi_only_title">Tillad overførsel af indhold via det mobile netværk?</string>
+  <string name="wifi_only_title" fuzzy="true">Tillad overførsel af indhold via det mobile netværk?</string>
   <string name="wifi_only_msg">Hvis du vælger »Ja« så vil du ikke blive advaret fremover. Du kan dog aldrig ændre dette under indstillinger</string>
-  <string name="pref_wifi_only">Hent kun indhold via WiFi</string>
+  <string name="pref_wifi_only" fuzzy="true">Hent kun indhold via WiFi</string>
   <string name="time_day">dag</string>
   <string name="time_hour">t</string>
   <string name="time_minute">min</string>

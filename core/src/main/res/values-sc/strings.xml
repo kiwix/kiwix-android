@@ -144,9 +144,9 @@
   <string name="texttospeech_error" fuzzy="true">B\'at àpidu un\'errore ispensadu cun sa sintetizatzione de sa boghe. Pro praghere torra a proare.</string>
   <string name="next">Imbeniente</string>
   <string name="previous">Antepostu</string>
-  <string name="wifi_only_title">Permìtere s’iscarrigamentu de cuntenutu pro mèdiu de retza mòbile?</string>
+  <string name="wifi_only_title" fuzzy="true">Permìtere s’iscarrigamentu de cuntenutu pro mèdiu de retza mòbile?</string>
   <string name="wifi_only_msg">Si as a isseberare “Eja” no as a èssere avèrtidu in su tempus benidore. In cada manera, l’as a pòdere semper cambiare in sos Inditos</string>
-  <string name="pref_wifi_only">Iscàrriga cuntenutos petzi tràmite WiFi</string>
+  <string name="pref_wifi_only" fuzzy="true">Iscàrriga cuntenutos petzi tràmite WiFi</string>
   <string name="time_day">die</string>
   <string name="time_hour">o</string>
   <string name="time_minute">min</string>
@@ -284,6 +284,7 @@
   <string name="not_allowed">Non permìtidu</string>
   <string name="system_unable_to_grant_permission_message">Su sistema no est in gradu de frunire su permissu!</string>
   <string name="allow">Permite</string>
+  <string name="swipe_down_for_library">Iscurre cara a bassu pro sa biblioteca</string>
   <string name="no_notes">Peruna nota</string>
   <string name="notes_from_all_books">Pòmpia sas notas de totu sos libros</string>
   <string name="search_notes">Chirca notas</string>

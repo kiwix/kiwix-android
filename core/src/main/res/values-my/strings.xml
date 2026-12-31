@@ -86,8 +86,8 @@
   <string name="confirm_stop_download_msg">ဤဒေါင်းလုဒ်ကို ရပ်တန့်ချင်သည်မှာ သေချာပါသလား</string>
   <string name="next">ရှေ့</string>
   <string name="previous">ယခင်</string>
-  <string name="wifi_only_title">မိုလ်ဘိုင်းကွန်ရက်မှ အကြောင်းအရာကို ဒေါင်းလုတ်ဆွဲရန် ခွင့်ပြုမည်လော?</string>
-  <string name="pref_wifi_only">အကြောင်းအရာကို ဝိုင်ဖိုင်ဖြင့်သာလျင် ဒေါင်းလုတ်ယူရန်</string>
+  <string name="wifi_only_title" fuzzy="true">မိုလ်ဘိုင်းကွန်ရက်မှ အကြောင်းအရာကို ဒေါင်းလုတ်ဆွဲရန် ခွင့်ပြုမည်လော?</string>
+  <string name="pref_wifi_only" fuzzy="true">အကြောင်းအရာကို ဝိုင်ဖိုင်ဖြင့်သာလျင် ဒေါင်းလုတ်ယူရန်</string>
   <string name="time_day">ရက်</string>
   <string name="time_hour">နာရီ</string>
   <string name="time_minute">မိနစ်</string>
