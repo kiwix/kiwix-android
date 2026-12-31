@@ -37,6 +37,7 @@ import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
@@ -91,6 +92,7 @@ import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefres
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.NoInternetWithEmptyContent
 import org.kiwix.kiwixmobile.nav.destination.library.online.helper.ResolveRefreshLibraryAction.Result.Proceed
 import org.kiwix.kiwixmobile.nav.destination.library.online.usecase.OnlineLibraryTabsUseCase
+import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.NetworkBooksSnapshot
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryRequest
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Idle
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.OnlineLibraryState.Loading
@@ -174,7 +176,7 @@ class OnlineLibraryViewModelTest {
       onlineLibraryTabsUseCase,
       mainDispatcherRule.dispatcher
     )
-    viewModel.networkBooks.tryEmit(emptyList())
+    viewModel.networkBooks.tryEmit(NetworkBooksSnapshot())
   }
 
   @AfterEach
@@ -910,7 +912,7 @@ class OnlineLibraryViewModelTest {
       viewModel.uiEvents.test {
         viewModel.handleLibraryState(state)
 
-        val result = viewModel.networkBooks.first()
+        val result = viewModel.networkBooks.first().books
         assertEquals(books, result)
 
         assertTrue(awaitItem() === OnlineLibraryViewModel.UiEvent.ScrollToTop)
@@ -927,7 +929,7 @@ class OnlineLibraryViewModelTest {
       val existing = listOf(mockk<LibkiwixBook>(relaxed = true))
       val newBooks = listOf(mockk<LibkiwixBook>(relaxed = true))
 
-      viewModel.networkBooks.emit(existing)
+      viewModel.networkBooks.emit(NetworkBooksSnapshot(existing))
 
       val request = mockk<OnlineLibraryViewModel.OnlineLibraryRequest> {
         every { isLoadMoreItem } returns true
@@ -941,7 +943,7 @@ class OnlineLibraryViewModelTest {
 
       viewModel.handleLibraryState(state)
 
-      val result = viewModel.networkBooks.first()
+      val result = viewModel.networkBooks.first().books
       assertEquals(existing + newBooks, result)
     }
 
@@ -1020,7 +1022,7 @@ class OnlineLibraryViewModelTest {
 
     @Test
     fun `when error and no existing books then emits empty list`() = runTest {
-      viewModel.networkBooks.emit(emptyList())
+      viewModel.networkBooks.emit(NetworkBooksSnapshot())
       val error = OnlineLibraryViewModel.OnlineLibraryState.Error(
         OnlineLibraryViewModel.OnlineLibraryRequest(
           page = 1,
@@ -1589,7 +1591,7 @@ class OnlineLibraryViewModelTest {
         currentPage = 2,
         isLoaded = true
       )
-      viewModel.networkBooks.value = listOf(bookPage1, bookPage2)
+      viewModel.networkBooks.value = NetworkBooksSnapshot(listOf(bookPage1, bookPage2))
       val deuBook = mockk<LibkiwixBook>(relaxed = true)
       coEvery { observeLibrary.prefetchLanguageTab("", "", "deu") } returns
         OnlineLibraryViewModel.LanguagePrefetchResult(listOf(deuBook), 1, 7)
@@ -1612,7 +1614,7 @@ class OnlineLibraryViewModelTest {
       assertThat(viewModel.tabDataMap["eng"]?.currentPage).isEqualTo(2)
       assertThat(viewModel.tabDataMap["eng"]?.books).containsExactly(bookPage1, bookPage2)
       assertThat(viewModel.tabDataMap["deu"]?.books).containsExactly(deuBook)
-      assertThat(viewModel.networkBooks.value).containsExactly(bookPage1, bookPage2)
+      assertThat(viewModel.networkBooks.value.books).containsExactly(bookPage1, bookPage2)
       assertThat(viewModel.uiState.value.tabs.map { it.languageCode to it.resultCount }).containsExactly(
         "eng" to 100,
         "fra" to 24,
@@ -1649,7 +1651,7 @@ class OnlineLibraryViewModelTest {
           cancelAndIgnoreRemainingEvents()
         }
 
-        assertThat(viewModel.networkBooks.value).isEqualTo(fraPrefetchedBooks)
+        assertThat(viewModel.networkBooks.value.books).isEqualTo(fraPrefetchedBooks)
         assertThat(viewModel.uiState.value.showScanningProgressBar).isFalse()
 
         viewModel.onlineLibraryRequest.test {
@@ -1946,7 +1948,7 @@ class OnlineLibraryViewModelTest {
       assertThat(viewModel.uiState.value.showScanningProgressBar).isFalse()
       assertThat(viewModel.uiState.value.isRefreshing).isFalse()
       assertThat(viewModel.uiState.value.showNoContent).isFalse()
-      assertThat(viewModel.networkBooks.value).isEqualTo(cachedBooks)
+      assertThat(viewModel.networkBooks.value.books).isEqualTo(cachedBooks)
       assertThat(viewModel.totalPages).isEqualTo(5)
       assertThat(viewModel.currentRequest.page).isEqualTo(2)
     }
@@ -1977,7 +1979,7 @@ class OnlineLibraryViewModelTest {
       assertThat(viewModel.uiState.value.selectedTabIndex).isEqualTo(1)
       assertThat(viewModel.uiState.value.isLoadingMore).isFalse()
       assertThat(viewModel.tabDataMap["ady"]?.isLoadingMore).isFalse()
-      assertThat(viewModel.networkBooks.value).isEmpty()
+      assertThat(viewModel.networkBooks.value.books).isEmpty()
     }
 
     @Test
@@ -2081,7 +2083,7 @@ class OnlineLibraryViewModelTest {
         viewModel.handleLibraryState(successState)
 
         assertThat(viewModel.uiState.value.showScanningProgressBar).isFalse()
-        assertThat(viewModel.networkBooks.value).containsExactly(book)
+        assertThat(viewModel.networkBooks.value.books).containsExactly(book)
       }
 
     @Test
@@ -2160,6 +2162,127 @@ class OnlineLibraryViewModelTest {
 
         assertThat(viewModel.uiState.value.tabs).isSameAs(tabsBefore)
         assertThat(viewModel.uiState.value.items).isSameAs(itemsBefore)
+      }
+
+    @Test
+    fun `changed book metadata with same id still refreshes body items`() =
+      runTest {
+        val itemsFlow = MutableSharedFlow<List<LibraryListItem>>(replay = 1)
+        every { observeItems.invoke(any(), any(), any(), any()) } returns itemsFlow
+        viewModel.onClearedExposed()
+        viewModel = OnlineLibraryViewModel(
+          downloaderProvider,
+          kiwixDataStore,
+          bookUtils,
+          libkiwixBookOnDisk,
+          downloadDao,
+          availableSpaceCalculator,
+          permissionChecker,
+          context,
+          connectivityObserver,
+          connectivityManager,
+          observeItems,
+          resolveClick,
+          observeLibrary,
+          refreshAction,
+          observeNetwork,
+          storageDeviceProvider,
+          onlineLibraryTabsUseCase,
+          mainDispatcherRule.dispatcher
+        )
+        advanceUntilIdle()
+
+        val firstBook = LibkiwixBook(_id = "mc-1", _title = "Minecraft Wiki")
+        itemsFlow.emit(listOf(LibraryListItem.BookItem(firstBook, CanWrite4GbFile)))
+        advanceUntilIdle()
+
+        val itemsBefore = viewModel.uiState.value.items
+        assertThat(itemsBefore).hasSize(1)
+
+        // Same book id, but the catalog metadata (title) changed.
+        val updatedBook = LibkiwixBook(_id = "mc-1", _title = "Minecraft Wiki (Updated)")
+        itemsFlow.emit(listOf(LibraryListItem.BookItem(updatedBook, CanWrite4GbFile)))
+        advanceUntilIdle()
+
+        val itemsAfter = viewModel.uiState.value.items
+        assertThat(itemsAfter).isNotSameAs(itemsBefore)
+        val bookItem = itemsAfter.single() as LibraryListItem.BookItem
+        assertThat(bookItem.book.title).isEqualTo("Minecraft Wiki (Updated)")
+      }
+
+    @Test
+    fun `changed book metadata with same id propagates end-to-end via networkBooks`() =
+      runTest {
+        every { observeItems.invoke(any(), any(), any(), any()) } answers {
+          thirdArg<Flow<List<LibkiwixBook>>>().map { books ->
+            books.map { LibraryListItem.BookItem(it, CanWrite4GbFile) }
+          }
+        }
+        viewModel.onClearedExposed()
+        viewModel = OnlineLibraryViewModel(
+          downloaderProvider,
+          kiwixDataStore,
+          bookUtils,
+          libkiwixBookOnDisk,
+          downloadDao,
+          availableSpaceCalculator,
+          permissionChecker,
+          context,
+          connectivityObserver,
+          connectivityManager,
+          observeItems,
+          resolveClick,
+          observeLibrary,
+          refreshAction,
+          observeNetwork,
+          storageDeviceProvider,
+          onlineLibraryTabsUseCase,
+          mainDispatcherRule.dispatcher
+        )
+        advanceUntilIdle()
+        coEvery { observeLibrary.prefetchLanguageTab("minecraf", "", "fra") } returns
+          OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 0, 0)
+        coEvery { observeLibrary.prefetchLanguageTab("minecraft", "", "fra") } returns
+          OnlineLibraryViewModel.LanguagePrefetchResult(emptyList(), 0, 0)
+
+        val firstBook = LibkiwixBook(_id = "mc-1", _title = "Minecraft Wiki")
+        viewModel.handleFiltersChanged(
+          OnlineLibraryViewModel.FiltersInput("", "eng,fra", "minecraf", "")
+        )
+        viewModel.handleLibraryState(
+          Success(
+            books = listOf(firstBook),
+            totalPages = 1,
+            request = viewModel.currentRequest,
+            totalResults = 1
+          )
+        )
+        advanceUntilIdle()
+
+        val itemsBefore = viewModel.uiState.value.items
+        assertThat(itemsBefore).hasSize(1)
+
+        // A fresh network response for the same id, but with corrected metadata.
+        val updatedBook = LibkiwixBook(_id = "mc-1", _title = "Minecraft Wiki (Updated)")
+        viewModel.handleFiltersChanged(
+          OnlineLibraryViewModel.FiltersInput("", "eng,fra", "minecraft", "")
+        )
+        viewModel.handleLibraryState(
+          Success(
+            books = listOf(updatedBook),
+            totalPages = 1,
+            request = viewModel.currentRequest,
+            totalResults = 1
+          )
+        )
+        advanceUntilIdle()
+
+        assertThat(viewModel.networkBooks.value.books.single().title)
+          .isEqualTo("Minecraft Wiki (Updated)")
+        val itemsAfter = viewModel.uiState.value.items
+        assertThat(itemsAfter).isNotSameAs(itemsBefore)
+        val bookItem = itemsAfter.single() as LibraryListItem.BookItem
+        assertThat(bookItem.book.title).isEqualTo("Minecraft Wiki (Updated)")
       }
 
     @Test

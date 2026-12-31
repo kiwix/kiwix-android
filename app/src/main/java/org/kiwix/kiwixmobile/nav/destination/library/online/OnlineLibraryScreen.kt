@@ -287,7 +287,7 @@ private fun OnlineLibraryScreenContent(
   }
 }
 
-private fun buildOnlineLibraryItemKeys(items: List<LibraryListItem>): List<String> {
+private fun buildOnlineLibraryItemKeys(items: List<LibraryListItem>): List<Any> {
   val seenCounts = HashMap<String, Int>(items.size)
   return items.map { item ->
     val baseKey = when (item) {
@@ -297,7 +297,7 @@ private fun buildOnlineLibraryItemKeys(items: List<LibraryListItem>): List<Strin
     }
     val occurrence = seenCounts[baseKey] ?: ZERO
     seenCounts[baseKey] = occurrence + ONE
-    if (occurrence == ZERO) baseKey else "${baseKey}_$occurrence"
+    baseKey to occurrence
   }
 }
 

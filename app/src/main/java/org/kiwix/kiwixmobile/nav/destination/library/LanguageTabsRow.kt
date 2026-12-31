@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -129,7 +130,8 @@ private fun LanguageTabItem(
   onTabSelected: (Int) -> Unit,
   tabTestTagPrefix: String
 ) {
-  val onClick = remember(index, onTabSelected) { { onTabSelected(index) } }
+  val currentOnTabSelected = rememberUpdatedState(onTabSelected)
+  val onClick = remember(index) { { currentOnTabSelected.value(index) } }
   Tab(
     selected = isSelected,
     onClick = onClick,
