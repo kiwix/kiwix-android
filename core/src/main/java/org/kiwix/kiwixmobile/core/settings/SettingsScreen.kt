@@ -78,6 +78,8 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontWeight.Companion.W400
 import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionState
@@ -153,6 +155,7 @@ fun SettingsScreenRoute(
   }
   // Setup viewModel data version name, observing the click events, etc.
   SetUpViewModelAndPermissionLauncher(coreSettingsViewModel, activity, writePermissionState)
+  LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { coreSettingsViewModel.onResume() }
   KiwixTheme {
     SettingsScreen(coreSettingsViewModel) { NavigationIcon(onClick = navigateBack) }
     DialogHost(alertDialogShower)

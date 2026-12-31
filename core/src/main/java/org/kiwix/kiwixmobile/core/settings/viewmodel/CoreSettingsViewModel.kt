@@ -173,6 +173,10 @@ abstract class CoreSettingsViewModel(
     this.alertDialogShower = alertDialogShower
   }
 
+  fun onResume() {
+    viewModelScope.launch { showPermissionItem() }
+  }
+
   val themeLabel: StateFlow<String> = kiwixDataStore.appTheme
     .map { theme -> getLabelFor(theme) }
     .stateIn(
