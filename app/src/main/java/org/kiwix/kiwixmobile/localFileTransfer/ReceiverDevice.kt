@@ -18,8 +18,10 @@
 package org.kiwix.kiwixmobile.localFileTransfer
 
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainCoroutineDispatcher
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.di.MainDispatcher
@@ -29,6 +31,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.net.ServerSocket
+import java.net.Socket
+import kotlin.coroutines.coroutineContext
 
 /**
  * Helper class for the local file sharing module.
@@ -49,42 +53,26 @@ internal class ReceiverDevice(
     try {
       withContext(ioDispatcher) {
         ServerSocket(WifiDirectManager.fileTransferPort).use { serverSocket ->
-          Log.d(TAG, "Server: Socket opened at " + WifiDirectManager.fileTransferPort)
-          val zimStorageRootPath = wifiDirectManager.zimStorageRootPath()
-          val fileItems = wifiDirectManager.getFilesForTransfer()
-          var isTransferErrorFree = true
-          Log.d(TAG, "Expecting " + fileItems.size + " files")
-          fileItems
-            .asSequence()
-            .takeWhile { isActive }
-            .forEachIndexed { fileItemIndex, fileItem ->
-              try {
-                serverSocket.accept().use { client ->
-                  Log.d(TAG, "Sender device connected for ${fileItem.fileName}")
-                  publishProgress(fileItemIndex, FileItem.FileStatus.SENDING)
-                  val clientNoteFileLocation = File(zimStorageRootPath + fileItem.fileName)
-                  val dirs = clientNoteFileLocation.parentFile
-                  if (dirs != null && !dirs.exists() && !dirs.mkdirs()) {
-                    Log.d(TAG, "ERROR: Required parent directories couldn't be created")
-                    isTransferErrorFree = false
-                  }
-                  val fileCreated = clientNoteFileLocation.createNewFile()
-                  Log.d(TAG, "File creation: $fileCreated")
-                  copyToOutputStream(
-                    client.getInputStream(),
-                    FileOutputStream(clientNoteFileLocation)
-                  )
-                  publishProgress(fileItemIndex, FileItem.FileStatus.SENT)
+          val closeHandle =
+            coroutineContext.job.invokeOnCompletion { runCatching { serverSocket.close() } }
+          try {
+            Log.d(TAG, "Server: Socket opened at " + WifiDirectManager.fileTransferPort)
+            val zimStorageRootPath = wifiDirectManager.zimStorageRootPath()
+            val fileItems = wifiDirectManager.getFilesForTransfer()
+            var isTransferErrorFree = true
+            Log.d(TAG, "Expecting " + fileItems.size + " files")
+            fileItems
+              .asSequence()
+              .takeWhile { isActive }
+              .forEachIndexed { index, fileItem ->
+                if (!receiveSingleFile(serverSocket, zimStorageRootPath, index, fileItem)) {
+                  isTransferErrorFree = false
                 }
-              } catch (e: IOException) {
-                e.message?.let {
-                  Log.e(TAG, "Unable to accomplish the operation we were trying to do", e)
-                }
-                isTransferErrorFree = false
-                publishProgress(fileItemIndex, FileItem.FileStatus.ERROR)
               }
-            }
-          isTransferErrorFree
+            isTransferErrorFree && isActive
+          } finally {
+            closeHandle.dispose()
+          }
         }
       }
     } catch (e: IOException) {
@@ -93,6 +81,84 @@ internal class ReceiverDevice(
       }
       false // Returned when an error was encountered during transfer
     }
+
+  private suspend fun receiveSingleFile(
+    serverSocket: ServerSocket,
+    zimStorageRootPath: String,
+    fileItemIndex: Int,
+    fileItem: FileItem
+  ): Boolean {
+    val targetFile = File(zimStorageRootPath + fileItem.fileName)
+    val partFile = File(zimStorageRootPath + fileItem.fileName + PART_SUFFIX)
+    val currentJob = coroutineContext.job
+    return try {
+      serverSocket.accept().use { client ->
+        val clientClose = currentJob.invokeOnCompletion { runCatching { client.close() } }
+        try {
+          val bytesCopied = copyFromClient(client, targetFile, partFile, fileItemIndex, fileItem, currentJob)
+          finalizeReceivedFile(partFile, targetFile, fileItemIndex, fileItem.totalBytes, bytesCopied, currentJob)
+        } finally {
+          clientClose.dispose()
+        }
+      }
+    } catch (e: IOException) {
+      partFile.delete()
+      if (currentJob.isActive) {
+        e.message?.let { Log.e(TAG, "Unable to accomplish the operation we were trying to do", e) }
+        publishProgress(fileItemIndex, FileItem.FileStatus.ERROR)
+      }
+      false
+    }
+  }
+
+  @Suppress("LongParameterList")
+  private suspend fun copyFromClient(
+    client: Socket,
+    targetFile: File,
+    partFile: File,
+    fileItemIndex: Int,
+    fileItem: FileItem,
+    currentJob: Job
+  ): Long {
+    Log.d(TAG, "Sender device connected for ${fileItem.fileName}")
+    publishProgress(fileItemIndex, FileItem.FileStatus.SENDING)
+    val dirs = targetFile.parentFile
+    if (dirs != null && !dirs.exists() && !dirs.mkdirs()) {
+      throw IOException("Required parent directories couldn't be created")
+    }
+    var bytesCopied = 0L
+    copyToOutputStream(
+      inputStream = client.getInputStream(),
+      outputStream = FileOutputStream(partFile),
+      isActive = { currentJob.isActive },
+      onBytesCopied = { copied ->
+        bytesCopied = copied
+        wifiDirectManager.updateProgress(fileItemIndex, copied, fileItem.totalBytes)
+      }
+    )
+    return bytesCopied
+  }
+
+  @Suppress("LongParameterList")
+  private suspend fun finalizeReceivedFile(
+    partFile: File,
+    targetFile: File,
+    fileItemIndex: Int,
+    totalBytes: Long,
+    bytesCopied: Long,
+    currentJob: Job
+  ): Boolean {
+    val isTruncated = totalBytes > 0L && bytesCopied < totalBytes
+    if (currentJob.isActive && !isTruncated && partFile.renameTo(targetFile)) {
+      publishProgress(fileItemIndex, FileItem.FileStatus.SENT)
+      return true
+    }
+    partFile.delete()
+    if (currentJob.isActive) {
+      publishProgress(fileItemIndex, FileItem.FileStatus.ERROR)
+    }
+    return false
+  }
 
   private suspend fun publishProgress(
     fileIndex: Int,
@@ -105,5 +171,6 @@ internal class ReceiverDevice(
 
   companion object {
     private const val TAG = "ReceiverDevice"
+    private const val PART_SUFFIX = ".part"
   }
 }

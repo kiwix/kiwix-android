@@ -20,6 +20,7 @@ package org.kiwix.kiwixmobile.localFileTransfer
 import android.net.wifi.p2p.WifiP2pInfo
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import org.kiwix.kiwixmobile.core.utils.files.Log
 import java.io.InputStream
@@ -30,6 +31,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import kotlin.coroutines.coroutineContext
 
 /**
  * Helper class for the local file sharing module.
@@ -62,32 +64,39 @@ abstract class PeerGroupHandshake(
       }
     }
 
-  private fun writeHandshakeAndExchangeMetaData(): InetAddress? =
+  private suspend fun writeHandshakeAndExchangeMetaData(): InetAddress? =
     try {
       Socket().use { client ->
-        client.reuseAddress = true
-        client.connect(
-          InetSocketAddress(
-            groupInfo.groupOwnerAddress.hostAddress,
-            PEER_HANDSHAKE_PORT
-          ),
-          15000
-        )
-        val objectOutputStream = ObjectOutputStream(client.getOutputStream())
-        // Send message for the peer device to verify
-        objectOutputStream.writeObject(handshakeMessage)
-        exchangeFileTransferMetadata(client.getInputStream(), client.getOutputStream())
-        groupInfo.groupOwnerAddress
+        val closeHandle = coroutineContext.job.invokeOnCompletion { runCatching { client.close() } }
+        try {
+          client.reuseAddress = true
+          client.connect(
+            InetSocketAddress(
+              groupInfo.groupOwnerAddress.hostAddress,
+              PEER_HANDSHAKE_PORT
+            ),
+            15000
+          )
+          val objectOutputStream = ObjectOutputStream(client.getOutputStream())
+          // Send message for the peer device to verify
+          objectOutputStream.writeObject(handshakeMessage)
+          exchangeFileTransferMetadata(client.getInputStream(), client.getOutputStream())
+          groupInfo.groupOwnerAddress
+        } finally {
+          closeHandle.dispose()
+        }
       }
     } catch (ex: Exception) {
       ex.printStackTrace()
       null
     }
 
-  private fun readHandshakeAndExchangeMetaData(): InetAddress? =
+  private suspend fun readHandshakeAndExchangeMetaData(): InetAddress? =
     try {
-      ServerSocket()
-        .use { serverSocket ->
+      ServerSocket().use { serverSocket ->
+        val closeHandle =
+          coroutineContext.job.invokeOnCompletion { runCatching { serverSocket.close() } }
+        try {
           serverSocket.reuseAddress = true
           serverSocket.bind(InetSocketAddress(PEER_HANDSHAKE_PORT))
           val server = serverSocket.accept()
@@ -103,7 +112,10 @@ abstract class PeerGroupHandshake(
             // Selected device is not accepting wifi direct connections through the kiwix app
             null
           }
+        } finally {
+          closeHandle.dispose()
         }
+      }
     } catch (ex: Exception) {
       ex.printStackTrace()
       null

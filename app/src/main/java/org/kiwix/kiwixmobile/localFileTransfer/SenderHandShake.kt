@@ -33,12 +33,19 @@ class SenderHandShake(
   override fun exchangeFileTransferMetadata(inputStream: InputStream, outputStream: OutputStream) {
     try {
       ObjectOutputStream(outputStream).use { objectOutputStream ->
+        val files = wifiDirectManager.getFilesForTransfer()
         // Send total number of files which will be transferred
-        objectOutputStream.writeObject(wifiDirectManager.totalFilesForTransfer)
-        // Send the names of each of those files, in order
-        wifiDirectManager.getFilesForTransfer().iterator().forEach { fileItem ->
+        objectOutputStream.writeObject(files.size)
+        // Send the names of each of those files, in order (legacy protocol)
+        files.forEach { fileItem ->
           objectOutputStream.writeObject(fileItem.fileName)
           Log.d(TAG, "Sending " + fileItem.fileUri.toString())
+        }
+        objectOutputStream.flush()
+        // Optional trailing book metadata for newer receivers; ignore if a legacy receiver closed early
+        runCatching {
+          objectOutputStream.writeObject(TransferBookMetadata.encode(files))
+          objectOutputStream.flush()
         }
       }
     } catch (e: Exception) {
