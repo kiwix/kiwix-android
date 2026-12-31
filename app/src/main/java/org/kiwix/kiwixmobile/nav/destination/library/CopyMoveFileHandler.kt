@@ -24,10 +24,12 @@ import androidx.annotation.VisibleForTesting
 import androidx.documentfile.provider.DocumentFile
 import dagger.hilt.android.qualifiers.ApplicationContext
 import eu.mhutti1.utils.storage.StorageDevice
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainCoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -310,6 +312,7 @@ class CopyMoveFileHandler @Inject constructor(
 
   private suspend fun copyZimFileToPublicAppDirectory() {
     val destinationFile = getDestinationFile()
+    var copyCompleted = false
     try {
       copyMoveProgressBarController.showProgress(getCopyMoveTitle())
       fileOperationHandler.copy(
@@ -317,9 +320,18 @@ class CopyMoveFileHandler @Inject constructor(
         destinationFile,
         copyMoveProgressBarController::updateProgress
       )
+      copyCompleted = true
       withContext(mainDispatcher) {
         notifyFileOperationSuccess(destinationFile, requireSelectedFileUri())
       }
+    } catch (cancelled: CancellationException) {
+      if (!copyCompleted) {
+        // Deleting the partial file must not be cancelled along with the copy.
+        withContext(NonCancellable) {
+          destinationFile.deleteFile(ioDispatcher)
+        }
+      }
+      throw cancelled
     } catch (ignore: Exception) {
       ignore.printStackTrace()
       handleFileOperationError(
@@ -331,9 +343,10 @@ class CopyMoveFileHandler @Inject constructor(
 
   private suspend fun moveZimFileToPublicAppDirectory() {
     val destinationFile = getDestinationFile()
+    var moveCompleted = false
     try {
       copyMoveProgressBarController.showProgress(getCopyMoveTitle())
-      val moveSuccess = fileOperationHandler.move(
+      moveCompleted = fileOperationHandler.move(
         selectedFile = requireSelectedFile(),
         sourceUri = requireSelectedFileUri(),
         destinationFolderUri = DocumentFile.fromFile(getSelectedStorageRoot()).uri,
@@ -341,7 +354,7 @@ class CopyMoveFileHandler @Inject constructor(
         copyMoveProgressBarController::updateProgress
       )
       withContext(mainDispatcher) {
-        if (moveSuccess) {
+        if (moveCompleted) {
           notifyFileOperationSuccess(destinationFile, requireSelectedFileUri())
         } else {
           handleFileOperationError(
@@ -350,6 +363,14 @@ class CopyMoveFileHandler @Inject constructor(
           )
         }
       }
+    } catch (cancelled: CancellationException) {
+      if (!moveCompleted) {
+        // A move can fall back to copying when the selected document has no parent.
+        withContext(NonCancellable) {
+          destinationFile.deleteFile(ioDispatcher)
+        }
+      }
+      throw cancelled
     } catch (ignore: Exception) {
       ignore.printStackTrace()
       handleFileOperationError(
@@ -412,6 +433,8 @@ class CopyMoveFileHandler @Inject constructor(
       // create archive object, and check if it has the mainEntry or not to validate the ZIM file.
       archive = ZimReaderSource(destinationFile).createArchive(ioDispatcher)
       archive?.hasMainEntry() == true
+    } catch (cancelled: CancellationException) {
+      throw cancelled
     } catch (_: Exception) {
       // if it is a invalid ZIM file
       false
