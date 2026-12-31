@@ -750,7 +750,9 @@ internal class CoreReaderViewModelTest {
       fun showBackwordForwardHistory_emitsShowNavigationHistoryDialog() = runTest {
         val historyFound = HistoryFound(
           isForwardHistory = true,
-          list = listOf(NavigationHistoryListItem("Page 1", "url1"))
+          list = listOf(
+            NavigationHistoryListItem("Page 1", "url1", stepsFromCurrent = 1)
+          )
         )
 
         // Assuming isForwardHistory is true
@@ -906,15 +908,25 @@ internal class CoreReaderViewModelTest {
     }
 
     @Test
-    fun onAction_NavigationHistoryItemClick_loadsUrlWithCurrentWebview() = runTest {
-      val navigationHistoryItem = NavigationHistoryListItem("Page 1", "url1")
+    fun onAction_NavigationHistoryItemClick_navigatesBackInHistory() = runTest {
+      val navigationHistoryItem =
+        NavigationHistoryListItem("Page 1", "url1", stepsFromCurrent = -2)
 
       viewModel.onAction(ReaderAction.NavigationHistoryItemClick(navigationHistoryItem))
       advanceUntilIdle()
 
-      coVerify {
-        readerWebViewManager.loadUrlWithCurrentWebview(navigationHistoryItem.pageUrl, mockWebView)
-      }
+      verify { mockWebView.goBackOrForward(-2) }
+    }
+
+    @Test
+    fun onAction_NavigationHistoryItemClick_navigatesForwardInHistory() = runTest {
+      val navigationHistoryItem =
+        NavigationHistoryListItem("Page 2", "url2", stepsFromCurrent = 1)
+
+      viewModel.onAction(ReaderAction.NavigationHistoryItemClick(navigationHistoryItem))
+      advanceUntilIdle()
+
+      verify { mockWebView.goBackOrForward(1) }
     }
 
     @Test
@@ -1071,7 +1083,8 @@ internal class CoreReaderViewModelTest {
     fun `NavigationHistoryItemClick with different URLs should be handled`() {
       val navigationItem = NavigationHistoryListItem(
         title = "Another Page",
-        pageUrl = "wiki/another-page"
+        pageUrl = "wiki/another-page",
+        stepsFromCurrent = -1
       )
 
       viewModel.onAction(ReaderAction.NavigationHistoryItemClick(navigationItem))

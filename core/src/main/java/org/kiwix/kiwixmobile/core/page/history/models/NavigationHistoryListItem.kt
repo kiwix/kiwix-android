@@ -20,5 +20,10 @@ package org.kiwix.kiwixmobile.core.page.history.models
 
 data class NavigationHistoryListItem(
   val title: String,
-  val pageUrl: String
+  val pageUrl: String,
+  /**
+   * Number of history steps from the current page: negative values go back,
+   * positive values go forward.
+   */
+  val stepsFromCurrent: Int
 )

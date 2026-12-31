@@ -667,8 +667,8 @@ class ReaderWebViewManagerTest {
         ReaderWebViewManager.WebViewNavigationHistoryResult.HistoryFound(
           false,
           listOf(
-            NavigationHistoryListItem("B", "urlB"),
-            NavigationHistoryListItem("A", "urlA")
+            NavigationHistoryListItem("B", "urlB", stepsFromCurrent = -1),
+            NavigationHistoryListItem("A", "urlA", stepsFromCurrent = -2)
           )
         ),
         result
@@ -695,8 +695,8 @@ class ReaderWebViewManagerTest {
         ReaderWebViewManager.WebViewNavigationHistoryResult.HistoryFound(
           true,
           listOf(
-            NavigationHistoryListItem("B", "urlB"),
-            NavigationHistoryListItem("C", "urlC")
+            NavigationHistoryListItem("B", "urlB", stepsFromCurrent = 1),
+            NavigationHistoryListItem("C", "urlC", stepsFromCurrent = 2)
           )
         ),
         result

@@ -679,7 +679,9 @@ abstract class CoreReaderViewModel(
       ReaderAction.DonateLaterButtonClick -> donateLaterButtonClick()
       ReaderAction.ClearNavigationHistory -> clearNavigationHistory()
       is ReaderAction.NavigationHistoryItemClick -> launchInMainScope {
-        loadUrlWithCurrentWebview(action.navigationHistoryListItem.pageUrl)
+        getCurrentWebView().goBackOrForward(
+          action.navigationHistoryListItem.stepsFromCurrent
+        )
       }
 
       is ReaderAction.SelectTab -> {
