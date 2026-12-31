@@ -360,6 +360,8 @@
   <string name="delete_selected_history">Delete Selected History?</string>
   <string name="delete_bookmarks">Delete All Bookmarks?</string>
   <string name="delete_selected_bookmarks">Delete Selected Bookmarks?</string>
+  <string name="select_all">Select All</string>
+  <string name="deselect_all">Deselect All</string>
   <string name="import_bookmarks_dialog_title">Import Bookmarks?</string>
   <string name="export_all_bookmarks_dialog_title">Export All Bookmarks?</string>
   <string name="export_all_bookmarks_dialog_message">Exporting will generate bookmark.xml file in the \n%s folder.</string>

@@ -27,6 +27,9 @@ import org.kiwix.kiwixmobile.core.page.notes.models.NoteListItem
 abstract class PageState<T : Page> {
   abstract val pageItems: List<T>
   val isInSelectionState: Boolean by lazy { pageItems.any(Page::isSelected) }
+  val areAllVisibleItemsSelected: Boolean by lazy {
+    filteredPageItems.isNotEmpty() && filteredPageItems.all(Page::isSelected)
+  }
   protected val filteredPageItems: List<T> by lazy {
     pageItems.filter { showAll || it.zimId == currentZimId }
       .filter { it.title.contains(searchTerm, true) }
@@ -48,6 +51,24 @@ abstract class PageState<T : Page> {
       }
     } else {
       it
+    }
+  }
+
+  fun getItemsAfterToggleSelectAllVisibleItems(): List<T> {
+    val shouldSelect = !areAllVisibleItemsSelected
+    val visibleItemIds = filteredPageItems.map { uniqueIdentifierOf(it) }.toSet()
+    return pageItems.map { item ->
+      if (uniqueIdentifierOf(item) !in visibleItemIds) {
+        item
+      } else {
+        when (item) {
+          is LibkiwixBookmarkItem -> item.copy(isSelected = shouldSelect) as T
+          is HistoryItem -> item.copy(isSelected = shouldSelect) as T
+          is NoteListItem -> item.copy(isSelected = shouldSelect) as T
+          // For test cases only.
+          else -> item.apply { isSelected = shouldSelect }
+        }
+      }
     }
   }
 

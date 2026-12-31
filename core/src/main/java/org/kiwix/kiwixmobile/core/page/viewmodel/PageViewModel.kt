@@ -45,6 +45,7 @@ import org.kiwix.kiwixmobile.core.page.viewmodel.Action.OnItemLongClick
 import org.kiwix.kiwixmobile.core.page.viewmodel.Action.UpdatePages
 import org.kiwix.kiwixmobile.core.page.viewmodel.Action.UserClickedDeleteButton
 import org.kiwix.kiwixmobile.core.page.viewmodel.Action.UserClickedDeleteSelectedPages
+import org.kiwix.kiwixmobile.core.page.viewmodel.Action.UserClickedSelectAllPages
 import org.kiwix.kiwixmobile.core.page.viewmodel.Action.UserClickedShowAllToggle
 import org.kiwix.kiwixmobile.core.page.viewmodel.effects.OpenPage
 import org.kiwix.kiwixmobile.core.reader.ZimReaderContainer
@@ -130,6 +131,7 @@ abstract class PageViewModel<T : Page, S : PageState<T>>(
       Exit -> exitScreen(state)
       ExitActionModeMenu -> deselectAllPages(state)
       UserClickedDeleteButton, UserClickedDeleteSelectedPages -> offerShowDeleteDialog(state)
+      UserClickedSelectAllPages -> handleSelectAllPages(state)
       is UserClickedShowAllToggle -> offerUpdateToShowAllToggle(action, state)
       is OnItemClick -> handleItemClick(state, action)
       is OnItemLongClick -> handleItemLongClick(state, action)
@@ -153,6 +155,9 @@ abstract class PageViewModel<T : Page, S : PageState<T>>(
 
   private fun handleItemLongClick(state: S, action: OnItemLongClick): S =
     copyWithNewItems(state, state.getItemsAfterToggleSelectionOfItem(action.page))
+
+  private fun handleSelectAllPages(state: S): S =
+    copyWithNewItems(state, state.getItemsAfterToggleSelectAllVisibleItems())
 
   abstract fun copyWithNewItems(state: S, newItems: List<T>): S
 

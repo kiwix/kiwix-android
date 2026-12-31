@@ -299,6 +299,8 @@
   <string name="delete_selected_history">Ask if the user wants to delete a number of selected history items.</string>
   <string name="delete_bookmarks">Ask if the user wants to delete all bookmarks.</string>
   <string name="delete_selected_bookmarks">Ask if the user wants to delete a number of selected bookmarks.</string>
+  <string name="select_all">Button shown in the toolbar of History, Bookmarks, Notes, and Local Library when at least one item is selected, to select all the visible items at once.</string>
+  <string name="deselect_all">Button shown in the toolbar of History, Bookmarks, Notes, and Local Library when all visible items are already selected, to deselect all the visible items at once.</string>
   <string name="export_all_bookmarks_dialog_title">This is displayed in a Yes/No pop-up to confirm exporting bookmarks.</string>
   <string name="export_all_bookmarks_dialog_message">This is displayed in a pop-up with a Yes/No choice to confirm exporting bookmarks.</string>
   <string name="bookmark_imported_message">After importing bookmarks, this is displayed in a toast message.</string>

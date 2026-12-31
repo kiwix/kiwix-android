@@ -30,4 +30,9 @@ data class FileSelectListState(
     get() = bookOnDiskListItems
       .filterIsInstance<BookOnDisk>()
       .filter { it.isSelected }
+
+  val areAllBooksSelected: Boolean
+    get() = bookOnDiskListItems
+      .filterIsInstance<BookOnDisk>()
+      .let { books -> books.isNotEmpty() && books.all(BookOnDisk::isSelected) }
 }

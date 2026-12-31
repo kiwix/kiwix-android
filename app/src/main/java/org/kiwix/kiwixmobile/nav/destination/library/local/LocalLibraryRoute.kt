@@ -51,6 +51,7 @@ import org.kiwix.kiwixmobile.core.extensions.handlePermissionRequest
 import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.main.note.SHARE_MENU_BUTTON_TESTING_TAG
 import org.kiwix.kiwixmobile.core.page.DELETE_MENU_ICON_TESTING_TAG
+import org.kiwix.kiwixmobile.core.page.SELECT_ALL_MENU_ICON_TESTING_TAG
 import org.kiwix.kiwixmobile.core.reader.integrity.ValidateZimViewModel
 import org.kiwix.kiwixmobile.core.ui.components.NavigationIcon
 import org.kiwix.kiwixmobile.core.ui.models.ActionMenuItem
@@ -131,7 +132,8 @@ fun LocalLibraryRoute(
       actionMenuItems = actionMenuItems(
         navController = navController,
         selectionMode = uiState.value.fileSelectListState.selectionMode,
-        localLibraryViewModel = localLibraryViewModel
+        localLibraryViewModel = localLibraryViewModel,
+        areAllBooksSelected = uiState.value.fileSelectListState.areAllBooksSelected
       ) {
         localLibraryViewModel.filePickerMenuButtonClick(filePickerLauncher)
       },
@@ -193,13 +195,26 @@ fun actionMenuItems(
   navController: NavHostController,
   selectionMode: SelectionMode,
   localLibraryViewModel: LocalLibraryViewModel,
+  areAllBooksSelected: Boolean = false,
   filePickerButtonClick: () -> Unit
 ) = when (selectionMode) {
-  SelectionMode.MULTI -> multiModeMenuItem(localLibraryViewModel)
+  SelectionMode.MULTI -> multiModeMenuItem(localLibraryViewModel, areAllBooksSelected)
   SelectionMode.NORMAL -> normalModeMenuItems(navController, filePickerButtonClick)
 }
 
-private fun multiModeMenuItem(localLibraryViewModel: LocalLibraryViewModel) = listOf(
+private fun multiModeMenuItem(
+  localLibraryViewModel: LocalLibraryViewModel,
+  areAllBooksSelected: Boolean
+) = listOf(
+  ActionMenuItem(
+    IconItem.Drawable(
+      if (areAllBooksSelected) drawable.ic_deselect_24px else drawable.ic_select_all_24px
+    ),
+    if (areAllBooksSelected) string.deselect_all else string.select_all,
+    { localLibraryViewModel.selectAllMenuIconClick() },
+    isEnabled = true,
+    testingTag = SELECT_ALL_MENU_ICON_TESTING_TAG
+  ),
   ActionMenuItem(
     IconItem.Drawable(drawable.ic_delete_white_24dp),
     string.delete,
