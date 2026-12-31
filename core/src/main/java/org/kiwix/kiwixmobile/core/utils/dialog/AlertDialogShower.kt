@@ -25,12 +25,13 @@ import android.widget.Toast
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -293,8 +294,9 @@ private fun ShowDialogButtons(
   clickListeners: Array<out () -> Unit>,
   alertDialogShower: AlertDialogShower
 ) {
-  Row(
-    verticalAlignment = Alignment.CenterVertically,
+  FlowRow(
+    horizontalArrangement = Arrangement.End,
+    itemVerticalAlignment = Alignment.CenterVertically,
     modifier = Modifier
       .fillMaxWidth()
       .padding(bottom = DIALOG_BUTTON_ROW_BOTTOM_PADDING)
@@ -304,7 +306,6 @@ private fun ShowDialogButtons(
       clickListeners.getOrNull(2),
       alertDialogShower = alertDialogShower
     )
-    Spacer(modifier = Modifier.weight(1f))
     DialogDismissButton(
       dialog.dismissButtonText,
       clickListeners.getOrNull(1),
