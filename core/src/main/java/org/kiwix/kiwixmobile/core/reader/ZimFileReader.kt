@@ -19,6 +19,8 @@ package org.kiwix.kiwixmobile.core.reader
 
 import android.content.res.AssetFileDescriptor
 import android.os.ParcelFileDescriptor
+import android.system.ErrnoException
+import android.system.Os
 import android.util.Base64
 import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
@@ -40,13 +42,13 @@ import org.kiwix.kiwixmobile.core.utils.files.Log
 import org.kiwix.libkiwix.JNIKiwixException
 import org.kiwix.libkiwix.SpellingsDB
 import org.kiwix.libzim.Archive
-import org.kiwix.libzim.DirectAccessInfo
 import org.kiwix.libzim.Item
 import org.kiwix.libzim.SuggestionSearch
 import org.kiwix.libzim.SuggestionSearcher
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.FileDescriptor
 import java.io.FileInputStream
 import java.io.IOException
 import java.io.InputStream
@@ -279,15 +281,10 @@ class ZimFileReader(
       item?.itemSize()?.let {
         // Check if the item size exceeds 1 MB
         if (it / KB > 1024) {
-          // Retrieve direct access information for the item
-          val infoPair = getDirectAccessInfoOfItem(item, uri)
-          val file = infoPair?.filename?.let(::File)
-          // If no file found or file does not exist, return input stream from item data
-          if (infoPair == null || file == null || !file.exists()) {
-            return@loadContent ByteArrayInputStream(item.data?.data)
-          }
-          // Return the input stream from the direct access information
-          return@loadContent getInputStreamFromDirectAccessInfo(item, file, infoPair)
+          // Without direct access, return input stream from item data
+          val target = getDirectAccessTarget(item, uri)
+            ?: return@loadContent ByteArrayInputStream(item.data?.data)
+          return@loadContent getInputStreamFromDirectAccessInfo(item, target)
             ?: ByteArrayInputStream(item.data?.data)
         }
       }
@@ -348,22 +345,38 @@ class ZimFileReader(
           Log.e(TAG, "Could not get Item for uri = $uri \n original exception = $exception")
           null
         }
-      val infoPair = getDirectAccessInfoOfItem(item, uri)
-      val file = infoPair?.filename?.let(::File)
-      if (infoPair == null || file == null || !file.exists()) {
-        return@withContext loadAssetFromCache(uri)
-      }
-      return@withContext getInputStreamFromDirectAccessInfo(item, file, infoPair)
+      val target = getDirectAccessTarget(item, uri) ?: return@withContext loadAssetFromCache(uri)
+      return@withContext getInputStreamFromDirectAccessInfo(item, target)
         ?: loadAssetFromCache(uri)
     }
 
-  private fun getDirectAccessInfoOfItem(item: Item?, uri: String): DirectAccessInfo? =
+  /** An item's uncompressed data: in [file], or in [fileDescriptor] when the archive has no path. */
+  internal class DirectAccessTarget(
+    val file: File?,
+    val fileDescriptor: FileDescriptor?,
+    val offset: Long
+  )
+
+  private fun getDirectAccessTarget(item: Item?, uri: String): DirectAccessTarget? =
     try {
-      item?.directAccessInformation
+      item?.directAccessInfo?.takeIf { it.partIndex >= 0 }?.let { ref ->
+        val path = jniKiwixReader.getPathOfArchivePart(ref.partIndex)
+        // Reopening an fd-opened archive by path can fail (EACCES), so read its own descriptor.
+        val part = zimReaderSource.assetFileDescriptorList?.getOrNull(ref.partIndex)
+        when {
+          path.isNotEmpty() ->
+            File(path).takeIf(File::exists)?.let { DirectAccessTarget(it, null, ref.offset) }
+
+          part != null ->
+            DirectAccessTarget(null, part.fileDescriptor, part.startOffset + ref.offset)
+
+          else -> null
+        }
+      }
     } catch (ignore: Exception) {
       Log.e(
         TAG,
-        "Could not get directAccessInformation for uri = $uri \n" +
+        "Could not get directAccessInfo for uri = $uri \n" +
           "original exception = $ignore"
       )
       null
@@ -372,20 +385,25 @@ class ZimFileReader(
   @VisibleForTesting
   internal fun getInputStreamFromDirectAccessInfo(
     item: Item?,
-    file: File,
-    infoPair: DirectAccessInfo
+    target: DirectAccessTarget
   ): InputStream? {
     var parcelFileDescriptor: ParcelFileDescriptor? = null
     return runCatching {
       item?.itemSize()?.let {
         parcelFileDescriptor =
-          parcelFileDescriptor(file) ?: return@getInputStreamFromDirectAccessInfo null
-        assetFileInputStream(parcelFileDescriptor, infoPair.offset, it)
+          target.file?.let(::parcelFileDescriptor)
+            ?: target.fileDescriptor?.let(::dupParcelFileDescriptor)
+            ?: return@getInputStreamFromDirectAccessInfo null
+        if (target.file != null) {
+          assetFileInputStream(parcelFileDescriptor, target.offset, it)
+        } else {
+          PreadInputStream(parcelFileDescriptor, target.offset, it)
+        }
       }
     }.onFailure {
       Log.e(
         TAG,
-        "Could not get input stream from direct access info for file = $file",
+        "Could not get input stream from direct access info for file = ${target.file}",
         it
       )
       runCatching { parcelFileDescriptor?.close() }
@@ -517,6 +535,51 @@ internal fun parcelFileDescriptor(file: File): ParcelFileDescriptor? =
     )
     null
   }
+
+// The dup shares the archive's file position, so it is read with pread only.
+@VisibleForTesting
+internal fun dupParcelFileDescriptor(fileDescriptor: FileDescriptor): ParcelFileDescriptor? =
+  try {
+    ParcelFileDescriptor.dup(fileDescriptor)
+  } catch (ioException: IOException) {
+    Log.e(TAG, "Could not dup the archive file descriptor", ioException)
+    null
+  }
+
+/** Reads [length] bytes at [offset] with pread, leaving the shared file position alone. */
+internal class PreadInputStream(
+  private val parcelFileDescriptor: ParcelFileDescriptor,
+  private var position: Long,
+  length: Long
+) : InputStream() {
+  private var remaining = length
+
+  override fun read(): Int {
+    val byte = ByteArray(1)
+    return if (read(byte, 0, 1) == 1) byte[0].toInt() and BYTE_MASK else -1
+  }
+
+  override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+    val wanted = minOf(length.toLong(), remaining).toInt()
+    if (wanted <= 0) return if (length == 0) 0 else -1
+    val count = try {
+      Os.pread(parcelFileDescriptor.fileDescriptor, buffer, offset, wanted, position)
+    } catch (errnoException: ErrnoException) {
+      throw IOException(errnoException)
+    }
+    if (count > 0) {
+      position += count
+      remaining -= count
+    }
+    return if (count > 0) count else -1
+  }
+
+  override fun available(): Int = minOf(remaining, Int.MAX_VALUE.toLong()).toInt()
+
+  override fun close() = parcelFileDescriptor.close()
+}
+
+private const val BYTE_MASK = 0xFF
 
 @VisibleForTesting
 internal fun assetFileInputStream(

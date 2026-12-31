@@ -121,7 +121,9 @@ class LibkiwixBookmarks @Inject constructor(
         // Check if library file exist if not then create the file to save the library with book information.
         if (!libraryFile().isFileExist(ioDispatcher)) libraryFile().createNewFile()
         // set up manager to read the library from this file
-        manager.readFile(libraryFile().canonicalPath)
+        if (!manager.readFile(libraryFile().canonicalPath)) {
+          LegacyLibraryXml.migrate(libraryFile(), library)
+        }
         // Check if bookmark file exist if not then create the file to save the bookmarks.
         if (!bookmarkFile().isFileExist(ioDispatcher)) bookmarkFile().createNewFile()
         // set up manager to read the bookmarks from this file
@@ -325,7 +327,7 @@ class LibkiwixBookmarks @Inject constructor(
   private suspend fun writeBookMarksAndSaveLibraryToFile() {
     ensureInitialized()
     // Save the library, which contains ZIM file paths and favicons, to a file.
-    library.writeToFile(libraryFile().canonicalPath)
+    library.writeAsOPDS(libraryFile().canonicalPath)
 
     // Save the bookmarks data to a separate file.
     library.writeBookmarksToFile(bookmarkFile().canonicalPath)

@@ -275,7 +275,9 @@ class LibkiwixBookOnDisk @Inject constructor(
           libraryFile().createNewFile()
         }
         // set up manager to read the library from this file
-        manager.readFile(libraryFile().canonicalPath)
+        if (!manager.readFile(libraryFile().canonicalPath)) {
+          LegacyLibraryXml.migrate(libraryFile(), library)
+        }
         isManagerInitialized = true
       }
     }
@@ -446,7 +448,7 @@ class LibkiwixBookOnDisk @Inject constructor(
   private suspend fun writeBookMarksAndSaveLibraryToFile() {
     ensureInitialized()
     // Save the library, which contains ZIM file data.
-    library.writeToFile(libraryFile().canonicalPath)
+    library.writeAsOPDS(libraryFile().canonicalPath)
     // set the bookmark change to true so that libkiwix will return the new data.
     booksChanged = true
   }
