@@ -173,10 +173,6 @@ abstract class CoreSettingsViewModel(
     this.alertDialogShower = alertDialogShower
   }
 
-  /**
-   * The storage permission is changed on a system screen, which does not notify the app.
-   * So read it again when the user comes back to the settings screen.
-   */
   fun onResume() {
     viewModelScope.launch { showPermissionItem() }
   }
