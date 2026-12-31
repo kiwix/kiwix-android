@@ -109,7 +109,7 @@
   <string name="delete">Delete</string>
   <string name="cancel">Cancel</string>
   <string name="delete_specific_search_toast">Recent search removed</string>
-  <string name="hint_contents_drawer_message">You can swipe left to view the contents of this article</string>
+  <string name="hint_contents_drawer_message">You can tap the contents button at the bottom of the screen to view the contents of this article</string>
   <string name="got_it">Got it</string>
   <string name="did_you_know">Did you know?</string>
   <string name="undo">Undo</string>
