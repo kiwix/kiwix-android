@@ -170,14 +170,12 @@ class BookTestWrapper(
   override fun getId(): String = id
   override fun getTitle(): String = bookTitle
   override fun getDescription(): String = bookDescription
-
-  @Deprecated("Deprecated in Java")
-  override fun getLanguage(): String = bookLanguage
   override fun getCommaSeparatedLanguages(): String = bookLanguage
   override fun getCreator(): String = bookCreator
   override fun getPublisher(): String = bookPublisher
   override fun getDate(): String = bookDate
-  override fun getUrl(): String = bookUrl
+  override fun getUrl(linkKind: Book.AcquisitionLinkKind): String =
+    if (linkKind == Book.AcquisitionLinkKind.DIRECT) bookUrl else ""
   override fun getArticleCount(): Long = bookArticleCount.toLong()
   override fun getMediaCount(): Long = bookMediaCount.toLong()
   override fun getSize(): Long = bookSize.toLong()

@@ -19,6 +19,7 @@
 package org.kiwix.kiwixmobile.core.reader
 
 import android.os.ParcelFileDescriptor
+import android.system.Os
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -26,18 +27,20 @@ import io.mockk.unmockkAll
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.CsvSource
 import org.kiwix.kiwixmobile.core.zim_manager.Byte
 import org.kiwix.libzim.Archive
-import org.kiwix.libzim.DirectAccessInfo
 import org.kiwix.libzim.Item
 import org.kiwix.libzim.SuggestionSearcher
 import java.io.File
+import java.io.FileDescriptor
 import java.io.FileInputStream
 import java.io.IOException
 
@@ -200,20 +203,13 @@ class ZimFileReaderTest {
       Dispatchers.Unconfined
     )
 
-    private fun directAccessInfo() = DirectAccessInfo().apply {
-      filename = "test.zim"
-      offset = 0L
-    }
+    private fun fileTarget(file: File) = ZimFileReader.DirectAccessTarget(file, null, 0L)
 
     @Test
     fun getInputStreamFromDirectAccessInfoReturnsNullWhenFileCannotBeOpened() {
       val nonExistentFile = File("non_existent_file.zim")
       assertNull(
-        reader().getInputStreamFromDirectAccessInfo(
-          TestItem(2048L),
-          nonExistentFile,
-          directAccessInfo()
-        )
+        reader().getInputStreamFromDirectAccessInfo(TestItem(2048L), fileTarget(nonExistentFile))
       )
     }
 
@@ -226,13 +222,7 @@ class ZimFileReaderTest {
     @Test
     fun getInputStreamFromDirectAccessInfoReturnsNullWhenItemIsNull() {
       val nonExistentFile = File("non_existent_file.zim")
-      assertNull(
-        reader().getInputStreamFromDirectAccessInfo(
-          null,
-          nonExistentFile,
-          directAccessInfo()
-        )
-      )
+      assertNull(reader().getInputStreamFromDirectAccessInfo(null, fileTarget(nonExistentFile)))
     }
 
     @Test
@@ -241,13 +231,7 @@ class ZimFileReaderTest {
         override fun getSize(): Long = throw IllegalStateException("size unavailable")
       }
       val nonExistentFile = File("non_existent_file.zim")
-      assertNull(
-        reader().getInputStreamFromDirectAccessInfo(
-          item,
-          nonExistentFile,
-          directAccessInfo()
-        )
-      )
+      assertNull(reader().getInputStreamFromDirectAccessInfo(item, fileTarget(nonExistentFile)))
     }
 
     @Test
@@ -278,11 +262,7 @@ class ZimFileReaderTest {
         IOException("read failed")
 
       val result =
-        reader().getInputStreamFromDirectAccessInfo(
-          TestItem(2048L),
-          File("test.zim"),
-          directAccessInfo()
-        )
+        reader().getInputStreamFromDirectAccessInfo(TestItem(2048L), fileTarget(File("test.zim")))
 
       assertNull(result)
       verify(exactly = 1) { parcelFileDescriptor.close() }
@@ -297,14 +277,45 @@ class ZimFileReaderTest {
       every { assetFileInputStream(parcelFileDescriptor, any(), any()) } returns inputStream
 
       val result =
-        reader().getInputStreamFromDirectAccessInfo(
-          TestItem(2048L),
-          File("test.zim"),
-          directAccessInfo()
-        )
+        reader().getInputStreamFromDirectAccessInfo(TestItem(2048L), fileTarget(File("test.zim")))
 
       assertEquals(inputStream, result)
       verify(exactly = 0) { parcelFileDescriptor.close() }
+    }
+
+    @Test
+    fun getInputStreamFromDirectAccessInfoReadsAFileDescriptorTargetWithoutReopening() {
+      val fileDescriptor = FileDescriptor()
+      val parcelFileDescriptor = mockk<ParcelFileDescriptor>(relaxed = true)
+      mockkStatic("org.kiwix.kiwixmobile.core.reader.ZimFileReaderKt")
+      every { dupParcelFileDescriptor(fileDescriptor) } returns parcelFileDescriptor
+
+      val result = reader().getInputStreamFromDirectAccessInfo(
+        TestItem(2048L),
+        ZimFileReader.DirectAccessTarget(null, fileDescriptor, 100L)
+      )
+
+      assertTrue(result is PreadInputStream)
+      verify(exactly = 0) { parcelFileDescriptor(any()) }
+    }
+
+    @Test
+    fun preadInputStreamReadsOnlyItsRangeAtAbsolutePositions() {
+      val data = ByteArray(10) { it.toByte() }
+      val parcelFileDescriptor = mockk<ParcelFileDescriptor>(relaxed = true)
+      mockkStatic(Os::class)
+      every { Os.pread(any(), any<ByteArray>(), any(), any(), any()) } answers {
+        val buffer = arg<ByteArray>(1)
+        val count = minOf(arg<Int>(3), data.size - arg<Long>(4).toInt())
+        data.copyInto(buffer, arg(2), arg<Long>(4).toInt(), arg<Long>(4).toInt() + count)
+        count
+      }
+
+      val stream = PreadInputStream(parcelFileDescriptor, 3L, 4L)
+
+      assertArrayEquals(byteArrayOf(3, 4, 5, 6), stream.readBytes())
+      stream.close()
+      verify(exactly = 1) { parcelFileDescriptor.close() }
     }
   }
 

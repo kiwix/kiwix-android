@@ -91,7 +91,7 @@ data class LibkiwixBook(
     }
 
   var url: String?
-    get() = _url ?: nativeBook?.url
+    get() = _url ?: nativeBook?.getUrl(Book.AcquisitionLinkKind.DIRECT)
     set(url) {
       _url = url
     }
