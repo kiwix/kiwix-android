@@ -37,18 +37,26 @@ class RequestNotificationPermission @Inject constructor(
   private val alertDialogShower: AlertDialogShower,
   private val kiwixPermissionChecker: KiwixPermissionChecker,
 ) : SideEffect<NotificationPermissionAction> {
-  override fun invokeWith(activity: AppCompatActivity): NotificationPermissionAction {
-    val coreActivity = activity as? CoreMainActivity
-      ?: return NotificationPermissionAction.None
+  val onPermissionDeniedEffect: SideEffect<Unit> = object : SideEffect<Unit> {
+    override fun invokeWith(activity: AppCompatActivity) {
+      onPermissionDenied(activity)
+    }
+  }
 
-    return if (!kiwixPermissionChecker.shouldShowRationale(coreActivity, POST_NOTIFICATIONS)) {
+  override fun invokeWith(activity: AppCompatActivity): NotificationPermissionAction =
+    if (activity is CoreMainActivity) {
       NotificationPermissionAction.RequestNotificationPermission
     } else {
+      NotificationPermissionAction.None
+    }
+
+  fun onPermissionDenied(activity: AppCompatActivity) {
+    val coreActivity = activity as? CoreMainActivity ?: return
+    if (!kiwixPermissionChecker.shouldShowRationale(coreActivity, POST_NOTIFICATIONS)) {
       alertDialogShower.show(
         KiwixDialog.NotificationPermissionDialog,
         coreActivity::navigateToAppSettings
       )
-      NotificationPermissionAction.None
     }
   }
 }

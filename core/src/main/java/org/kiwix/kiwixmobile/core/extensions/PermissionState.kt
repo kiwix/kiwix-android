@@ -18,20 +18,57 @@
 
 package org.kiwix.kiwixmobile.core.extensions
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionState
 import com.google.accompanist.permissions.isGranted
+import com.google.accompanist.permissions.rememberPermissionState
 import com.google.accompanist.permissions.shouldShowRationale
+import java.util.concurrent.atomic.AtomicReference
+
+@OptIn(ExperimentalPermissionsApi::class)
+@Composable
+fun rememberKiwixPermissionState(
+  permission: String,
+  onGranted: () -> Unit = {},
+  onPermanentlyDenied: () -> Unit
+): PermissionState {
+  val currentOnGranted by rememberUpdatedState(onGranted)
+  val currentOnPermanentlyDenied by rememberUpdatedState(onPermanentlyDenied)
+  val permissionStateRef = remember { AtomicReference<PermissionState?>(null) }
+  return rememberPermissionState(permission) { isGranted ->
+    permissionStateRef.get()?.handlePermissionResult(
+      isGranted = isGranted,
+      onGranted = currentOnGranted,
+      onPermanentlyDenied = currentOnPermanentlyDenied
+    )
+  }.also { permissionStateRef.set(it) }
+}
 
 @OptIn(ExperimentalPermissionsApi::class)
 fun PermissionState.handlePermissionRequest(
-  onGranted: () -> Unit,
-  onRationale: () -> Unit
+  onGranted: () -> Unit
 ) {
-  when {
-    status.isGranted -> onGranted()
-    status.shouldShowRationale -> onRationale()
-    else -> launchPermissionRequest()
+  if (status.isGranted) {
+    onGranted()
+  } else {
+    launchPermissionRequest()
+  }
+}
+
+@OptIn(ExperimentalPermissionsApi::class)
+fun PermissionState.handlePermissionResult(
+  isGranted: Boolean,
+  onGranted: () -> Unit = {},
+  onPermanentlyDenied: () -> Unit
+) {
+  if (isGranted) {
+    onGranted()
+  } else if (!status.shouldShowRationale) {
+    onPermanentlyDenied()
   }
 }
 

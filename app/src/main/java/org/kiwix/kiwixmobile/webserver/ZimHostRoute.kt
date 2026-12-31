@@ -45,13 +45,13 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.MultiplePermissionsState
 import com.google.accompanist.permissions.PermissionState
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
-import com.google.accompanist.permissions.rememberPermissionState
 import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.R.string
 import org.kiwix.kiwixmobile.core.extensions.handlePermissionRequest
 import org.kiwix.kiwixmobile.core.extensions.navigateToAppSettings
 import org.kiwix.kiwixmobile.core.extensions.navigateToSettings
+import org.kiwix.kiwixmobile.core.extensions.rememberKiwixMultiplePermissionsState
+import org.kiwix.kiwixmobile.core.extensions.rememberKiwixPermissionState
 import org.kiwix.kiwixmobile.core.extensions.startActivityWithContext
 import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.main.CoreMainActivity
@@ -94,17 +94,28 @@ fun ZimHostRoute(viewModel: ZimHostViewModel, activity: CoreMainActivity) {
   val lifecycleOwner = LocalLifecycleOwner.current
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
   val localNetworkPermissions = if (viewModel.isAndroid17OrAbove) {
-    rememberMultiplePermissionsState(listOf(ACCESS_LOCAL_NETWORK, NEARBY_WIFI_DEVICES))
+    rememberKiwixMultiplePermissionsState(
+      permissions = listOf(ACCESS_LOCAL_NETWORK, NEARBY_WIFI_DEVICES),
+      onGranted = viewModel::startServerButtonClick,
+      onPermanentlyDenied = viewModel::showLocalNetworkPermissionRationalDialog
+    )
   } else {
     null
   }
   val notificationPermission = if (viewModel.isAndroid13OrAbove) {
-    rememberPermissionState(POST_NOTIFICATIONS)
+    rememberKiwixPermissionState(
+      permission = POST_NOTIFICATIONS,
+      onGranted = viewModel::startServerButtonClick,
+      onPermanentlyDenied = viewModel::showNotificationPermissionRationaleDialog
+    )
   } else {
     null
   }
-  val readWritePermission =
-    rememberMultiplePermissionsState(listOf(READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE))
+  val readWritePermission = rememberKiwixMultiplePermissionsState(
+    permissions = listOf(READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE),
+    onGranted = viewModel::startServerButtonClick,
+    onPermanentlyDenied = viewModel::showReadPermissionRationalDialog
+  )
   BindHotspotService(activity, viewModel, uiState.isHotspotServiceActive)
   LaunchedEffect(lifecycleOwner) {
     lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -339,15 +350,11 @@ private fun handlePermissionEvents(
 ) {
   when (event) {
     AskAccessLocalNetworkPermission -> {
-      localNetworkPermissions?.handlePermissionRequest(viewModel::startServerButtonClick) {
-        viewModel.showLocalNetworkPermissionRationalDialog()
-      }
+      localNetworkPermissions?.handlePermissionRequest(viewModel::startServerButtonClick)
     }
 
     AskNotificationPermission -> {
-      notificationPermission?.handlePermissionRequest(viewModel::startServerButtonClick) {
-        viewModel.showNotificationPermissionRationaleDialog()
-      }
+      notificationPermission?.handlePermissionRequest(viewModel::startServerButtonClick)
     }
 
     NotificationPermissionRationaleDialog -> {
@@ -358,9 +365,7 @@ private fun handlePermissionEvents(
     }
 
     AskReadWritePermission -> {
-      readWritePermission.handlePermissionRequest(viewModel::startServerButtonClick) {
-        viewModel.showReadPermissionRationalDialog()
-      }
+      readWritePermission.handlePermissionRequest(viewModel::startServerButtonClick)
     }
 
     ReadPermissionRationaleDialog -> {

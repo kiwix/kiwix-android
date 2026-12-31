@@ -40,12 +40,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.MultiplePermissionsState
 import com.google.accompanist.permissions.PermissionState
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
-import com.google.accompanist.permissions.rememberPermissionState
 import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.R.string
 import org.kiwix.kiwixmobile.core.extensions.handlePermissionRequest
 import org.kiwix.kiwixmobile.core.extensions.navigateToAppSettings
+import org.kiwix.kiwixmobile.core.extensions.rememberKiwixMultiplePermissionsState
+import org.kiwix.kiwixmobile.core.extensions.rememberKiwixPermissionState
 import org.kiwix.kiwixmobile.core.extensions.startActivityWithContext
 import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.page.SEARCH_ICON_TESTING_TAG
@@ -61,6 +61,7 @@ import org.kiwix.kiwixmobile.localFileTransfer.UiEvent.RequestPermission
 import org.kiwix.kiwixmobile.localFileTransfer.UiEvent.ShowDialog
 
 @OptIn(ExperimentalPermissionsApi::class)
+@Suppress("LongMethod")
 @Composable
 internal fun LocalFileTransferScreenRoute(
   viewModel: LocalFileTransferViewModel,
@@ -73,9 +74,19 @@ internal fun LocalFileTransferScreenRoute(
   }
   val context = LocalContext.current
   val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-  val locationPermissions = rememberMultiplePermissionsState(viewModel.locationPermission)
+  val locationPermissions = rememberKiwixMultiplePermissionsState(
+    permissions = viewModel.locationPermission,
+    onGranted = viewModel::onPermissionGranted,
+    onPermanentlyDenied = { viewModel.onPermissionRationaleRequired(viewModel.locationPermission) }
+  )
   val storagePermission = if (uiState.isWritePermissionRequired) {
-    rememberPermissionState(WRITE_EXTERNAL_STORAGE)
+    rememberKiwixPermissionState(
+      permission = WRITE_EXTERNAL_STORAGE,
+      onGranted = viewModel::onPermissionGranted,
+      onPermanentlyDenied = {
+        viewModel.onPermissionRationaleRequired(listOf(WRITE_EXTERNAL_STORAGE))
+      }
+    )
   } else {
     null
   }
@@ -100,8 +111,7 @@ internal fun LocalFileTransferScreenRoute(
           permissions = event.permissions,
           locationPermissions = locationPermissions,
           storagePermission = storagePermission,
-          onPermissionGranted = viewModel::onPermissionGranted,
-          onPermissionRationaleRequired = viewModel::onPermissionRationaleRequired
+          onPermissionGranted = viewModel::onPermissionGranted
         )
       }
     }
@@ -187,16 +197,11 @@ private fun handlePermissionRequest(
   permissions: List<String>,
   locationPermissions: MultiplePermissionsState,
   storagePermission: PermissionState?,
-  onPermissionGranted: () -> Unit,
-  onPermissionRationaleRequired: (List<String>) -> Unit
+  onPermissionGranted: () -> Unit
 ) {
   if (permissions.contains(WRITE_EXTERNAL_STORAGE)) {
-    storagePermission?.handlePermissionRequest(onPermissionGranted) {
-      onPermissionRationaleRequired(permissions)
-    }
+    storagePermission?.handlePermissionRequest(onPermissionGranted)
   } else {
-    locationPermissions.handlePermissionRequest(onPermissionGranted) {
-      onPermissionRationaleRequired(permissions)
-    }
+    locationPermissions.handlePermissionRequest(onPermissionGranted)
   }
 }

@@ -33,6 +33,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
+import org.kiwix.kiwixmobile.core.base.SideEffect
 import org.kiwix.kiwixmobile.core.dao.DownloadRoomDao
 import org.kiwix.kiwixmobile.core.downloader.model.DownloadItem
 import org.kiwix.kiwixmobile.core.downloader.model.DownloadModel
@@ -157,14 +158,18 @@ internal class BrandedDownloadViewModelTest {
     }
 
     @Test
-    fun denied_doesNotEmitEffect() = runTest {
+    fun denied_emitsOnPermissionDeniedEffect() = runTest {
+      val onPermissionDeniedEffect: SideEffect<Unit> = mockk()
+      every { requestNotificationPermission.onPermissionDeniedEffect } returns
+        onPermissionDeniedEffect
+
       brandedDownloadViewModel.effects.test {
         skipItems(1)
 
         brandedDownloadViewModel.onNotificationPermissionResult(false)
         advanceUntilIdle()
 
-        expectNoEvents()
+        assertEquals(onPermissionDeniedEffect, awaitItem())
         cancelAndIgnoreRemainingEvents()
       }
     }

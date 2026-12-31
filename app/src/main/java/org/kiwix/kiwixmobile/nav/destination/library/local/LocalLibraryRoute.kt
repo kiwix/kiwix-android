@@ -41,13 +41,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.MultiplePermissionsState
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import kotlinx.coroutines.flow.filterIsInstance
 import org.kiwix.kiwixmobile.R
 import org.kiwix.kiwixmobile.core.R.drawable
 import org.kiwix.kiwixmobile.core.R.string
 import org.kiwix.kiwixmobile.core.extensions.CollectSideEffectWithActivity
 import org.kiwix.kiwixmobile.core.extensions.handlePermissionRequest
+import org.kiwix.kiwixmobile.core.extensions.rememberKiwixMultiplePermissionsState
 import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.main.note.SHARE_MENU_BUTTON_TESTING_TAG
 import org.kiwix.kiwixmobile.core.page.DELETE_MENU_ICON_TESTING_TAG
@@ -63,7 +63,9 @@ import org.kiwix.kiwixmobile.core.utils.dialog.DialogHost
 import org.kiwix.kiwixmobile.core.zim_manager.fileselect_view.SelectionMode
 import org.kiwix.kiwixmobile.main.KiwixMainActivity
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestReadWritePermission
+import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.ReadeWritePermissionResultAction
 import org.kiwix.kiwixmobile.ui.KiwixDestination
+import java.util.concurrent.atomic.AtomicReference
 
 const val VALIDATE_ZIM_FILES_MENU_BUTTON_TESTING_TAG = "validateZimFilesMenuButtonTestingTag"
 
@@ -96,8 +98,16 @@ fun LocalLibraryRoute(
   }
   val mainActivity = LocalActivity.current as KiwixMainActivity
   val uiState = localLibraryViewModel.uiState.collectAsStateWithLifecycle()
-  val readWritePermission =
-    rememberMultiplePermissionsState(listOf(READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE))
+  val pendingPermissionResultAction =
+    remember { AtomicReference<ReadeWritePermissionResultAction?>(null) }
+  val readWritePermission = rememberKiwixMultiplePermissionsState(
+    permissions = listOf(READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE),
+    onGranted = {
+      pendingPermissionResultAction.getAndSet(null)
+        ?.let(localLibraryViewModel::onReadWritePermissionGranted)
+    },
+    onPermanentlyDenied = localLibraryViewModel::onReadWriteRationalPermission
+  )
   val filePickerLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
       if (it.resultCode == RESULT_OK) {
@@ -108,7 +118,12 @@ fun LocalLibraryRoute(
   localLibraryViewModel.sideEffects.CollectSideEffectWithActivity { effect, activity ->
     effect.invokeWith(activity)
   }
-  ObserveLocalLibraryUiActions(localLibraryViewModel, readWritePermission, mainActivity)
+  ObserveLocalLibraryUiActions(
+    localLibraryViewModel,
+    readWritePermission,
+    mainActivity,
+    pendingPermissionResultAction
+  )
   LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { localLibraryViewModel.onResume() }
   BackHandler(enabled = uiState.value.fileSelectListState.selectionMode == SelectionMode.MULTI) {
     localLibraryViewModel.finishMultiModeFinished()
@@ -172,7 +187,8 @@ fun navigationIconItem(isMultiMode: Boolean): IconItem = if (isMultiMode) {
 private fun ObserveLocalLibraryUiActions(
   viewModel: LocalLibraryViewModel,
   readWritePermission: MultiplePermissionsState,
-  activity: KiwixMainActivity
+  activity: KiwixMainActivity,
+  pendingPermissionResultAction: AtomicReference<ReadeWritePermissionResultAction?>
 ) {
   LaunchedEffect(Unit) {
     // All other actions are handled in viewModel with sideEffect.
@@ -181,9 +197,12 @@ private fun ObserveLocalLibraryUiActions(
       .filterIsInstance<RequestReadWritePermission>()
       .collect {
         activity.toast(string.request_storage)
+        pendingPermissionResultAction.set(it.resultAction)
         readWritePermission.handlePermissionRequest(
-          onGranted = { viewModel.onReadWritePermissionGranted(it.resultAction) },
-          onRationale = viewModel::onReadWriteRationalPermission,
+          onGranted = {
+            pendingPermissionResultAction.set(null)
+            viewModel.onReadWritePermissionGranted(it.resultAction)
+          }
         )
       }
   }

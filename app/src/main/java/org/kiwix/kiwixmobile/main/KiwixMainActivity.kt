@@ -49,7 +49,6 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavOptions
 import androidx.navigation.compose.rememberNavController
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainCoroutineDispatcher
@@ -73,6 +72,7 @@ import org.kiwix.kiwixmobile.core.downloader.downloadManager.DOWNLOAD_NOTIFICATI
 import org.kiwix.kiwixmobile.core.downloader.downloadManager.DOWNLOAD_TIMEOUT_RESUME_INTENT
 import org.kiwix.kiwixmobile.core.extensions.ActivityExtensions.setNavigationResultOnCurrent
 import org.kiwix.kiwixmobile.core.extensions.handlePermissionRequest
+import org.kiwix.kiwixmobile.core.extensions.rememberKiwixMultiplePermissionsState
 import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.extensions.update
 import org.kiwix.kiwixmobile.core.main.ACTION_NEW_TAB
@@ -151,15 +151,17 @@ class KiwixMainActivity : CoreMainActivity() {
       val pendingIntent by pendingIntentFlow.collectAsState()
       snackBarHostState = remember { SnackbarHostState() }
       navController = rememberNavController()
-      val readWritePermission =
-        rememberMultiplePermissionsState(listOf(READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE))
+      val readWritePermission = rememberKiwixMultiplePermissionsState(
+        permissions = listOf(READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE),
+        onGranted = { externalZimIntentHandler.handlePendingUri() },
+        onPermanentlyDenied = externalZimIntentHandler::onReadWriteRationalPermission
+      )
       LaunchedEffect(Unit) {
         externalZimIntentHandler.init(this@KiwixMainActivity, lifecycleScope)
         externalZimIntentHandler.requestReadWritePermission.collect {
           toast(string.request_storage)
           readWritePermission.handlePermissionRequest(
-            onGranted = { externalZimIntentHandler.handlePendingUri() },
-            onRationale = externalZimIntentHandler::onReadWriteRationalPermission
+            onGranted = { externalZimIntentHandler.handlePendingUri() }
           )
         }
       }

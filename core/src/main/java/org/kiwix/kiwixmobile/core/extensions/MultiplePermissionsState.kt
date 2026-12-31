@@ -18,17 +18,55 @@
 
 package org.kiwix.kiwixmobile.core.extensions
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.MultiplePermissionsState
+import com.google.accompanist.permissions.rememberMultiplePermissionsState
+import java.util.concurrent.atomic.AtomicReference
+
+@OptIn(ExperimentalPermissionsApi::class)
+@Composable
+fun rememberKiwixMultiplePermissionsState(
+  permissions: List<String>,
+  onGranted: () -> Unit = {},
+  onPermanentlyDenied: () -> Unit
+): MultiplePermissionsState {
+  val currentOnGranted by rememberUpdatedState(onGranted)
+  val currentOnPermanentlyDenied by rememberUpdatedState(onPermanentlyDenied)
+  val permissionsStateRef = remember { AtomicReference<MultiplePermissionsState?>(null) }
+  return rememberMultiplePermissionsState(permissions) { permissionsResult ->
+    permissionsStateRef.get()?.handlePermissionResult(
+      permissionsResult = permissionsResult,
+      onGranted = currentOnGranted,
+      onPermanentlyDenied = currentOnPermanentlyDenied
+    )
+  }.also { permissionsStateRef.set(it) }
+}
 
 @OptIn(ExperimentalPermissionsApi::class)
 fun MultiplePermissionsState.handlePermissionRequest(
-  onGranted: () -> Unit,
-  onRationale: () -> Unit
+  onGranted: () -> Unit
 ) {
-  when {
-    allPermissionsGranted -> onGranted.invoke()
-    shouldShowRationale -> onRationale.invoke()
-    else -> launchMultiplePermissionRequest()
+  if (allPermissionsGranted) {
+    onGranted()
+  } else {
+    launchMultiplePermissionRequest()
+  }
+}
+
+@OptIn(ExperimentalPermissionsApi::class)
+fun MultiplePermissionsState.handlePermissionResult(
+  permissionsResult: Map<String, Boolean>,
+  onGranted: () -> Unit = {},
+  onPermanentlyDenied: () -> Unit
+) {
+  if (permissionsResult.isEmpty()) return
+  if (allPermissionsGranted) {
+    onGranted()
+  } else if (!shouldShowRationale) {
+    onPermanentlyDenied()
   }
 }
