@@ -216,9 +216,9 @@
   <string name="texttospeech_error">Váratlan hiba a felolvasáskor. Próbálja meg újra.</string>
   <string name="next">Következő</string>
   <string name="previous">Előző</string>
-  <string name="wifi_only_title">Engedélyezi a tartalom mobilhálózaton keresztüli letöltését?</string>
+  <string name="wifi_only_title" fuzzy="true">Engedélyezi a tartalom mobilhálózaton keresztüli letöltését?</string>
   <string name="wifi_only_msg">Ha az „Igen” lehetőséget választja, akkor nem kap figyelmeztetést a jövőben. Ezt azonban bármikor megváltoztathatja a Beállításokban.</string>
-  <string name="pref_wifi_only">Tartalom letöltése csak Wi-Fi-n keresztül</string>
+  <string name="pref_wifi_only" fuzzy="true">Tartalom letöltése csak Wi-Fi-n keresztül</string>
   <string name="time_day">nap</string>
   <string name="time_hour">óra</string>
   <string name="time_minute">perc</string>

@@ -223,9 +223,9 @@
   <string name="texttospeech_error">Metinden Konuşmaya beklenmeyen hata. Lütfen tekrar deneyin</string>
   <string name="next">Sonraki</string>
   <string name="previous">Önceki</string>
-  <string name="wifi_only_title">İçeriğin mobil ağ kullanılarak indirilmesine izin verilsin mi?</string>
+  <string name="wifi_only_title" fuzzy="true">İçeriğin mobil ağ kullanılarak indirilmesine izin verilsin mi?</string>
   <string name="wifi_only_msg">Eğer “Evet”\'i seçerseniz ileride uyarı almayacaksınız. Ancak Ayarlar kısmından her zaman bunu değiştirebilirsiniz</string>
-  <string name="pref_wifi_only">İçeriği yalnızca WiFi kullanarak indir</string>
+  <string name="pref_wifi_only" fuzzy="true">İçeriği yalnızca WiFi kullanarak indir</string>
   <string name="time_day">gün</string>
   <string name="time_hour">sa</string>
   <string name="time_minute">dk</string>

@@ -128,9 +128,9 @@
   <string name="tts_not_enabled" fuzzy="true">N’eo ket gweredekaet ar sintezenn e komzoù gant ar restr ZIM</string>
   <string name="next">War-lerc’h</string>
   <string name="previous">Kent</string>
-  <string name="wifi_only_title">Aotren pellgargañ an endalc’h dre ar rouedad hezoug ?</string>
+  <string name="wifi_only_title" fuzzy="true">Aotren pellgargañ an endalc’h dre ar rouedad hezoug ?</string>
   <string name="wifi_only_msg">Ma tibabit “Ya” ne vo ket mui sachet hoc’h evezh. Gallout a reot bepred, koulskoude, kemmañ an dra-se en arventennoù.</string>
-  <string name="pref_wifi_only">Pellgargañ an endalc’had dre WiFi hepken</string>
+  <string name="pref_wifi_only" fuzzy="true">Pellgargañ an endalc’had dre WiFi hepken</string>
   <string name="time_day">deiz</string>
   <string name="time_hour">h</string>
   <string name="time_minute">min</string>

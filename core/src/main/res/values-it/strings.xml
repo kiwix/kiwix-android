@@ -193,9 +193,9 @@
   <string name="texttospeech_error">Errore imprevisto nel motore di sintesi vocale. Riprova</string>
   <string name="next">Successivo</string>
   <string name="previous">Precedente</string>
-  <string name="wifi_only_title">Vuoi scaricare il contenuto usando le reti mobili?</string>
+  <string name="wifi_only_title" fuzzy="true">Vuoi scaricare il contenuto usando le reti mobili?</string>
   <string name="wifi_only_msg">Se scegli “Sì”, non verrai più avvisato in futuro. Potrai comunque modificare questo comportamento nelle Impostazioni.</string>
-  <string name="pref_wifi_only">Scarica contenuti solo tramite Wi-Fi</string>
+  <string name="pref_wifi_only" fuzzy="true">Scarica contenuti solo tramite Wi-Fi</string>
   <string name="time_day">giorno</string>
   <string name="time_hour">h</string>
   <string name="time_minute">min</string>

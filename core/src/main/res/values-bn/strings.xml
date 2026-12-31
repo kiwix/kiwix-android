@@ -140,9 +140,9 @@
   <string name="tts_not_enabled" fuzzy="true">এই জিম ফাইলের জন্য লেখা থেকে বলা সক্রিয় নয়</string>
   <string name="next">পরবর্তী</string>
   <string name="previous">পূর্ববর্তী</string>
-  <string name="wifi_only_title">মোবাইল নেটওয়ার্কের মাধ্যমে বিষয়বস্তু ডাউনলোড করার অনুমতি দিবেন?</string>
+  <string name="wifi_only_title" fuzzy="true">মোবাইল নেটওয়ার্কের মাধ্যমে বিষয়বস্তু ডাউনলোড করার অনুমতি দিবেন?</string>
   <string name="wifi_only_msg">যদি আপনি “হ্যাঁ” চয়ন করেন তবে আপনাকে ভবিষ্যতে সতর্ক করা হবে না। যাইহোক, আপনি সেটিংসে যে কোনো সময় এটি পরিবর্তন করতে পারবেন।</string>
-  <string name="pref_wifi_only">শুধুমাত্র ওয়াইফাই দিয়ে সামগ্রী ডাউনলোড করুন</string>
+  <string name="pref_wifi_only" fuzzy="true">শুধুমাত্র ওয়াইফাই দিয়ে সামগ্রী ডাউনলোড করুন</string>
   <string name="time_day">দিন</string>
   <string name="time_hour">ঘ</string>
   <string name="time_minute">মিনিট</string>

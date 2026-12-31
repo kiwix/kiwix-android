@@ -214,9 +214,9 @@
   <string name="texttospeech_error">소리내어 읽기 과정 중 예기치 않은 오류가 발생했습니다. 다시 시도해 주세요</string>
   <string name="next">다음</string>
   <string name="previous">이전</string>
-  <string name="wifi_only_title">모바일 네트워크를 통해 내용을 다운로드할 수 있도록 하겠습니까?</string>
+  <string name="wifi_only_title" fuzzy="true">모바일 네트워크를 통해 내용을 다운로드할 수 있도록 하겠습니까?</string>
   <string name="wifi_only_msg">“예”를 선택하면 경고를 받지 않습니다. 그러나 언제든지 설정에서 이것을 변경할 수 있습니다</string>
-  <string name="pref_wifi_only">와이파이를 통해서만 내용 다운로드</string>
+  <string name="pref_wifi_only" fuzzy="true">와이파이를 통해서만 내용 다운로드</string>
   <string name="time_day">일</string>
   <string name="time_hour">시간</string>
   <string name="time_minute">분</string>

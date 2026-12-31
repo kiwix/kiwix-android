@@ -210,9 +210,9 @@
   <string name="texttospeech_error">Unerwarteter Fehler in der Vorlesefunktion. Bitte versuchen Sie es noch einmal</string>
   <string name="next">Nächste</string>
   <string name="previous">Vorherige</string>
-  <string name="wifi_only_title">Herunterladen des Inhalts über das mobile Netzwerk erlauben?</string>
+  <string name="wifi_only_title" fuzzy="true">Herunterladen des Inhalts über das mobile Netzwerk erlauben?</string>
   <string name="wifi_only_msg">Falls Sie „Ja“ auswählen, werden Sie in Zukunft nicht mehr gewarnt. Sie können dies jedoch immer in den Einstellungen ändern</string>
-  <string name="pref_wifi_only">Inhalt nur über WiFi herunterladen</string>
+  <string name="pref_wifi_only" fuzzy="true">Inhalt nur über WiFi herunterladen</string>
   <string name="time_day">Tage</string>
   <string name="time_hour">Stunden</string>
   <string name="time_minute">Minuten</string>

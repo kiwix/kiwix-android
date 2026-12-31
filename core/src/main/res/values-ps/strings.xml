@@ -21,7 +21,7 @@
   <string name="external_redirect_message">اوس به تاسو زموږ  %s ته مخگرځ شئ.</string>
   <string name="support_donation_platform">د بسپنې پليټ‌فارم</string>
   <string name="about_app_page">د کاريال مخ په اړه</string>
-  <string name="menu_wifi_hotspot" fuzzy="true">وای‌فای هاټسپاټ</string>
+  <string name="menu_wifi_hotspot">هاټسپاټ</string>
   <string name="save_media">رسنۍ خوندي‌کول</string>
   <string name="save_media_error">د رسنۍ خوندي‌کولو پرمهال يوه تېروتنه رامنځ ته شوه!</string>
   <string name="invalid_media_source">ټاکلې رسنۍ ونه موندل شوه.</string>
@@ -33,7 +33,7 @@
   <string name="open_in_new_tab">تړونی په نوې ريښکه کې پرانېځي؟</string>
   <string name="hotspot_service_channel_name">هاټسپاټ چوپړ چينل</string>
   <string name="hotspot_failed_title">د هاټسپاټ پيلولو کې پاتې راغی</string>
-  <string name="hotspot_failed_message" fuzzy="true">داسې ښکاري چې هاټسپاټ لا دمخه چارن دی. دوام ورکولو لپاره مهرباني وکړئ وای فای هاټسپات ناچارن کړئ.</string>
+  <string name="hotspot_failed_message">داسې ښکاري چې هاټسپاټ لا دمخه چارن دی. دوام ورکولو لپاره مهرباني وکړئ وای فای هاټسپات ناچارن کړئ.</string>
   <string name="go_to_wifi_settings_label">وای‌فای اوڼنو ته ورتلل</string>
   <string name="connection_refused">نښلېدا رد شوې.</string>
   <string name="hotspot_running">هاټسپاټ چلول</string>
@@ -168,9 +168,9 @@
   <string name="texttospeech_error">په جگ لوستنه کې ناڅاپي تېروتنه. مهرباني وکړئ بيا هڅه وکړئ</string>
   <string name="next">بل</string>
   <string name="previous">پخوانی</string>
-  <string name="wifi_only_title">د گرځنده شبکې له لارې د منځپانگې راکښته‌کولو ته اجازه ورکړئ؟</string>
+  <string name="wifi_only_title" fuzzy="true">د گرځنده شبکې له لارې د منځپانگې راکښته‌کولو ته اجازه ورکړئ؟</string>
   <string name="wifi_only_msg">که تاسو “هو” انتخاب کړئ؛ نو تاسو ته به په راتلونکي کې خبرداری درنکړي. په هرصورت، تاسو کولی شئ دا په اوڼنو کې بدل کړئ</string>
-  <string name="pref_wifi_only">يوازې د وای‌فای له لارې منځپانگې راکښته‌کول</string>
+  <string name="pref_wifi_only" fuzzy="true">يوازې د وای‌فای له لارې منځپانگې راکښته‌کول</string>
   <string name="time_day">ورځ</string>
   <string name="time_hour">گړۍ</string>
   <string name="time_minute">دقيقې</string>

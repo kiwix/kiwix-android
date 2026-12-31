@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Authors:
+* PanWor
 * WaldiSt
 -->
 <resources>
   <string name="retry">Ponów próbę</string>
-  <string name="invalid_installation" fuzzy="true">Nieprawidłowa instalacja. Proszę pobrać Zim.\nUpewnij się, że WiFi jest włączone i masz wystarczającą ilość miejsca</string>
+  <string name="invalid_installation">Nieprawidłowa instalacja. Pobierz ZIM.\nUpewnij się, że Wi-Fi jest włączone i masz wystarczająco dużo miejsca</string>
 </resources>

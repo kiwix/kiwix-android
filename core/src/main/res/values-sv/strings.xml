@@ -205,9 +205,9 @@
   <string name="texttospeech_error">Oväntat fel uppstod för text-till-tal. Var god försök igen</string>
   <string name="next">Nästa</string>
   <string name="previous">Föregående</string>
-  <string name="wifi_only_title">Tillåt att ladda ned innehåll med mobildata?</string>
+  <string name="wifi_only_title" fuzzy="true">Tillåt att ladda ned innehåll med mobildata?</string>
   <string name="wifi_only_msg">Om du väljer “Ja” kommer du inte att varnas i framtiden. Du kan alltid ändra detta i Inställningarna</string>
-  <string name="pref_wifi_only">Ladda ned endast via WiFi</string>
+  <string name="pref_wifi_only" fuzzy="true">Ladda ned endast via WiFi</string>
   <string name="time_day">dag</string>
   <string name="time_hour">h</string>
   <string name="time_minute">min</string>

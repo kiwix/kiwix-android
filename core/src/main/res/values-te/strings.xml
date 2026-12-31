@@ -151,9 +151,9 @@
   <string name="texttospeech_error" fuzzy="true">టెక్స్ట్ టు స్పీచ్‌లో ఊహించని లోపం. దయచేసి మళ్లీ ప్రయత్నించండి</string>
   <string name="next">తరువాత</string>
   <string name="previous">మునుపటి</string>
-  <string name="wifi_only_title">మొబైల్ నెట్‌వర్క్ ద్వారా కంటెంట్‌ని డౌన్‌లోడ్ చేయడానికి అనుమతించాలా?</string>
+  <string name="wifi_only_title" fuzzy="true">మొబైల్ నెట్‌వర్క్ ద్వారా కంటెంట్‌ని డౌన్‌లోడ్ చేయడానికి అనుమతించాలా?</string>
   <string name="wifi_only_msg">మీరు “అవును” ఎంచుకుంటే భవిష్యత్తులో మీకు హెచ్చరిక ఉండదు. అయితే, మీరు దీన్ని ఎప్పుడైనా సెట్టింగ్‌లలో మార్చవచ్చు</string>
-  <string name="pref_wifi_only">వైఫై ద్వారా మాత్రమే కంటెంట్‌ని డౌన్‌లోడ్ చేయండి</string>
+  <string name="pref_wifi_only" fuzzy="true">వైఫై ద్వారా మాత్రమే కంటెంట్‌ని డౌన్‌లోడ్ చేయండి</string>
   <string name="time_day">రోజు</string>
   <string name="time_hour">హెచ్</string>
   <string name="time_minute">మి.</string>
@@ -291,6 +291,7 @@
   <string name="not_allowed">ప్రవేశము లేదు</string>
   <string name="system_unable_to_grant_permission_message">సిస్టమ్ అనుమతి ఇవ్వలేకపోయింది!</string>
   <string name="allow">అనుమతించు</string>
+  <string name="swipe_down_for_library">లైబ్రరీ కోసం క్రిందికి స్వైప్ చేయండి</string>
   <string name="no_notes">గమనికలు లేవు</string>
   <string name="notes_from_all_books">అన్ని పుస్తకాల నుండి గమనికలను వీక్షించండి</string>
   <string name="search_notes">గమనికలను శోధించండి</string>

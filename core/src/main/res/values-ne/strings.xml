@@ -212,7 +212,7 @@
   <string name="previous">पहिलेको</string>
   <string name="wifi_only_title">मोबाइल नेटवर्क मार्फत सामग्री डाउनलोड गर्न अनुमति दिने?</string>
   <string name="wifi_only_msg">यदि तपाईँले \"हो\" रोज्नुभयो भने तपाईँलाई भविष्यमा चेतावनी दिइने छैन । यद्यपि, तपाईँले यसलाई जहिले पनि सेटिङहरूमा परिवर्तन गर्न सक्नुहुन्छ</string>
-  <string name="pref_wifi_only">WiFi बाट मात्र सामग्री डाउनलोड गर्नुहोस्</string>
+  <string name="pref_wifi_only" fuzzy="true">WiFi बाट मात्र सामग्री डाउनलोड गर्नुहोस्</string>
   <string name="time_day">दिन</string>
   <string name="time_hour">h</string>
   <string name="time_minute">मिनेट</string>

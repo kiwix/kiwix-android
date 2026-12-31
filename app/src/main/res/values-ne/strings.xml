@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Authors:
+* सरोज कुमार ढकाल
+-->
+<resources>
+  <string name="file_system_does_not_support_4gb">तपाईँको फाइल प्रणालीले 4GB भन्दा बढी फाइल समर्थन गर्दैन</string>
+  <string name="detecting_file_system">फाइल प्रणालीले 4GB फाइलहरू सिर्जना गर्न सक्छ कि भनी पत्ता लगाउदै</string>
+  <string name="cannot_open_file">फाइल खोल्न असफल भयो कृपया यो फाइललाई तपाईँको लाइब्रेरीमा खोज्ने प्रयास गर्नुहोस्</string>
+  <string name="send_files_title">फाइलहरू पठाउनुहोस्</string>
+  <string name="receive_files_title">फाइलहरू प्राप्त गर्नुहोस्</string>
+  <string name="no_app_found_to_open">ZIM फाइल चयन गर्न कुनै अनुप्रयोग फेला परेन!</string>
+  <string name="select_zim_file">पढ्नका लागि ZIM फाइल चयन गर्नुहोस्</string>
+  <string name="swipe_down_to_scan_storage" fuzzy="true">नयाँ पुस्तकका लागि तपाईँको यन्त्र स्क्यान गर्न तल स्वाइप गर्नुहोस्...</string>
+  <string name="auto_detect_books">तपाईँका पुस्तकहरू स्वत: पत्ता लगाउनुहोस्</string>
+  <string name="auto_detect_books_description">पहिलो सुरुआतमा, तपाईँलाई अनुप्रयोगले तपाईँको भण्डारण स्क्यान गर्न सक्छ कि भनी सोधिनेछ । यदि तपाईँले यसलाई अनुमति दिनुभयो भने, हामी तपाईँको ZIM फाइलहरू म्यानुअल तरिकाले थप्न नपर्ने गरी स्वचालित रूपमा पत्ता लगाउनेछौँ ।</string>
+  <string name="select_category">कोटि चयन गर्नुहोस्</string>
+  <string name="no_category_available">कुनै श्रेणी उपलब्ध छैन</string>
+  <string name="your_selected_category">चयन गरिएको कोटि:</string>
+  <string name="other_categories">अन्य वर्गहरू:</string>
+  <string name="select_category_content_description">यो कोटि चयन गर्नाले त्यस भाषाको माथिल्लो भागमा डाउनलोड गर्न सकिने पुस्तकहरू प्रदर्शन गर्ने प्राथमिकता दिनेछ ।</string>
+  <string name="save_categories">कोटिहरू बचत गर्नुहोस्</string>
+  <string name="your_selected_categories">चयन गरिएका वर्गहरू:</string>
+  <string name="your_categories">चयन गरिएका वर्गहरू:</string>
+  <string name="your_category">चयन गरिएको कोटि: %s</string>
+</resources>

@@ -145,9 +145,9 @@
   <string name="texttospeech_error" fuzzy="true">Phoso e e sa solofelwang mo mokwalong go ya puong. Tsweetswee leka gape</string>
   <string name="next">Se se latelang</string>
   <string name="previous">Pele ga moo</string>
-  <string name="wifi_only_title">A o letlelela go tsaya tshedimosetso ka maranyane a mogala WA lotheka?</string>
+  <string name="wifi_only_title" fuzzy="true">A o letlelela go tsaya tshedimosetso ka maranyane a mogala WA lotheka?</string>
   <string name="wifi_only_msg">Fa o tlhopha “Ee“ ga o kitla o tlhagisiwa mo isagong. Le fa go ntse jalo, o ka nna wa fetola se mo Dipaakanyong</string>
-  <string name="pref_wifi_only">O kopa tshedimosetso fela ka WiFi</string>
+  <string name="pref_wifi_only" fuzzy="true">O kopa tshedimosetso fela ka WiFi</string>
   <string name="time_day">letsatsi</string>
   <string name="time_hour">h</string>
   <string name="time_minute">metsotso e le mmalwa</string>
@@ -286,6 +286,7 @@
   <string name="not_allowed">Ga go a letlelelwa</string>
   <string name="system_unable_to_grant_permission_message">Tsamaiso ga e kgone go fa tetla!</string>
   <string name="allow">Dumelela</string>
+  <string name="swipe_down_for_library">Kgaphela kwa tlase kwa motlong wa dibuka</string>
   <string name="no_notes">Ga go na Dintlha</string>
   <string name="notes_from_all_books">Bona Dintlha go tswa mo Dibukeng tsotlhe</string>
   <string name="search_notes">Batla Dintlha</string>

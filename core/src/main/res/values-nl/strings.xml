@@ -47,6 +47,7 @@
   <string name="no_books_selected_toast_message">Kies eerst boeken uit</string>
   <string name="server_failed_message">Kan de server niet starten. Schakel uw hotspot in</string>
   <string name="server_failed_toast_message">Kan de server niet starten.</string>
+  <string name="no_app_found_to_share_server_address">Geen app gevonden om serveradres te delen</string>
   <string name="server_started_successfully_toast_message">De server is gestart.</string>
   <string name="server_stopped_successfully_toast_message">De server is gestopt.</string>
   <string name="server_stopped_all_books_deleted_toast_message">Server is gestopt: alle gehoste boeken zijn verwijderd.</string>
@@ -67,6 +68,8 @@
   <string name="error_ip_address_not_found">Kon het IP-adres niet vinden.</string>
   <string name="server_started_message">Voer dit IP-adres in uw browser in om toegang te krijgen tot de server %s</string>
   <string name="qr_code">Gemaakte QR-code</string>
+  <string name="permission_rationale_access_local_network">Toestemming voor apparaten in de buurt is vereist om de boeken bij de server te kunnen onderbrengen.</string>
+  <string name="permission_refused_access_local_network">Het is niet mogelijk om boeken op een server te plaatsen zonder toestemming voor apparaten in de buurt.</string>
   <string name="share_host_address">Url delen via andere toepassingen</string>
   <string name="error_file_not_found">Fout: het geselecteerde ZIM-bestand kon niet gevonden worden. %s</string>
   <string name="unable_to_read_zim_file">Kan dit ZIM-bestand niet lezen!</string>
@@ -92,6 +95,7 @@
   <string name="pref_credits_title">Vermeldingen</string>
   <string name="tts_lang_not_supported">De taal van deze pagina wordt niet ondersteund. De pagina is mogelijk niet goed leesbaar.</string>
   <string name="no_reader_application_installed">Kon geen geïnstalleerde toepassing vinden voor dit type bestand</string>
+  <string name="no_play_store_application_installed">De Play Store-app kon niet worden gevonden</string>
   <string name="no_email_application_installed">Installeer een e-mailprogramma</string>
   <string name="no_app_found_to_select_bookmark_file">Geen app gevonden om een bladwijzerbestand te selecteren</string>
   <string name="no_section_info">Geen inhoudskoppen gevonden</string>
@@ -160,6 +164,12 @@
   <string name="zim_no_pic">Geen afbeeldingen</string>
   <string name="zim_no_vid">Geen video’s</string>
   <string name="no_network_connection">Geen netwerkverbinding</string>
+  <string name="offline_feature_blocked_message">We moeten online zijn om %1$s, maar het apparaat is momenteel offline.</string>
+  <string name="airplane_mode_feature_blocked_message">We moeten online zijn om %1$s, maar het apparaat staat in de vliegtuigmodus.</string>
+  <string name="action_load_online_library">de online bibliotheek te laden</string>
+  <string name="action_download_book">dit boek te downloaden</string>
+  <string name="action_load_languages">de lijst met talen te laden</string>
+  <string name="action_load_categories">de lijst met categorieën te laden</string>
   <string name="help_2">Wat doet Kiwix?</string>
   <string name="help_3">Kiwix is een lezer voor offline inhoud. Het werkt ongeveer hetzelfde als een webbrowser, maar in plaats van online webpagina’s leest u inhoud uit een bestand in ZIM-formaat.</string>
   <string name="help_4">Hoewel Kiwix oorspronkelijk is ontworpen om Wikipedia offline aan te bieden, kunt u er ook andere inhoud mee lezen.</string>
@@ -202,9 +212,10 @@
   <string name="texttospeech_error">Onverwachte fout bij het hardop voorlezen. Probeer het opnieuw</string>
   <string name="next">Volgende</string>
   <string name="previous">Vorige</string>
-  <string name="wifi_only_title">Het downloaden van inhoud via een mobiel netwerk toestaan?</string>
+  <string name="wifi_only_title">Het downloaden van boeken via een mobiel netwerk toestaan?</string>
   <string name="wifi_only_msg">Als u “Ja” kiest, wordt u in de toekomst niet meer gewaarschuwd. U kunt dit echter altijd wijzigen in Instellingen</string>
-  <string name="pref_wifi_only">Inhoud alleen via WiFi downloaden</string>
+  <string name="pref_wifi_only">Boeken alleen via WiFi downloaden</string>
+  <string name="pref_wifi_only_summary">Boeken alleen downloaden tijdens verbinding met WiFi</string>
   <string name="time_day">dag</string>
   <string name="time_hour">u</string>
   <string name="time_minute">min</string>
@@ -266,12 +277,19 @@
   <string name="close_all_tabs">Alle tabbladen sluiten</string>
   <string name="close_tab">Tabblad sluiten</string>
   <string name="could_not_restore_tabs">Kan tabbladen niet herstellen.</string>
+  <string name="webview_unavailable_title">WebView niet beschikbaar</string>
+  <string name="webview_unavailable_message">Het ZIM-bestand kan niet worden geladen omdat Android System WebView is uitgeschakeld of niet is geïnstalleerd op dit apparaat.</string>
+  <string name="install_label">Installeren</string>
   <string name="pending_state">In afwachting</string>
   <string name="running_state">In behandeling</string>
   <string name="complete">Afgerond</string>
   <string name="paused_state">Gepauzeerd</string>
   <string name="paused_offline_state">Gepauzeerd (apparaat is offline)</string>
   <string name="failed_state">Mislukt: %s</string>
+  <string name="downloading_files_count_singular">%d bestand wordt gedownload</string>
+  <string name="downloading_files_count_plural">%d bestanden worden gedownload</string>
+  <string name="downloaded_files_count_singular">%d bestand is gedownload</string>
+  <string name="downloaded_files_count_plural">%d bestanden zijn gedownload</string>
   <string name="custom_download_error_message_for_authentication_failed">Het ZIM-bestand kon niet worden gedownload. Probeer de toepassing opnieuw te installeren vanuit de Play Store.</string>
   <string name="save">Opslaan</string>
   <string name="note">Aantekening</string>
@@ -304,6 +322,7 @@
   <string name="permission_rationale_location">Android vereist locatietoestemming zodat de app apparaten in de buurt kan detecteren</string>
   <string name="permission_rationale_nearby">Android heeft toestemming voor apparaten in de buurt nodig om de app gelijkaardige apparaten te laten detecteren</string>
   <string name="permission_refused_location">Kan geen apparaten in de buurt vinden zonder locatierechten</string>
+  <string name="permission_refused_nearby">Kan geen apparaten om mee te delen vinden zonder toestemming voor apparaten in de buurt</string>
   <string name="permission_refused_storage">Zonder opslagrechten geen toegang tot ZIM-bestanden</string>
   <string name="request_enable_location">Schakel locatie in om detectie van apparaten in de buurt mogelijk te maken</string>
   <string name="discovery_needs_location">Kan geen apparaten in de buurt vinden zonder locatiediensten</string>
@@ -440,4 +459,7 @@
   <string name="shortcut_name_label">Snelkoppelingnaam</string>
   <string name="open_xiaomi_settings">Instellingen openen</string>
   <string name="xiaomi_permission_required">Voor het toevoegen van een snelkoppeling aan het startscherm van dit apparaat is toestemming voor snelkoppelingen vereist. Geef deze toestemming in de instellingen.</string>
+  <string name="photo_captured">Foto vastgelegd</string>
+  <string name="image_selected">Afbeelding geselecteerd</string>
+  <string name="image_selection_expired">Het lukte niet om de foto bij te voegen, probeer het opnieuw.</string>
 </resources>

@@ -144,9 +144,9 @@
   <string name="texttospeech_error" fuzzy="true">ଟେକ୍ସଟ୍ ଟୁ ସ୍ପିଚ୍ ରେ ଅପ୍ରତ୍ୟାଶିତ ତ୍ରୁଟି | ଦୟାକରି ପୁଣିଥରେ ଚେଷ୍ଟା କରନ୍ତୁ</string>
   <string name="next">ଆଗାମୀ</string>
   <string name="previous">ପୂର୍ବ</string>
-  <string name="wifi_only_title">ମୋବାଇଲ୍ ନେଟୱାର୍କ ମାଧ୍ୟମରେ ବିଷୟବସ୍ତୁ ଡାଉନଲୋଡ୍ କରିବାକୁ ଅନୁମତି ଦିଅନ୍ତୁ?</string>
+  <string name="wifi_only_title" fuzzy="true">ମୋବାଇଲ୍ ନେଟୱାର୍କ ମାଧ୍ୟମରେ ବିଷୟବସ୍ତୁ ଡାଉନଲୋଡ୍ କରିବାକୁ ଅନୁମତି ଦିଅନ୍ତୁ?</string>
   <string name="wifi_only_msg">ଯଦି ଆପଣ “ହଁ” ବାଛିଛନ୍ତି ତେବେ ଭବିଷ୍ୟତରେ ଆପଣଙ୍କୁ ଚେତାବନୀ ଦିଆଯିବ ନାହିଁ | ତଥାପି, ଆପଣ ଏହାକୁ ସର୍ବଦା ସେଟିଂସମୂହରେ ପରିବର୍ତ୍ତନ କରିପାରିବେ |</string>
-  <string name="pref_wifi_only">କେବଳ ୱାଇଫାଇ ମାଧ୍ୟମରେ ବିଷୟବସ୍ତୁ ଡାଉନଲୋଡ୍ କରନ୍ତୁ |</string>
+  <string name="pref_wifi_only" fuzzy="true">କେବଳ ୱାଇଫାଇ ମାଧ୍ୟମରେ ବିଷୟବସ୍ତୁ ଡାଉନଲୋଡ୍ କରନ୍ତୁ |</string>
   <string name="time_day">ଦିନ</string>
   <string name="time_hour">ଘ</string>
   <string name="time_minute">ମିନିଟ୍</string>
@@ -284,6 +284,7 @@
   <string name="not_allowed">ଅନୁମତି ନାହିଁ</string>
   <string name="system_unable_to_grant_permission_message">ଅନୁମତି ପ୍ରଦାନ କରିବାରେ ଅସମର୍ଥ ସିଷ୍ଟମ୍</string>
   <string name="allow">ଅନୁମତି ଦିଅନ୍ତୁ</string>
+  <string name="swipe_down_for_library">ଲାଇବ୍ରେରୀ ପାଇଁ ତଳକୁ ସ୍ୱାଇପ୍ କରନ୍ତୁ</string>
   <string name="no_notes">କୌଣସି ଟିପ୍ପଣୀ ନାହିଁ</string>
   <string name="notes_from_all_books">ସମସ୍ତ ପୁସ୍ତକରୁ ଟିପ୍ପଣୀ ଦେଖନ୍ତୁ |</string>
   <string name="search_notes">ଟିପ୍ପଣୀଗୁଡ଼ିକୁ ଖୋଜନ୍ତୁ</string>

@@ -193,9 +193,9 @@
   <string name="texttospeech_error">שגיאה בלתי־צפויה בטקסט לדיבור. נא לנסות שוב</string>
   <string name="next">הבא</string>
   <string name="previous">הקודם</string>
-  <string name="wifi_only_title">לאפשר הורדת תוכן דרך רשת סלולרית?</string>
+  <string name="wifi_only_title" fuzzy="true">לאפשר הורדת תוכן דרך רשת סלולרית?</string>
   <string name="wifi_only_msg">If you choose “Yes” you won\'t be warned in future. However, you can always change this in Settings</string>
-  <string name="pref_wifi_only">הורדת תוכן דרך רשת אלחוטית בלבד</string>
+  <string name="pref_wifi_only" fuzzy="true">הורדת תוכן דרך רשת אלחוטית בלבד</string>
   <string name="time_day">יום</string>
   <string name="time_hour">שע׳</string>
   <string name="time_minute">דק׳</string>

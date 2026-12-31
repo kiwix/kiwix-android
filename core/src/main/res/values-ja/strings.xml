@@ -154,9 +154,9 @@
   <string name="texttospeech_error">読み上げ機能で予期しないエラーが発生しました。もう一度試してください</string>
   <string name="next">次へ</string>
   <string name="previous">前へ</string>
-  <string name="wifi_only_title">モバイル ネットワーク経由でのコンテンツのダウンロードを許可しますか？</string>
+  <string name="wifi_only_title" fuzzy="true">モバイル ネットワーク経由でのコンテンツのダウンロードを許可しますか？</string>
   <string name="wifi_only_msg">「はい」を選択すると、今後警告は表示されません。ただし、これは設定からいつでも変更できます</string>
-  <string name="pref_wifi_only">Wi-Fi 経由でのみコンテンツをダウンロードする</string>
+  <string name="pref_wifi_only" fuzzy="true">Wi-Fi 経由でのみコンテンツをダウンロードする</string>
   <string name="time_day">日</string>
   <string name="time_hour">時間</string>
   <string name="time_minute">分</string>

@@ -24,4 +24,5 @@
   <string name="your_selected_categories">Geselecteerde categorieën:</string>
   <string name="your_categories">Geselecteerde categorieën:</string>
   <string name="your_category">Geselecteerde categorie: %s</string>
+  <string name="other_language">Overige</string>
 </resources>

@@ -157,9 +157,9 @@
   <string name="texttospeech_error">Несподівана помилка читання тексту вголос. Будь ласка, спробуйте ще раз</string>
   <string name="next">Наступна</string>
   <string name="previous">Попереднє</string>
-  <string name="wifi_only_title">Дозволити завантаження контенту через мобільну мережу?</string>
+  <string name="wifi_only_title" fuzzy="true">Дозволити завантаження контенту через мобільну мережу?</string>
   <string name="wifi_only_msg">Якщо Ви оберете «Так», то більше не отримуватимете попереджень у майбутньому. Однак Ви завжди можете змінити це в налаштуваннях</string>
-  <string name="pref_wifi_only">Завантажувати контент лише через WiFi</string>
+  <string name="pref_wifi_only" fuzzy="true">Завантажувати контент лише через WiFi</string>
   <string name="time_day">день</string>
   <string name="time_hour">г</string>
   <string name="time_minute">хв</string>

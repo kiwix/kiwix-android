@@ -106,9 +106,9 @@
   <string name="tts_not_enabled" fuzzy="true">Tập tin ZIM này không hỗ trợ tìm bằng giọng nói</string>
   <string name="next">Tiếp</string>
   <string name="previous">Trước</string>
-  <string name="wifi_only_title">Cho phép tải về nội dung qua mạng di động?</string>
+  <string name="wifi_only_title" fuzzy="true">Cho phép tải về nội dung qua mạng di động?</string>
   <string name="wifi_only_msg">Nếu chọn “Có” thì bạn sẽ không được cảnh báo sau này. Bạn luôn có thể thay đổi tuỳ chọn này trong mục Cài đặt</string>
-  <string name="pref_wifi_only">Chỉ tải về nội dung qua WiFi</string>
+  <string name="pref_wifi_only" fuzzy="true">Chỉ tải về nội dung qua WiFi</string>
   <string name="time_day">ngày</string>
   <string name="time_hour">giờ</string>
   <string name="time_minute">phút</string>

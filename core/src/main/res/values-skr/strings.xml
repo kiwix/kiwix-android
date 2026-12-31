@@ -202,9 +202,10 @@
   <string name="texttospeech_error">زور نال پڑھݨ وچ غیر متوقع خرابی۔ مہربانی کر کے ولا کوشش کرو</string>
   <string name="next">اڳلا</string>
   <string name="previous">پچھلا</string>
-  <string name="wifi_only_title">موبائل نیٹ ورک راہیں مواد ڈاؤن لوڈ کرݨ دی اجازت ݙیو؟</string>
+  <string name="wifi_only_title">موبائل نیٹ ورک راہیں کتاباں ڈاؤن لوڈ کرݨ دی اجازت ݙیو؟</string>
   <string name="wifi_only_msg">جے تساں \"ہا\" چݨو تاں مستقبل وچ تہانوں تنبیہ کائنی تھیسی۔ تاہم، تساں اینکوں سیٹنگز وچ ہمیشہ بدل سڳدے ہو</string>
-  <string name="pref_wifi_only">مواد صرف WiFi راہیں ڈاؤن لوڈ کرو</string>
+  <string name="pref_wifi_only">کتاباں صرف WiFi راہیں ڈاؤن لوڈ کرو</string>
+  <string name="pref_wifi_only_summary">کتاباں صرف اوں ویلے ڈاؤن لوڈ کرو جݙاں WiFi نال جُڑے ہووو</string>
   <string name="time_day">ݙینہ</string>
   <string name="time_hour">گھ</string>
   <string name="time_minute">منٹ</string>

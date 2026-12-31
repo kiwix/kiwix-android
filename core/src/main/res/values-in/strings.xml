@@ -209,9 +209,9 @@
   <string name="texttospeech_error">Kesalahan tak terduga dalam Baca Nyaring. Silakan coba lagi</string>
   <string name="next">Berikutnya</string>
   <string name="previous">Sebelumnya</string>
-  <string name="wifi_only_title">Izinkan mengunduh konten via jaringan seluler?</string>
+  <string name="wifi_only_title" fuzzy="true">Izinkan mengunduh konten via jaringan seluler?</string>
   <string name="wifi_only_msg">If you choose “Yes” you won’t be warned in future. However, you can always change this in Settings</string>
-  <string name="pref_wifi_only">Unduh konten hanya via WiFi</string>
+  <string name="pref_wifi_only" fuzzy="true">Unduh konten hanya via WiFi</string>
   <string name="time_day">hari</string>
   <string name="time_hour">jam</string>
   <string name="time_minute">mnt</string>

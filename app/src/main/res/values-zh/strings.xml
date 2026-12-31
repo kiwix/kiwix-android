@@ -28,4 +28,5 @@
   <string name="your_selected_categories">所选分类：</string>
   <string name="your_categories">所选分类：</string>
   <string name="your_category">所选分类：%s</string>
+  <string name="other_language">其他</string>
 </resources>

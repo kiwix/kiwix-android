@@ -181,9 +181,9 @@
   <string name="texttospeech_error">Nieoczekiwany błąd w funkcji czytaj na głos. Spróbuj ponownie</string>
   <string name="next">Następny</string>
   <string name="previous">Poprzednia</string>
-  <string name="wifi_only_title">Zezwolić na pobieranie zawartości przez sieć komórkową?</string>
+  <string name="wifi_only_title" fuzzy="true">Zezwolić na pobieranie zawartości przez sieć komórkową?</string>
   <string name="wifi_only_msg">Jeśli wybierzesz „Tak”, nie będziesz dostawać ostrzeżeń w przyszłości. Jednak zawsze możesz to zmienić w ustawieniach</string>
-  <string name="pref_wifi_only">Pobieraj treści tylko przez Wi-Fi</string>
+  <string name="pref_wifi_only" fuzzy="true">Pobieraj treści tylko przez Wi-Fi</string>
   <string name="time_day">dzień</string>
   <string name="time_hour">g</string>
   <string name="time_minute">min</string>
