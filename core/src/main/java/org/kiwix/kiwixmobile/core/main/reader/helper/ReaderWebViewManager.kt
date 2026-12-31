@@ -128,18 +128,25 @@ class ReaderWebViewManager @Inject constructor(
     if (isForwardHistory && !webView.canGoForward()) return NoHistoryFound
     if (!isForwardHistory && !webView.canGoBack()) return NoHistoryFound
     val historyList = webView.copyBackForwardList()
+    val currentIndex = historyList.currentIndex
 
     val navigationItems = buildList {
       val indices = if (isForwardHistory) {
-        historyList.currentIndex until historyList.size
+        currentIndex until historyList.size
       } else {
-        historyList.currentIndex downTo ZERO
+        currentIndex downTo ZERO
       }
 
       indices.forEach { index ->
-        if (index != historyList.currentIndex) {
+        if (index != currentIndex) {
           historyList.getItemAtIndex(index)?.let {
-            add(NavigationHistoryListItem(title = it.title, pageUrl = it.url))
+            add(
+              NavigationHistoryListItem(
+                title = it.title,
+                pageUrl = it.url,
+                stepsFromCurrent = index - currentIndex
+              )
+            )
           }
         }
       }

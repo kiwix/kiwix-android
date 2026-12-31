@@ -109,7 +109,7 @@ class NavigationHistoryDialogTest {
   @Test
   fun itemDetails_displaysPageTitleAndFavicon() {
     val items = mutableListOf(
-      NavigationHistoryListItem("Kiwix Article", "https://example.com/kiwix")
+      NavigationHistoryListItem("Kiwix Article", "https://example.com/kiwix", stepsFromCurrent = -1)
     )
     setDialogScreen(navigationHistoryList = items)
     // Verify the page title text is displayed
@@ -125,9 +125,9 @@ class NavigationHistoryDialogTest {
   @Test
   fun itemDetails_displaysCorrectTitlesForMultipleItems() {
     val items = mutableListOf(
-      NavigationHistoryListItem("First Page", "https://example.com/1"),
-      NavigationHistoryListItem("Second Page", "https://example.com/2"),
-      NavigationHistoryListItem("Third Page", "https://example.com/3")
+      NavigationHistoryListItem("First Page", "https://example.com/1", stepsFromCurrent = -1),
+      NavigationHistoryListItem("Second Page", "https://example.com/2", stepsFromCurrent = -1),
+      NavigationHistoryListItem("Third Page", "https://example.com/3", stepsFromCurrent = -1)
     )
     setDialogScreen(navigationHistoryList = items)
     composeTestRule.onNodeWithText("First Page").assertIsDisplayed()
@@ -138,7 +138,11 @@ class NavigationHistoryDialogTest {
   @Test
   fun clickItem_triggersOnNavigationItemClickWithCorrectData() {
     val items = mutableListOf(
-      NavigationHistoryListItem("Clicked Page", "https://example.com/clicked")
+      NavigationHistoryListItem(
+        "Clicked Page",
+        "https://example.com/clicked",
+        stepsFromCurrent = -1
+      )
     )
     var clickedItem: NavigationHistoryListItem? = null
     setDialogScreen(navigationHistoryList = items, onNavigationItemClick = { clickedItem = it })
@@ -149,8 +153,8 @@ class NavigationHistoryDialogTest {
   @Test
   fun clickItem_passesCorrectItemDataForSecondItem() {
     val items = mutableListOf(
-      NavigationHistoryListItem("First", "https://example.com/1"),
-      NavigationHistoryListItem("Second", "https://example.com/2")
+      NavigationHistoryListItem("First", "https://example.com/1", stepsFromCurrent = -1),
+      NavigationHistoryListItem("Second", "https://example.com/2", stepsFromCurrent = -1)
     )
     var clickedItem: NavigationHistoryListItem? = null
     setDialogScreen(navigationHistoryList = items, onNavigationItemClick = { clickedItem = it })
@@ -191,7 +195,7 @@ class NavigationHistoryDialogTest {
   @Test
   fun actionMenuClearAll_isEnabledWhenListHasData() {
     val items = mutableListOf(
-      NavigationHistoryListItem("Page 1", "https://example.com/1")
+      NavigationHistoryListItem("Page 1", "https://example.com/1", stepsFromCurrent = -1)
     )
     setDialogScreen(navigationHistoryList = items)
     composeTestRule.onNodeWithTag(DELETE_MENU_ICON_TESTING_TAG)
@@ -212,7 +216,7 @@ class NavigationHistoryDialogTest {
   fun actionMenuClearAll_clickShowsConfirmationDialog() {
     setDialogScreen(
       navigationHistoryList = mutableListOf(
-        NavigationHistoryListItem("Page", "https://example.com")
+        NavigationHistoryListItem("Page", "https://example.com", stepsFromCurrent = -1)
       )
     )
 
@@ -231,7 +235,8 @@ class NavigationHistoryDialogTest {
     (0 until count).map { i ->
       NavigationHistoryListItem(
         "Page Title $i",
-        "https://example.com/page$i"
+        "https://example.com/page$i",
+        stepsFromCurrent = -1
       )
     }.toMutableList()
 
