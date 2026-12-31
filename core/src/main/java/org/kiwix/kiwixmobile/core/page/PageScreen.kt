@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.TextStyle
@@ -348,7 +349,8 @@ private fun PageSwitchRow(
         onCheckedChange = onSwitchCheckedChange,
         enabled = switchIsEnabled,
         modifier = Modifier
-          .padding(horizontal = PAGE_SWITCH_LEFT_RIGHT_MARGIN),
+          .padding(horizontal = PAGE_SWITCH_LEFT_RIGHT_MARGIN)
+          .semantics { contentDescription = switchString },
         colors = SwitchDefaults.colors(
           uncheckedTrackColor = White
         )

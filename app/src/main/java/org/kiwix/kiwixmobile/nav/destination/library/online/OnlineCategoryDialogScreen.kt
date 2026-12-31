@@ -174,6 +174,7 @@ private fun CategoryItemRow(
   onCheckedChange: (CategoryItem) -> Unit
 ) {
   val category = item.category
+  val categoryName = category.category.toSentenceCaseCategory()
   Row(
     modifier = modifier,
     verticalAlignment = Alignment.CenterVertically
@@ -182,6 +183,7 @@ private fun CategoryItemRow(
       modifier = Modifier
         .padding(ComposeDimens.SIXTEEN_DP)
         .semantics {
+          contentDescription = categoryName
           testTag = "$CATEGORY_ITEM_CHECKBOX_TESTING_TAG${category.category}"
         },
       checked = category.active,
@@ -190,7 +192,7 @@ private fun CategoryItemRow(
       }
     )
     Text(
-      text = category.category.toSentenceCaseCategory(),
+      text = categoryName,
       style = MaterialTheme.typography.bodyLarge
     )
   }

@@ -20,6 +20,7 @@
   <string name="invalid_media_source">The selected media is not found.</string>
   <string name="save_media_saved">Saved media to %s</string>
   <string name="search_label">Search</string>
+  <string name="voice_search">Voice search</string>
   <string name="searched_list">Searched list</string>
   <string name="more_options">More options</string>
   <string name="choose_file" tools:keep="@string/choose_file">Select a Content File (*.zim)</string>
@@ -272,6 +273,10 @@
   <string name="bookmarks_from_current_book">View Bookmarks From All Books</string>
   <string name="search_bookmarks">Search bookmarks</string>
   <string name="switch_tabs">Switch tabs</string>
+  <string name="close_tab_with_title">Close tab, %1$s</string>
+  <string name="close_table_of_contents">Close table of contents</string>
+  <string name="tts_reading_position">Reading position</string>
+  <string name="tts_hide_controls">Hide read aloud controls</string>
   <string name="close_all_tabs">Close all tabs</string>
   <string name="close_tab">Close tab</string>
   <string name="could_not_restore_tabs">Could not restore tabs.</string>

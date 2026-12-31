@@ -20,6 +20,7 @@ package org.kiwix.kiwixmobile.nav.destination.library
 
 import android.app.Application
 import android.os.Build
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -174,6 +175,7 @@ class OnlineCategoryDialogScreenTest {
         "${CATEGORY_ITEM_CHECKBOX_TESTING_TAG}science",
         useUnmergedTree = true
       ).assertIsOn()
+      .assertContentDescriptionEquals("Science")
   }
 
   @Test

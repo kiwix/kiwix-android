@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
@@ -291,9 +292,10 @@ class PageScreenTest {
 
   @Test
   fun switchRow_switchIsDisplayed() {
-    renderPageScreen(switchIsCheckedFlow = MutableStateFlow(true))
+    renderPageScreen(switchString = "Show all bookmarks")
     composeTestRule.onNode(isToggleable())
       .assertIsDisplayed()
+      .assertContentDescriptionEquals("Show all bookmarks")
   }
 
   @Test
