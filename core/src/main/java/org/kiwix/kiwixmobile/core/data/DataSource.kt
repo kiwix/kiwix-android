@@ -44,7 +44,8 @@ interface DataSource {
   suspend fun deleteBookmark(bookId: String, bookmarkUrl: String)
   fun booksOnDiskAsListItems(): Flow<List<BooksOnDiskListItem>>
   suspend fun saveNote(noteListItem: NoteListItem)
-  suspend fun deleteNote(noteTitle: String)
+  suspend fun getNote(zimId: String, zimUrl: String): NoteListItem?
+  suspend fun deleteNote(zimId: String, zimUrl: String)
   suspend fun clearNotes()
   suspend fun insertWebViewPageHistoryItems(webViewHistoryEntityList: List<WebViewHistoryEntity>)
   fun getAllWebViewPagesHistory(): Flow<List<WebViewHistoryEntity>>

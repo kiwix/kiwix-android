@@ -316,22 +316,27 @@ class RepositoryTest {
     }
 
     @Test
-    fun `deleteNote delegates noteTitle to notesRoomDao`() = runTest {
-      val noteTitle = "Test Note Title"
-      every { notesRoomDao.deleteNote(noteTitle) } just Runs
+    fun `deleteNote delegates zimId and zimUrl to notesRoomDao`() = runTest {
+      every { notesRoomDao.deleteNote("zim-id", "https://kiwix.app/A/Earth") } just Runs
 
-      repository.deleteNote(noteTitle)
+      repository.deleteNote("zim-id", "https://kiwix.app/A/Earth")
 
-      verify(exactly = 1) { notesRoomDao.deleteNote(noteTitle) }
+      verify(exactly = 1) { notesRoomDao.deleteNote("zim-id", "https://kiwix.app/A/Earth") }
     }
 
     @Test
-    fun `deleteNote with empty title`() = runTest {
-      every { notesRoomDao.deleteNote("") } just Runs
+    fun `getNote returns the note of notesRoomDao`() = runTest {
+      val note: NoteListItem = mockk()
+      every { notesRoomDao.note("zim-id", "https://kiwix.app/A/Earth") } returns note
 
-      repository.deleteNote("")
+      assertThat(repository.getNote("zim-id", "https://kiwix.app/A/Earth")).isEqualTo(note)
+    }
 
-      verify(exactly = 1) { notesRoomDao.deleteNote("") }
+    @Test
+    fun `getNote returns null when no note is saved for the article`() = runTest {
+      every { notesRoomDao.note("zim-id", "https://kiwix.app/A/Earth") } returns null
+
+      assertThat(repository.getNote("zim-id", "https://kiwix.app/A/Earth")).isNull()
     }
 
     @Test

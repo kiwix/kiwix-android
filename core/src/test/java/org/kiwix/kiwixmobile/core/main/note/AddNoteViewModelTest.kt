@@ -94,15 +94,15 @@ class AddNoteViewModelTest {
     unmockkAll()
   }
 
-  private fun initializeViewModel(config: AddNoteDialogConfig = AddNoteDialogConfig()) {
-    every { noteMetadataFactory.create(any(), zimReaderContainer) } returns noteMetadata
+  private suspend fun initializeViewModel(config: AddNoteDialogConfig = AddNoteDialogConfig()) {
+    coEvery { noteMetadataFactory.create(any(), zimReaderContainer) } returns noteMetadata
     every { noteMetadata.articleTitle } returns "Article Title"
 
     viewModel.initialize(config)
   }
 
   @Test
-  fun `initialize updates article title`() {
+  fun `initialize updates article title`() = runTest {
     initializeViewModel()
 
     assertEquals(

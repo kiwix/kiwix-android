@@ -151,7 +151,12 @@ class Repository @Inject internal constructor(
     webViewHistoryRoomDao.clearWebViewPagesHistory()
   }
 
-  override suspend fun deleteNote(noteTitle: String) = withContext(ioDispatcher) {
-    notesRoomDao.deleteNote(noteTitle)
+  override suspend fun getNote(zimId: String, zimUrl: String): NoteListItem? =
+    withContext(ioDispatcher) {
+      notesRoomDao.note(zimId, zimUrl)
+    }
+
+  override suspend fun deleteNote(zimId: String, zimUrl: String) = withContext(ioDispatcher) {
+    notesRoomDao.deleteNote(zimId, zimUrl)
   }
 }

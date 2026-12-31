@@ -19,12 +19,15 @@
 package org.kiwix.kiwixmobile.core.data
 
 import android.content.Context
+import android.database.sqlite.SQLiteConstraintException
 import android.os.Build
 import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import junit.framework.TestCase.assertEquals
+import junit.framework.TestCase.assertTrue
 import org.junit.After
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,6 +51,7 @@ class KiwixRoomDatabaseMigrationTest {
     KiwixRoomDatabase.MIGRATION_7_8,
     KiwixRoomDatabase.MIGRATION_8_9,
     KiwixRoomDatabase.MIGRATION_9_10,
+    KiwixRoomDatabase.MIGRATION_10_11,
   )
 
   @Before
@@ -600,5 +604,80 @@ class KiwixRoomDatabaseMigrationTest {
     assertEquals(0, downloadCursor.getInt(downloadCursor.getColumnIndexOrThrow("error")))
     assertEquals(0, downloadCursor.getInt(downloadCursor.getColumnIndexOrThrow("pauseReason")))
     downloadCursor.close()
+  }
+
+  private fun insertNote(id: Int, zimId: String, zimUrl: String, noteTitle: String) {
+    db.execSQL(
+      """
+      INSERT INTO NotesRoomEntity (
+        id, zimId, zimFilePath, zimUrl, noteTitle, noteFilePath, favicon
+      ) VALUES (
+        $id, '$zimId', NULL, '$zimUrl', '$noteTitle', '/notes/$zimId/$id.txt', NULL
+      )
+      """
+    )
+  }
+
+  private fun notesRows(): List<Triple<Long, String, String>> =
+    db.query("SELECT id, zimId, zimUrl FROM NotesRoomEntity ORDER BY id").use { cursor ->
+      buildList {
+        while (cursor.moveToNext()) {
+          add(Triple(cursor.getLong(0), cursor.getString(1), cursor.getString(2)))
+        }
+      }
+    }
+
+  @Test
+  fun migration10To11_keepsNewestNoteOfEachZimIdAndUrlAndAllowsSameTitles() {
+    // V11 replaces the unique index on noteTitle by a unique index on (zimId, zimUrl)
+    migrateRange(fromVersion = 1, toVersion = 10)
+    insertRecentSearch(id = 1, searchTerm = "kotlin")
+    insertHistory(zimId = "zim-1", title = "History At V10")
+    // The same article saved under two titles (e.g. the page title changed).
+    insertNote(id = 1, zimId = "zim-1", zimUrl = "https://kiwix.app/A/Earth", noteTitle = "W: E")
+    insertNote(id = 2, zimId = "zim-1", zimUrl = "https://kiwix.app/A/Mars", noteTitle = "W: Mars")
+    insertNote(id = 3, zimId = "zim-1", zimUrl = "https://kiwix.app/A/Earth", noteTitle = "W: Earth")
+    // The same article in another ZIM file.
+    insertNote(id = 4, zimId = "zim-2", zimUrl = "https://kiwix.app/A/Earth", noteTitle = "X: Earth")
+
+    migrateRange(fromVersion = 10, toVersion = 11)
+
+    assertEquals(
+      listOf(
+        Triple(2L, "zim-1", "https://kiwix.app/A/Mars"),
+        Triple(3L, "zim-1", "https://kiwix.app/A/Earth"),
+        Triple(4L, "zim-2", "https://kiwix.app/A/Earth")
+      ),
+      notesRows()
+    )
+    // Two notes with the same title can be saved now.
+    insertNote(id = 5, zimId = "zim-3", zimUrl = "https://kiwix.app/A/Earth", noteTitle = "W: Earth")
+    assertEquals(4, notesRows().size)
+    // Two notes of the same article in the same ZIM file can not.
+    assertThrows(SQLiteConstraintException::class.java) {
+      insertNote(id = 6, zimId = "zim-1", zimUrl = "https://kiwix.app/A/Earth", noteTitle = "W")
+    }
+
+    val indexNames = db.query(
+      "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='NotesRoomEntity'"
+    ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getString(0)) } }
+    assertTrue(indexNames.contains("index_NotesRoomEntity_zimId_zimUrl"))
+    assertTrue(indexNames.none { it.contains("noteTitle") })
+
+    db.query("SELECT searchTerm FROM RecentSearchRoomEntity WHERE id = 1").use {
+      it.moveToFirst()
+      assertEquals("kotlin", it.getString(0))
+    }
+    db.query("SELECT historyTitle FROM HistoryRoomEntity WHERE zimId = 'zim-1'").use {
+      it.moveToFirst()
+      assertEquals("History At V10", it.getString(0))
+    }
+  }
+
+  @Test
+  fun migration10To11_worksOnAnEmptyNotesTable() {
+    migrateRange(fromVersion = 1, toVersion = 11)
+
+    assertEquals(emptyList<Triple<Long, String, String>>(), notesRows())
   }
 }

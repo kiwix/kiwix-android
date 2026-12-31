@@ -94,7 +94,7 @@ class AddNoteViewModel @Inject constructor(
   val effects = _effects.asSharedFlow()
   private var noteMetadata: NoteMetadata? = null
 
-  fun initialize(config: AddNoteDialogConfig) {
+  suspend fun initialize(config: AddNoteDialogConfig) {
     noteMetadata = noteMetadataFactory.create(config, zimReaderContainer)
     _uiState.update {
       it.copy(articleTitle = requireNoteMetadata().articleTitle.orEmpty())

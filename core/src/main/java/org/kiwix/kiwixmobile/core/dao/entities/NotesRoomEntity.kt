@@ -25,7 +25,7 @@ import androidx.room.TypeConverters
 import org.kiwix.kiwixmobile.core.page.notes.models.NoteListItem
 import org.kiwix.kiwixmobile.core.reader.ZimReaderSource
 
-@Entity(indices = [Index(value = ["noteTitle"], unique = true)])
+@Entity(indices = [Index(value = ["zimId", "zimUrl"], unique = true)])
 data class NotesRoomEntity(
   @PrimaryKey(autoGenerate = true)
   var id: Long = 0L,

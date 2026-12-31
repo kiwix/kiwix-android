@@ -77,7 +77,7 @@ class NoteRepository @Inject constructor(private val repositoryActions: MainRepo
     val noteFile = File(metadata.zimNotesDirectory, "${metadata.articleNoteFileName}.txt")
     val noteDeleted = noteFile.delete()
     return if (noteDeleted) {
-      repositoryActions.deleteNote(metadata.getNoteTitle())
+      repositoryActions.deleteNote(metadata.zimId, metadata.zimFileUrl)
       true
     } else {
       false

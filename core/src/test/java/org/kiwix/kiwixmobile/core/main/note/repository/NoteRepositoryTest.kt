@@ -149,7 +149,7 @@ class NoteRepositoryTest {
     assertFalse(noteFile.exists())
 
     coVerify(exactly = 1) {
-      repositoryActions.deleteNote(metadata.getNoteTitle())
+      repositoryActions.deleteNote(metadata.zimId, metadata.zimFileUrl)
     }
   }
 
@@ -162,7 +162,17 @@ class NoteRepositoryTest {
     assertFalse(result)
 
     coVerify(exactly = 0) {
-      repositoryActions.deleteNote(any())
+      repositoryActions.deleteNote(any(), any())
     }
+  }
+
+  @Test
+  fun `deleteNote deletes only the note of this zim id and url`() = runTest {
+    val metadata = createMetadata(zimUrl = "https://kiwix.app/A/Earth")
+    File(metadata.zimNotesDirectory, "${metadata.articleNoteFileName}.txt").writeText("Hello")
+
+    repository.deleteNote(metadata)
+
+    coVerify(exactly = 1) { repositoryActions.deleteNote("1", "https://kiwix.app/A/Earth") }
   }
 }

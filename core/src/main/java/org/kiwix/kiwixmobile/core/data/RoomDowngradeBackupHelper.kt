@@ -37,7 +37,7 @@ object RoomDowngradeBackupHelper {
   )
 
   const val DB_NAME = "KiwixRoom.db"
-  const val CURRENT_ROOM_DB_VERSION = 10
+  const val CURRENT_ROOM_DB_VERSION = 11
 
   fun createSnapshot(db: SupportSQLiteDatabase): DatabaseSnapshot =
     DatabaseSnapshot(

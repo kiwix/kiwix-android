@@ -158,22 +158,40 @@ class MainRepositoryActionsTest {
   inner class DeleteNoteTests {
     @Test
     fun `deleteNote delegates to dataSource on success`() = runTest {
-      val noteTitle = "Test Note"
-      coEvery { dataSource.deleteNote(noteTitle) } just Runs
+      coEvery { dataSource.deleteNote("zim-id", "https://kiwix.app/A/Earth") } just Runs
 
-      mainRepositoryActions.deleteNote(noteTitle)
+      mainRepositoryActions.deleteNote("zim-id", "https://kiwix.app/A/Earth")
 
-      coVerify(exactly = 1) { dataSource.deleteNote(noteTitle) }
+      coVerify(exactly = 1) { dataSource.deleteNote("zim-id", "https://kiwix.app/A/Earth") }
     }
 
     @Test
     fun `deleteNote handles failure gracefully`() = runTest {
-      val noteTitle = "Test Note"
-      coEvery { dataSource.deleteNote(noteTitle) } throws RuntimeException("DB error")
+      coEvery {
+        dataSource.deleteNote("zim-id", "https://kiwix.app/A/Earth")
+      } throws RuntimeException("DB error")
 
-      mainRepositoryActions.deleteNote(noteTitle)
+      mainRepositoryActions.deleteNote("zim-id", "https://kiwix.app/A/Earth")
 
-      coVerify(exactly = 1) { dataSource.deleteNote(noteTitle) }
+      coVerify(exactly = 1) { dataSource.deleteNote("zim-id", "https://kiwix.app/A/Earth") }
+    }
+
+    @Test
+    fun `getNote returns the note of dataSource`() = runTest {
+      val note: NoteListItem = mockk()
+      coEvery { dataSource.getNote("zim-id", "https://kiwix.app/A/Earth") } returns note
+
+      assertThat(mainRepositoryActions.getNote("zim-id", "https://kiwix.app/A/Earth"))
+        .isEqualTo(note)
+    }
+
+    @Test
+    fun `getNote returns null when dataSource fails`() = runTest {
+      coEvery {
+        dataSource.getNote("zim-id", "https://kiwix.app/A/Earth")
+      } throws RuntimeException("DB error")
+
+      assertThat(mainRepositoryActions.getNote("zim-id", "https://kiwix.app/A/Earth")).isNull()
     }
   }
 
