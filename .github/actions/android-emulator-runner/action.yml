@@ -67,7 +67,7 @@ runs:
         sdcard-path-or-size: 1024M
         disable-animations: true
         force-avd-creation: false
-        emulator-boot-timeout: 1200
+        emulator-boot-timeout: 300
         script: |
           # The emulator's crashpad_handler subprocess can survive `adb emu kill` and
           # hang the android-emulator-runner action's teardown
@@ -75,7 +75,7 @@ runs:
           # Kill it after the emulator shutdown starts; it can otherwise keep
           # the runner action waiting for the emulator process indefinitely.
           trap '(sleep 30; while pgrep -x crashpad_handler >/dev/null 2>&1; do echo "crashpad_handler: still running, killing"; pkill -9 crashpad_handler || true; sleep 5; done; echo "crashpad_handler: gone") &' EXIT
-          bash -c "$ANDROID_EMULATOR_SCRIPT"
+          timeout --kill-after=30s 20m bash -c "$ANDROID_EMULATOR_SCRIPT"
 
     - name: Wait before attempt 2
       if: steps.attempt-1.outcome == 'failure'
@@ -103,10 +103,10 @@ runs:
         sdcard-path-or-size: 1024M
         disable-animations: true
         force-avd-creation: true
-        emulator-boot-timeout: 1200
+        emulator-boot-timeout: 300
         script: |
           trap '(sleep 30; while pgrep -x crashpad_handler >/dev/null 2>&1; do echo "crashpad_handler: still running, killing"; pkill -9 crashpad_handler || true; sleep 5; done; echo "crashpad_handler: gone") &' EXIT
-          bash -c "$ANDROID_EMULATOR_SCRIPT"
+          timeout --kill-after=30s 20m bash -c "$ANDROID_EMULATOR_SCRIPT"
 
     - name: Wait before attempt 3
       if: steps.attempt-2.outcome == 'failure'
@@ -133,10 +133,10 @@ runs:
         sdcard-path-or-size: 1024M
         disable-animations: true
         force-avd-creation: true
-        emulator-boot-timeout: 1200
+        emulator-boot-timeout: 300
         script: |
           trap '(sleep 30; while pgrep -x crashpad_handler >/dev/null 2>&1; do echo "crashpad_handler: still running, killing"; pkill -9 crashpad_handler || true; sleep 5; done; echo "crashpad_handler: gone") &' EXIT
-          bash -c "$ANDROID_EMULATOR_SCRIPT"
+          timeout --kill-after=30s 20m bash -c "$ANDROID_EMULATOR_SCRIPT"
 
     # ---------------------------------------------------------
     # Final result
