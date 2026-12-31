@@ -62,7 +62,16 @@ if is_app_installed "$TEST_ORCHESTRATOR_PACKAGE"; then
   adb uninstall "${TEST_ORCHESTRATOR_PACKAGE}"
 fi
 
-if ./gradlew jacocoInstrumentationTestReport; then
+# NUM_SHARDS/SHARD_INDEX split the suite via AndroidJUnitRunner's built-in sharding.
+shard_args=()
+if [ "${NUM_SHARDS:-1}" -gt 1 ]; then
+  shard_args=(
+    "-Pandroid.testInstrumentationRunnerArguments.numShards=${NUM_SHARDS}"
+    "-Pandroid.testInstrumentationRunnerArguments.shardIndex=${SHARD_INDEX:-0}"
+  )
+fi
+
+if ./gradlew jacocoInstrumentationTestReport "${shard_args[@]}"; then
   echo "jacocoInstrumentationTestReport succeeded" >&2
 else
   adb exec-out screencap -p >screencap.png

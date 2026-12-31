@@ -84,14 +84,18 @@ jobs:
         run: ./gradlew --stop
 
   automated-tests:
-    name: Automated tests
+    name: UI, app (${{ matrix.api-level }}, ${{ matrix.shard }})
     needs: warm-gradle-cache
     strategy:
       matrix:
         # Android 17 (api-level 37.0, google_apis) temporarily disabled, see #5284.
         api-level: [ 25, 30, 33, 34, 35, 36 ]
         target: [ default ]
-      fail-fast: true
+        # Split the suite across runners with AndroidJUnitRunner's numShards/shardIndex. Each
+        # shard boots its own emulator (~1 min setup), so more shards trade parallelism for
+        # that fixed cost. Keep in sync with NUM_SHARDS below.
+        shard: [ 0, 1, 2, 3, 4, 5 ]
+      fail-fast: false
     runs-on: ubuntu-24.04
     steps:
       - name: Free Disk Space (Ubuntu)
@@ -131,10 +135,6 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Create unit test coverage
-        if: ${{ matrix.api-level==30 }}
-        run: ./gradlew testDebugUnitTest testCustomexampleDebugUnitTest
-
       - name: Create instrumentation coverage
         uses: ./.github/actions/android-emulator-runner
         with:
@@ -142,17 +142,34 @@ jobs:
           target: ${{ matrix.target }}
           arch: ${{ (matrix.api-level >= 30) && 'x86_64' || 'x86' }}
           profile: pixel_2
-          script: bash contrib/instrumentation.sh
+          script: NUM_SHARDS=6 SHARD_INDEX=${{ matrix.shard }} bash contrib/instrumentation.sh
 
       - name: Upload screenshot result
         uses: actions/upload-artifact@v6
         if: failure()
         with:
-          name: ${{ matrix.api-level }}
+          name: ${{ matrix.api-level }}-${{ matrix.shard }}
           path: screencap.png
 
-      - name: Run benchmarks
+      # Every shard's emulator reports the same device serial, so prefix the .ec files with
+      # the shard index to keep them apart when merged.
+      - name: Prepare shard coverage data
         if: ${{ matrix.api-level==30 }}
+        run: |
+          mkdir -p coverage-ec-shard-${{ matrix.shard }}
+          while IFS= read -r f; do
+            cp "$f" "coverage-ec-shard-${{ matrix.shard }}/shard-${{ matrix.shard }}-$(basename "$f")"
+          done < <(find app/build/outputs/code_coverage -name '*.ec')
+
+      - name: Upload shard coverage data
+        if: ${{ matrix.api-level==30 }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage-ec-shard-${{ matrix.shard }}
+          path: coverage-ec-shard-${{ matrix.shard }}/
+
+      - name: Run benchmarks
+        if: ${{ matrix.api-level==30 && matrix.shard==0 }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
@@ -169,22 +186,69 @@ jobs:
             trap 'killall -INT crashpad_handler 2>/dev/null || true' EXIT
             ./gradlew :benchmark:connectedBenchmarkAndroidTest
 
+  # Merges the API 30 shards' instrumentation coverage with the unit test coverage.
+  automated-tests-coverage-report:
+    name: Automated tests coverage report
+    needs: [ warm-gradle-cache, automated-tests ]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Restore shared Gradle cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/notifications
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-home-v1-${{ hashFiles('**/*.gradle.kts', 'buildSrc/src/main/kotlin/**/*.kt', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: |
+            gradle-home-v1-
+
+      - name: Create unit test coverage
+        run: ./gradlew testDebugUnitTest testCustomexampleDebugUnitTest
+
+      - name: Merge the shards' coverage artifacts
+        uses: actions/upload-artifact/merge@v6
+        with:
+          name: Coverage data (all shards)
+          pattern: coverage-ec-shard-*
+          delete-merged: true
+
+      - name: Download the merged coverage data
+        uses: actions/download-artifact@v7
+        with:
+          name: Coverage data (all shards)
+          path: app/build/outputs/code_coverage/debugAndroidTest/connected/
+
+      # createDebugCoverageReport needs a connected device; skip it, the .ec files are already here.
+      - name: Generate merged coverage report
+        run: ./gradlew jacocoInstrumentationTestReport -x createDebugCoverageReport
+
       - name: Upload coverage to Codecov
-        if: ${{ matrix.api-level==30 }}
         uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
 
       - name: Upload Coverage to GH-Actions
         uses: actions/upload-artifact@v6
-        if: ${{ matrix.api-level==30 }}
         with:
           name: Tests Coverage Report
           path: |
             **/reports/
 
   automated-tests-playstore:
-    name: Automated tests for PlayStore variant
+    name: UI, playstore (${{ matrix.api-level }})
     needs: warm-gradle-cache
     strategy:
       matrix:
@@ -193,7 +257,7 @@ jobs:
         include:
           - api-level: '37.0'
             target: google_apis
-      fail-fast: true
+      fail-fast: false
     runs-on: ubuntu-24.04
     steps:
       - name: Free Disk Space (Ubuntu)
@@ -243,14 +307,14 @@ jobs:
           script: bash contrib/instrumentation-release.sh
 
   automated-tests-branded-apps:
-    name: Automated tests for Branded app
+    name: UI, branded (${{ matrix.api-level }})
     needs: warm-gradle-cache
     strategy:
       matrix:
         # Android 17 (api-level 37.0, google_apis) temporarily disabled, see #5284.
         api-level: [ 25, 30, 33, 34, 35, 36 ]
         target: [ default ]
-      fail-fast: true
+      fail-fast: false
     runs-on: ubuntu-24.04
     steps:
       - name: Free Disk Space (Ubuntu)
@@ -300,7 +364,7 @@ jobs:
           script: bash contrib/instrumentation-brandedapps.sh
 
   automated-tests-on-tablet:
-    name: Automated tests on Tablet
+    name: UI, tablet (${{ matrix.api-level }})
     needs: warm-gradle-cache
     strategy:
       matrix:
@@ -309,7 +373,7 @@ jobs:
         include:
           - api-level: '37.0'
             target: google_apis
-      fail-fast: true
+      fail-fast: false
     runs-on: ubuntu-24.04
     steps:
       - name: Free Disk Space (Ubuntu)
