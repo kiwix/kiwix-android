@@ -44,6 +44,7 @@ import org.kiwix.kiwixmobile.core.page.viewmodel.Action.OnItemLongClick
 import org.kiwix.kiwixmobile.core.page.viewmodel.Action.UpdatePages
 import org.kiwix.kiwixmobile.core.page.viewmodel.Action.UserClickedDeleteButton
 import org.kiwix.kiwixmobile.core.page.viewmodel.Action.UserClickedDeleteSelectedPages
+import org.kiwix.kiwixmobile.core.page.viewmodel.Action.UserClickedSelectAllPages
 import org.kiwix.kiwixmobile.core.page.viewmodel.Action.UserClickedShowAllToggle
 import org.kiwix.kiwixmobile.core.page.viewmodel.effects.OpenPage
 import org.kiwix.kiwixmobile.core.reader.ZimReaderContainer
@@ -193,6 +194,43 @@ internal class PageViewModelTest {
           )
         )
       )
+    }
+  }
+
+  @Test
+  fun `UserClickedSelectAllPages toggles all visible items selected and deselected`() = runTest {
+    val zimReaderSource: ZimReaderSource = mockk()
+    viewModel.state.test {
+      viewModel.getMutableStateForTestCases().value =
+        TestablePageState(
+          listOf(
+            PageImpl(zimReaderSource = zimReaderSource, id = 1L),
+            PageImpl(zimReaderSource = zimReaderSource, id = 2L)
+          )
+        )
+      assertThat(awaitItem()).isEqualTo(TestablePageState())
+      viewModel.actions.tryEmit(UserClickedSelectAllPages)
+      advanceUntilIdle()
+      assertThat(awaitItem())
+        .isEqualTo(
+          TestablePageState(
+            listOf(
+              PageImpl(isSelected = true, zimReaderSource = zimReaderSource, id = 1L),
+              PageImpl(isSelected = true, zimReaderSource = zimReaderSource, id = 2L)
+            )
+          )
+        )
+      viewModel.actions.tryEmit(UserClickedSelectAllPages)
+      advanceUntilIdle()
+      assertThat(awaitItem())
+        .isEqualTo(
+          TestablePageState(
+            listOf(
+              PageImpl(isSelected = false, zimReaderSource = zimReaderSource, id = 1L),
+              PageImpl(isSelected = false, zimReaderSource = zimReaderSource, id = 2L)
+            )
+          )
+        )
     }
   }
 

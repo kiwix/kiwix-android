@@ -322,6 +322,13 @@ class LocalLibraryViewModelTest {
   }
 
   @Test
+  fun `RequestSelectAllToggle emits None side effect`() = testActionSideEffect(
+    LocalLibraryViewModel.LocalLibraryUiActions.RequestSelectAllToggle
+  ) {
+    assertTrue(it === None)
+  }
+
+  @Test
   fun `RequestMultiSelection emits None side effect`() = testActionSideEffect(
     LocalLibraryViewModel.LocalLibraryUiActions.RequestMultiSelection(mockk(relaxed = true))
   ) {

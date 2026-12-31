@@ -195,14 +195,18 @@ class PageScreenTest {
   )
 
   private fun selectionModeActionMenuItems(
+    areAllVisibleItemsSelected: Boolean = false,
+    onSelectAllClick: () -> Unit = {},
     onSelectionDeleteClick: () -> Unit = {}
-  ): List<ActionMenuItem> = listOf(
-    ActionMenuItem(
-      icon = IconItem.Vector(Icons.Default.Delete),
-      contentDescription = R.string.delete,
-      onClick = onSelectionDeleteClick,
-      testingTag = DELETE_MENU_ICON_TESTING_TAG
-    )
+  ): List<ActionMenuItem> = actionMenuList(
+    isSearchActive = false,
+    isInSelectionMode = true,
+    deleteIconTitle = R.string.pref_clear_all_history_title,
+    onSearchClick = {},
+    onDeleteClick = {},
+    onSelectAllClick = onSelectAllClick,
+    onSelectionDeleteClick = onSelectionDeleteClick,
+    areAllVisibleItemsSelected = areAllVisibleItemsSelected
   )
 
   private fun createTestPages(count: Int): List<TestPage> =
@@ -386,6 +390,54 @@ class PageScreenTest {
     )
     composeTestRule.onNodeWithTag(DELETE_MENU_ICON_TESTING_TAG)
       .assertIsDisplayed()
+  }
+
+  @Test
+  fun selectionMode_displaysSelectAllIconInActionMenu() {
+    renderPageScreen(
+      isInSelectionMode = true,
+      selectedCount = 1,
+      actionMenuItems = selectionModeActionMenuItems(areAllVisibleItemsSelected = false)
+    )
+    composeTestRule.onNodeWithTag(SELECT_ALL_MENU_ICON_TESTING_TAG)
+      .assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription(
+      context.getString(R.string.select_all)
+    ).assertIsDisplayed()
+  }
+
+  @Test
+  fun selectionMode_displaysDeselectAllContentDescriptionWhenAllSelected() {
+    renderPageScreen(
+      isInSelectionMode = true,
+      selectedCount = 2,
+      actionMenuItems = selectionModeActionMenuItems(areAllVisibleItemsSelected = true)
+    )
+    composeTestRule.onNodeWithTag(SELECT_ALL_MENU_ICON_TESTING_TAG)
+      .assertIsDisplayed()
+    composeTestRule.onNodeWithContentDescription(
+      context.getString(R.string.deselect_all)
+    ).assertIsDisplayed()
+  }
+
+  @Test
+  fun selectionMode_selectAllIcon_click_triggersCallback() {
+    var selectAllClicked = false
+    renderPageScreen(
+      isInSelectionMode = true,
+      selectedCount = 1,
+      actionMenuItems = selectionModeActionMenuItems(onSelectAllClick = { selectAllClicked = true })
+    )
+    composeTestRule.onNodeWithTag(SELECT_ALL_MENU_ICON_TESTING_TAG)
+      .performClick()
+    assertTrue("Select all icon click callback should be triggered", selectAllClicked)
+  }
+
+  @Test
+  fun selectAllIcon_hiddenWhenNotInSelectionMode() {
+    renderPageScreen(actionMenuItems = defaultActionMenuItems())
+    composeTestRule.onNodeWithTag(SELECT_ALL_MENU_ICON_TESTING_TAG)
+      .assertDoesNotExist()
   }
 
   @Test

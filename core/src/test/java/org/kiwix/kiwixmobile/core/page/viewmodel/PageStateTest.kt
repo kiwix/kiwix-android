@@ -175,4 +175,99 @@ internal class PageStateTest {
     assertThat((result[0] as NoteListItem).isSelected).isTrue()
     assertThat((result[1] as NoteListItem).isSelected).isFalse()
   }
+
+  @Test
+  internal fun `getItemsAfterToggleSelectAllVisibleItems selects all items when showAll is true`() {
+    val item1 = PageImpl(zimReaderSource = mockk(), id = 1L)
+    val item2 = PageImpl(zimReaderSource = mockk(), id = 2L)
+    val result =
+      TestablePageState(listOf(item1, item2), showAll = true)
+        .getItemsAfterToggleSelectAllVisibleItems()
+    assertThat(result.all(Page::isSelected)).isTrue()
+  }
+
+  @Test
+  internal fun `getItemsAfterToggleSelectAllVisibleItems deselects visible items when all are selected`() {
+    val visible1 = PageImpl(zimId = "sameId", isSelected = true, zimReaderSource = mockk(), id = 1L)
+    val visible2 = PageImpl(zimId = "sameId", isSelected = true, zimReaderSource = mockk(), id = 2L)
+    val hiddenSelected = PageImpl(zimId = "otherId", isSelected = true, zimReaderSource = mockk(), id = 3L)
+    val state = TestablePageState(
+      listOf(visible1, visible2, hiddenSelected),
+      showAll = false,
+      currentZimId = "sameId"
+    )
+    assertThat(state.areAllVisibleItemsSelected).isTrue()
+    val result = state.getItemsAfterToggleSelectAllVisibleItems()
+    assertThat(result[0].isSelected).isFalse()
+    assertThat(result[1].isSelected).isFalse()
+    assertThat(result[2].isSelected).isTrue()
+  }
+
+  @Test
+  internal fun `areAllVisibleItemsSelected is false when list is empty`() {
+    assertThat(TestablePageState(emptyList()).areAllVisibleItemsSelected).isFalse()
+  }
+
+  @Test
+  internal fun `getItemsAfterToggleSelectAllVisibleItems does not select items filtered out by zimId`() {
+    val visibleItem = PageImpl(zimId = "sameId", zimReaderSource = mockk(), id = 1L)
+    val hiddenItem = PageImpl(zimId = "otherId", zimReaderSource = mockk(), id = 2L)
+    val result =
+      TestablePageState(
+        listOf(visibleItem, hiddenItem),
+        showAll = false,
+        currentZimId = "sameId"
+      ).getItemsAfterToggleSelectAllVisibleItems()
+    assertThat(result[0].isSelected).isTrue()
+    assertThat(result[1].isSelected).isFalse()
+  }
+
+  @Test
+  internal fun `getItemsAfterToggleSelectAllVisibleItems does not select items filtered out by searchTerm`() {
+    val visibleItem = PageImpl(title = "title", zimReaderSource = mockk(), id = 1L)
+    val hiddenItem = PageImpl(title = "other", zimReaderSource = mockk(), id = 2L)
+    val result =
+      TestablePageState(
+        listOf(visibleItem, hiddenItem),
+        showAll = true,
+        searchTerm = "title"
+      ).getItemsAfterToggleSelectAllVisibleItems()
+    assertThat(result[0].isSelected).isTrue()
+    assertThat(result[1].isSelected).isFalse()
+  }
+
+  @Test
+  internal fun `getItemsAfterToggleSelectAllVisibleItems selects only bookmark of current zimId`() {
+    val bookmarkInZim1 = LibkiwixBookmarkItem(zimId = "zim1", bookmarkUrl = "page.html")
+    val bookmarkInZim2 = LibkiwixBookmarkItem(zimId = "zim2", bookmarkUrl = "page.html")
+    val result =
+      TestablePageState(
+        listOf(bookmarkInZim1, bookmarkInZim2),
+        showAll = false,
+        currentZimId = "zim1"
+      ).getItemsAfterToggleSelectAllVisibleItems()
+    assertThat((result[0] as LibkiwixBookmarkItem).isSelected).isTrue()
+    assertThat((result[1] as LibkiwixBookmarkItem).isSelected).isFalse()
+  }
+
+  @Test
+  internal fun `getItemsAfterToggleSelectAllVisibleItems selects all history items`() {
+    val historyItem1 = HistoryItem(
+      zimId = "zim1",
+      zimName = "zimName",
+      zimReaderSource = null,
+      favicon = null,
+      historyUrl = "page.html",
+      title = "title",
+      dateString = "date",
+      timeStamp = 0L,
+      id = 1L
+    )
+    val historyItem2 = historyItem1.copy(id = 2L)
+    val result =
+      TestablePageState(listOf(historyItem1, historyItem2))
+        .getItemsAfterToggleSelectAllVisibleItems()
+    assertThat((result[0] as HistoryItem).isSelected).isTrue()
+    assertThat((result[1] as HistoryItem).isSelected).isTrue()
+  }
 }

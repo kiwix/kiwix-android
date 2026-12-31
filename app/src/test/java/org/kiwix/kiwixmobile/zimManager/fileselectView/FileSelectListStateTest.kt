@@ -63,6 +63,33 @@ class FileSelectListStateTest {
     assertThat(state.selectionMode).isEqualTo(NORMAL)
   }
 
+  @Test
+  fun `areAllBooksSelected should be false when list has no books`() {
+    val state = FileSelectListState(bookOnDiskListItems = emptyList())
+    assertThat(state.areAllBooksSelected).isFalse()
+  }
+
+  @Test
+  fun `areAllBooksSelected should be false when only some books are selected`() {
+    val state = FileSelectListState(
+      bookOnDiskListItems = listOf(mockBook(isSelected = true), mockBook(isSelected = false))
+    )
+    assertThat(state.areAllBooksSelected).isFalse()
+  }
+
+  @Test
+  fun `areAllBooksSelected should be true when all BookOnDisk items are selected`() {
+    val otherItem = mockk<BooksOnDiskListItem>(relaxed = true)
+    val state = FileSelectListState(
+      bookOnDiskListItems = listOf(
+        mockBook(isSelected = true),
+        otherItem,
+        mockBook(isSelected = true)
+      )
+    )
+    assertThat(state.areAllBooksSelected).isTrue()
+  }
+
   private fun mockBook(isSelected: Boolean): BookOnDisk =
     mockk<BookOnDisk> {
       every { this@mockk.isSelected } returns isSelected

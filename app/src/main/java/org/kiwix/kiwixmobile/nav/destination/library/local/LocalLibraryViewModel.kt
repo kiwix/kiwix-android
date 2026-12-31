@@ -96,6 +96,7 @@ import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestNavigateToAppSettings
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestReadWritePermission
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestSelect
+import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestSelectAllToggle
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestShareMultiSelection
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.RequestValidateZimFiles
 import org.kiwix.kiwixmobile.nav.destination.library.local.LocalLibraryViewModel.LocalLibraryUiActions.StorageSelectionDialog
@@ -156,6 +157,7 @@ class LocalLibraryViewModel @Inject constructor(
     data class RequestSelect(val bookOnDisk: BookOnDisk) : LocalLibraryUiActions()
     data class RequestMultiSelection(val bookOnDisk: BookOnDisk) : LocalLibraryUiActions()
     data object RequestValidateZimFiles : LocalLibraryUiActions()
+    data object RequestSelectAllToggle : LocalLibraryUiActions()
     data object RequestDeleteMultiSelection : LocalLibraryUiActions()
     data object RequestShareMultiSelection : LocalLibraryUiActions()
     data object MultiModeFinished : LocalLibraryUiActions()
@@ -338,6 +340,7 @@ class LocalLibraryViewModel @Inject constructor(
     when (action) {
       is RequestMultiSelection -> noSideEffectSelectBook(action.bookOnDisk)
       is RequestSelect -> noSideEffectSelectBook(action.bookOnDisk)
+      RequestSelectAllToggle -> noSideEffectToggleSelectAllBooks()
       RequestDeleteMultiSelection ->
         DeleteFiles(
           selectionsFromState(),
@@ -442,6 +445,29 @@ class LocalLibraryViewModel @Inject constructor(
               }
             },
           selectionMode = NORMAL
+        )
+      )
+    }
+    return None
+  }
+
+  private fun noSideEffectToggleSelectAllBooks(): SideEffect<Unit> {
+    updateState {
+      val listState = it.fileSelectListState
+      val books = listState.bookOnDiskListItems.filterIsInstance<BookOnDisk>()
+      if (books.isEmpty()) return@updateState it
+      val shouldSelect = !listState.areAllBooksSelected
+      val updatedList = listState.bookOnDiskListItems.map { item ->
+        if (item is BookOnDisk) {
+          item.copy(isSelected = shouldSelect)
+        } else {
+          item
+        }
+      }
+      it.copy(
+        fileSelectListState = listState.copy(
+          bookOnDiskListItems = updatedList,
+          selectionMode = if (shouldSelect) MULTI else NORMAL
         )
       )
     }
@@ -726,6 +752,10 @@ class LocalLibraryViewModel @Inject constructor(
 
   fun onMultiSelect(bookOnDisk: BookOnDisk) {
     sendAction(RequestSelect(bookOnDisk))
+  }
+
+  fun selectAllMenuIconClick() {
+    sendAction(RequestSelectAllToggle)
   }
 
   fun deleteMenuIconClick() {

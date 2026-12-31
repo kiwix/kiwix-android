@@ -99,6 +99,7 @@ const val NO_ITEMS_TEXT_TESTING_TAG = "noItemsTextTestingTag"
 const val PAGE_LIST_TEST_TAG = "pageListTestingTag"
 const val SEARCH_ICON_TESTING_TAG = "searchIconTestingTag"
 const val DELETE_MENU_ICON_TESTING_TAG = "deleteMenuIconTestingTag"
+const val SELECT_ALL_MENU_ICON_TESTING_TAG = "selectAllMenuIconTestingTag"
 const val DATE_ITEM_TEXT_TESTING_TAG = "dateItemTextTestingTag"
 
 @Suppress("LongMethod", "LongParameterList")
@@ -174,11 +175,15 @@ fun <T : Page, S : PageState<T>> PageScreenRoute(
         deleteIconTitle = deleteIconTitle,
         isSearchActive = isSearchActive,
         isInSelectionMode = isInSelectionMode,
+        areAllVisibleItemsSelected = state.areAllVisibleItemsSelected,
         onSearchClick = {
           isSearchActive = true
         },
         onDeleteClick = {
           viewModel.actions.tryEmit(Action.UserClickedDeleteButton)
+        },
+        onSelectAllClick = {
+          viewModel.actions.tryEmit(Action.UserClickedSelectAllPages)
         },
         onSelectionDeleteClick = {
           viewModel.actions.tryEmit(Action.UserClickedDeleteSelectedPages)
@@ -390,24 +395,37 @@ private fun getFormattedDateLabel(date: LocalDate): String {
  *
  * @param isSearchActive Whether the search mode is currently active.
  * @param isInSelectionMode Whether the screen is in selection mode.
+ * @param areAllVisibleItemsSelected Whether all currently visible items are selected.
  * @param deleteIconTitle The string resource ID for the delete icon content description.
  * @param onSearchClick Callback to invoke when the search icon is clicked.
  * @param onDeleteClick Callback to invoke when the delete icon is clicked.
+ * @param onSelectAllClick Callback to invoke when the select all / deselect all icon is clicked.
  * @param onSelectionDeleteClick Callback to invoke when the delete selected items icon is clicked.
  * @return A list of [ActionMenuItem]s to be displayed in the app bar.
  *
- * - If in selection mode, shows only the delete selected items icon.
+ * - If in selection mode, shows the select/deselect all toggle and delete selected items icons.
  * - Otherwise, shows the search icon only when search is not active, and always includes the delete icon.
  */
-private fun actionMenuList(
+@Suppress("LongParameterList")
+internal fun actionMenuList(
   isSearchActive: Boolean,
   isInSelectionMode: Boolean,
   deleteIconTitle: Int,
   onSearchClick: () -> Unit,
   onDeleteClick: () -> Unit,
+  onSelectAllClick: () -> Unit,
   onSelectionDeleteClick: () -> Unit,
+  areAllVisibleItemsSelected: Boolean = false,
 ): List<ActionMenuItem> = when {
   isInSelectionMode -> listOf(
+    ActionMenuItem(
+      icon = IconItem.Drawable(
+        if (areAllVisibleItemsSelected) R.drawable.ic_deselect_24px else R.drawable.ic_select_all_24px
+      ),
+      contentDescription = if (areAllVisibleItemsSelected) R.string.deselect_all else R.string.select_all,
+      onClick = onSelectAllClick,
+      testingTag = SELECT_ALL_MENU_ICON_TESTING_TAG
+    ),
     ActionMenuItem(
       icon = IconItem.Vector(Icons.Default.Delete),
       contentDescription = R.string.delete,
