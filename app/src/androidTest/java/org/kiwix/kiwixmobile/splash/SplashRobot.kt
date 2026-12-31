@@ -18,7 +18,10 @@
 
 package org.kiwix.kiwixmobile.splash
 
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -85,10 +88,13 @@ class SplashRobot : BaseRobot() {
   ) {
     attempt(10) {
       scrollToPage(page, this)
-      onNodeWithTag(INTRO_HEADING_TEXT_TESTING_TAG)
+      // Adjacent pager pages can also be present in the semantics tree.
+      onNode(hasTestTag(INTRO_HEADING_TEXT_TESTING_TAG) and hasText(heading))
+        .assertIsDisplayed()
         .assertTextEquals(heading)
 
-      onNodeWithTag(INTRO_SUB_HEADING_TEXT_TESTING_TAG)
+      onNode(hasTestTag(INTRO_SUB_HEADING_TEXT_TESTING_TAG) and hasText(subHeading))
+        .assertIsDisplayed()
         .assertTextEquals(subHeading)
     }
 
