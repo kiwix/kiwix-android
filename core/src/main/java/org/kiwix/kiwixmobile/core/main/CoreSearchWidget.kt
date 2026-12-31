@@ -40,6 +40,10 @@ abstract class CoreSearchWidget : AppWidgetProvider() {
     }
     appWidgetIds.forEach { appWidgetId ->
       val views = RemoteViews(context.packageName, R.layout.kiwix_search_widget)
+      views.setContentDescription(
+        R.id.search_widget_icon,
+        context.applicationInfo.loadLabel(context.packageManager)
+      )
       views.setTextViewText(R.id.search_widget_text, searchWidgetText)
       idsToActions.forEach { (id, action) ->
         views.setOnClickPendingIntent(id, pendingIntent(context, action))

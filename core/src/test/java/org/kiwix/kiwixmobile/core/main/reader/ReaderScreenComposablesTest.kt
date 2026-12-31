@@ -32,6 +32,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -58,6 +59,7 @@ import org.kiwix.kiwixmobile.core.main.reader.helper.FindInPageManager
 import org.kiwix.kiwixmobile.core.main.reader.helper.TabsManager
 import org.kiwix.kiwixmobile.core.ui.components.CONTENT_LOADING_PROGRESS_BAR_TESTING_TAG
 import org.kiwix.kiwixmobile.core.ui.components.FIND_IN_SEARCH_VIEW_TESTING_TAG
+import org.kiwix.kiwixmobile.core.ui.models.ActionMenuItem
 import org.kiwix.kiwixmobile.core.ui.models.IconItem
 import org.kiwix.sharedFunctions.assertAccessibilitySemantics
 import org.robolectric.RobolectricTestRunner
@@ -153,6 +155,7 @@ class ReaderScreenComposablesTest {
    */
   private fun renderReaderScreen(
     state: CoreReaderViewModel.ReaderUiState,
+    actionMenuItems: List<ActionMenuItem> = emptyList(),
     onReaderAction: (ReaderAction) -> Unit = {}
   ) {
     composeTestRule.setContent {
@@ -162,7 +165,7 @@ class ReaderScreenComposablesTest {
         state = state,
         snackBarHost = snackBarHostState,
         onReaderAction = onReaderAction,
-        actionMenuItems = emptyList(),
+        actionMenuItems = actionMenuItems,
         onUserBackPressed = { BackPressActivityExtensions.Super.ShouldCall },
         navHostController = navController,
         mainActivityBottomAppBarScrollBehaviour = null,
@@ -552,6 +555,9 @@ class ReaderScreenComposablesTest {
     composeTestRule
       .onNodeWithText("Contents")
       .assertIsDisplayed()
+    composeTestRule
+      .onNodeWithContentDescription(context.getString(R.string.close_table_of_contents))
+      .assertIsDisplayed()
   }
 
   @Test
@@ -639,14 +645,19 @@ class ReaderScreenComposablesTest {
   }
 
   @Test
+  fun readerScreen_tabCounter_announcesActualCountAboveBadgeLimit() {
+    val menu = ReaderMenuState(mockk(relaxed = true), isUrlValidInitially = true)
+    menu.updateTabIcon(100)
+    renderReaderScreen(createTestState(), actionMenuItems = menu.menuItems)
+
+    composeTestRule.onNodeWithTag(TAB_MENU_ITEM_TESTING_TAG)
+      .assertContentDescriptionEquals("${context.getString(R.string.switch_tabs)}, 100")
+  }
+
+  @Test
   fun readerScreen_tabSwitcher_onCloseTab_triggersCallback() {
     var action: ReaderAction? = null
-    val webView = mockk<KiwixWebView>(relaxed = true)
-    every { webView.parent } returns null
-    every { webView.layoutParams } returns FrameLayout.LayoutParams(
-      FrameLayout.LayoutParams.MATCH_PARENT,
-      FrameLayout.LayoutParams.MATCH_PARENT
-    )
+    val webView = createMockTabWebView("")
 
     val state = createTestState(
       showTabSwitcher = true,
@@ -675,6 +686,9 @@ class ReaderScreenComposablesTest {
     composeTestRule
       .onNodeWithTag(TTS_CONTROL_SPEED_BUTTON_TESTING_TAG)
       .assertIsDisplayed()
+      .assertContentDescriptionEquals("${context.getString(R.string.tts_speech_speed)}, 1x")
+    composeTestRule.onNodeWithTag(TTS_CONTROL_SLIDER_TESTING_TAG)
+      .assertContentDescriptionEquals(context.getString(R.string.tts_reading_position))
   }
 
   @Test
@@ -828,7 +842,7 @@ class ReaderScreenComposablesTest {
 
     composeTestRule
       .onNodeWithText("Voice 1")
-      .assertIsDisplayed()
+      .assertIsSelected()
       .performClick()
     composeTestRule.waitForIdle()
 
@@ -849,6 +863,7 @@ class ReaderScreenComposablesTest {
 
     composeTestRule
       .onNodeWithTag(TTS_CONTROLS_OVERLAY_DISMISS_TESTING_TAG)
+      .assertContentDescriptionEquals(context.getString(R.string.tts_hide_controls))
       .performTouchInput { click(Offset(0f, 0f)) }
     composeTestRule.waitForIdle()
 
@@ -946,6 +961,10 @@ class ReaderScreenComposablesTest {
     composeTestRule
       .onNodeWithText("Tab 2 Title", useUnmergedTree = true)
       .assertIsDisplayed()
+    composeTestRule.onNodeWithTag("${CLOSE_TAB_BUTTON_TESTING_TAG}1")
+      .assertContentDescriptionEquals(
+        context.getString(R.string.close_tab_with_title, "Tab 2 Title")
+      )
   }
 
   private fun createMockTabWebView(tabTitle: String): KiwixWebView =

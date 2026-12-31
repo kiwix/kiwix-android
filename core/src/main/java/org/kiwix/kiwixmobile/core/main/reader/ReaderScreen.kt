@@ -67,6 +67,7 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -124,6 +125,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -327,7 +329,7 @@ fun ReaderScreen(
       }
       if (state.showTableOfContentDrawer) {
         // Showing the background color on screen so that it look same as navigation drawer.
-        val overlayContentDescription = stringResource(android.R.string.untitled)
+        val overlayContentDescription = stringResource(R.string.close_table_of_contents)
         Box(
           Modifier
             .fillMaxSize()
@@ -434,6 +436,7 @@ private fun ReaderContentLayout(
           }
           ShowProgressBarIfZIMFilePageIsLoading(state)
           if (state.ttsControlsItem.isTtsPlaying && state.ttsControlsItem.showTtsControlsOverlay) {
+            val hideControls = stringResource(R.string.tts_hide_controls)
             Box(
               modifier = Modifier
                 .fillMaxSize()
@@ -444,7 +447,10 @@ private fun ReaderContentLayout(
                   }
                 }
                 .clickable { onReaderAction(DismissTtsControlsOverlay) }
-                .semantics { testTag = TTS_CONTROLS_OVERLAY_DISMISS_TESTING_TAG }
+                .semantics {
+                  testTag = TTS_CONTROLS_OVERLAY_DISMISS_TESTING_TAG
+                  contentDescription = hideControls
+                }
             )
           }
           Column(Modifier.align(Alignment.BottomCenter)) {
@@ -780,6 +786,7 @@ private fun TtsProgressSlider(
   onSeek: (Long) -> Unit,
   onDraggingChanged: (Boolean, Float) -> Unit
 ) {
+  val readingPosition = stringResource(R.string.tts_reading_position)
   val sliderState = remember(displayProgress) { SliderState(value = displayProgress) }
 
   val sliderColors = SliderDefaults.colors(
@@ -800,7 +807,10 @@ private fun TtsProgressSlider(
     },
     modifier = Modifier
       .fillMaxWidth()
-      .semantics { testTag = TTS_CONTROL_SLIDER_TESTING_TAG },
+      .semantics {
+        testTag = TTS_CONTROL_SLIDER_TESTING_TAG
+        contentDescription = readingPosition
+      },
     thumb = {
       SliderDefaults.Thumb(
         interactionSource = remember { MutableInteractionSource() },
@@ -880,7 +890,8 @@ private fun TtsControlButtonsRow(
     verticalAlignment = Alignment.CenterVertically
   ) {
     // 1. Speed button (cyclic)
-    PlayerTooltip(stringResource(R.string.tts_speech_speed)) {
+    val speechSpeed = stringResource(R.string.tts_speech_speed)
+    PlayerTooltip(speechSpeed) {
       Surface(
         onClick = { onReaderAction(ReaderAction.CycleTtsSpeed) },
         shape = CircleShape,
@@ -897,7 +908,9 @@ private fun TtsControlButtonsRow(
           text = speedText,
           fontWeight = FontWeight.Bold,
           style = MaterialTheme.typography.labelMedium,
-          modifier = Modifier.padding(horizontal = TWELVE_DP, vertical = SIX_DP)
+          modifier = Modifier
+            .padding(horizontal = TWELVE_DP, vertical = SIX_DP)
+            .semantics { contentDescription = "$speechSpeed, $speedText" }
         )
       }
     }
@@ -1057,13 +1070,18 @@ private fun VoiceSelectionDialog(
             Row(
               modifier = Modifier
                 .fillMaxWidth()
-                .clickable { onVoiceSelected(voiceName) }
+                .selectable(
+                  selected = isSelected,
+                  role = Role.RadioButton,
+                  onClick = { onVoiceSelected(voiceName) }
+                )
                 .padding(vertical = EIGHT_DP, horizontal = FOUR_DP),
               verticalAlignment = Alignment.CenterVertically
             ) {
               RadioButton(
                 selected = isSelected,
-                onClick = { onVoiceSelected(voiceName) },
+                onClick = null,
+                modifier = Modifier.minimumInteractiveComponentSize(),
                 colors = RadioButtonDefaults.colors(
                   selectedColor = MaterialTheme.colorScheme.primary
                 )
@@ -1347,7 +1365,11 @@ private fun TabItemHeader(
     ) {
       Icon(
         painter = painterResource(id = R.drawable.ic_clear_white_24dp),
-        contentDescription = stringResource(R.string.close_tab),
+        contentDescription = if (title.isBlank()) {
+          stringResource(R.string.close_tab)
+        } else {
+          stringResource(R.string.close_tab_with_title, title)
+        },
         modifier = Modifier.size(CLOSE_TAB_ICON_SIZE),
         tint = MaterialTheme.colorScheme.onSurfaceVariant
       )

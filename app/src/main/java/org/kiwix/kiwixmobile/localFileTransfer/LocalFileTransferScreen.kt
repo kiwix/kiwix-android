@@ -48,8 +48,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -290,14 +288,11 @@ private fun YourDeviceHeader(
         },
       color = MaterialTheme.colorScheme.onSurface.copy(alpha = DEFAULT_TEXT_ALPHA)
     )
-    val contentDescription = stringResource(R.string.device_name)
     Text(
       text = deviceName,
       fontWeight = FontWeight.Bold,
       fontSize = PEER_DEVICE_ITEM_TEXT_SIZE,
-      modifier = Modifier
-        .minimumInteractiveComponentSize()
-        .semantics { this.contentDescription = contentDescription },
+      modifier = Modifier.minimumInteractiveComponentSize(),
       color = MaterialTheme.colorScheme.onSurface.copy(alpha = DEFAULT_TEXT_ALPHA)
     )
   }

@@ -20,10 +20,12 @@ package org.kiwix.kiwixmobile.localFileTransfer
 
 import android.net.wifi.p2p.WifiP2pDevice
 import android.os.Build
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -113,19 +115,12 @@ class LocalFileTransferScreenTest {
   }
 
   @Test
-  fun localFileTransferScreen_yourDeviceHeader_displaysDeviceName() {
-    renderScreen(createTestState(deviceName = "My Pixel 7"))
-    composeTestRule
-      .onNodeWithContentDescription(context.getString(R.string.device_name))
-      .assertIsDisplayed()
-  }
-
-  @Test
   fun localFileTransferScreen_yourDeviceHeader_showsCorrectDeviceName() {
     renderScreen(createTestState(deviceName = "My Pixel 7"))
     composeTestRule
       .onNodeWithText("My Pixel 7")
       .assertIsDisplayed()
+      .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
   }
 
   @Test

@@ -31,15 +31,15 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_weight="0.1"
-    android:src="@drawable/ic_stars_black_24dp"
-    tools:ignore="ContentDescription" />
+    android:contentDescription="@string/bookmarks"
+    android:src="@drawable/ic_stars_black_24dp" />
 
   <ImageView
     android:id="@+id/search_widget_mic"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:layout_weight="0.1"
-    android:src="@drawable/ic_mic_black_24dp"
-    tools:ignore="ContentDescription" />
+    android:contentDescription="@string/voice_search"
+    android:src="@drawable/ic_mic_black_24dp" />
 
 </LinearLayout>

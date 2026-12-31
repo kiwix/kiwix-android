@@ -37,6 +37,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import org.kiwix.kiwixmobile.core.R
@@ -244,7 +247,13 @@ class ReaderMenuState(
         isInOverflow = false,
         iconButtonText = tabLabel,
         testingTag = TAB_MENU_ITEM_TESTING_TAG,
-        customView = { TabSwitcherBadge(tabLabel = tabLabel) }
+        customView = {
+          val switchTabs = stringResource(R.string.switch_tabs)
+          TabSwitcherBadge(
+            tabLabel = tabLabel,
+            modifier = Modifier.semantics { contentDescription = "$switchTabs, $webViewCount" }
+          )
+        }
       )
     }
   }
