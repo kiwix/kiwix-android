@@ -23,7 +23,10 @@
 ########################
 # Kiwix specific rules #
 ########################
--dontobfuscate
+# Keep the names of our own classes and members, so that the crash reports users send by email
+# stay readable. Library names are obfuscated: use the `mapping.txt` of the release to restore them.
+-keep,allowshrinking,allowoptimization class org.kiwix.** { *; }
+-keep,allowshrinking,allowoptimization class eu.mhutti1.** { *; }
 
 -keepclassmembers class org.kiwix.videowebview.VideoEnabledWebView$JavascriptInterface { public *; }
 
