@@ -414,30 +414,59 @@ class OnlineLibraryTabsUseCaseTest {
       }
 
     @Test
-    fun `changing search query clears tab cache and returns new request`() = runTest {
-      useCase.tabDataMap["eng"] = TabData(books = listOf(mockk()), totalPages = 5, currentPage = 2)
-      val currentTabs = listOf(LanguageTab("eng", "English", resultCount = 1300))
+    fun `changing search query keeps visible counts, clears cache, returns request`() =
+      runTest {
+        useCase.tabDataMap["eng"] =
+          TabData(books = listOf(mockk()), totalPages = 5, currentPage = 2)
+        val currentTabs = listOf(LanguageTab("eng", "English", resultCount = 1300))
+        val currentRequest = OnlineLibraryRequest(
+          query = "",
+          category = "wikipedia",
+          lang = "eng",
+          isLoadMoreItem = false,
+          page = 2
+        )
+
+        val result = useCase.handleFiltersChanged(
+          category = "wikipedia",
+          language = "eng",
+          searchQuery = "physics",
+          currentTabs = currentTabs,
+          currentSelectedTabIndex = 0,
+          currentRequest = currentRequest
+        )
+
+        assertThat(result.newRequest).isNotNull
+        assertThat(result.newRequest?.query).isEqualTo("physics")
+        assertThat(result.tabs.single().resultCount).isEqualTo(1300)
+        assertThat(useCase.tabDataMap).isEmpty()
+      }
+
+    @Test
+    fun `identical filters reuse currentTabs reference and return null request`() = runTest {
+      val currentTabs = listOf(
+        LanguageTab("eng", "English", resultCount = 10),
+        LanguageTab("fra", "French", resultCount = 4)
+      )
       val currentRequest = OnlineLibraryRequest(
-        query = "",
+        query = "water",
         category = "wikipedia",
         lang = "eng",
         isLoadMoreItem = false,
-        page = 2
+        page = 0
       )
 
       val result = useCase.handleFiltersChanged(
         category = "wikipedia",
-        language = "eng",
-        searchQuery = "physics",
+        language = "eng,fra",
+        searchQuery = "water",
         currentTabs = currentTabs,
         currentSelectedTabIndex = 0,
         currentRequest = currentRequest
       )
 
-      assertThat(result.newRequest).isNotNull
-      assertThat(result.newRequest?.query).isEqualTo("physics")
-      assertThat(result.tabs.single().resultCount).isNull()
-      assertThat(useCase.tabDataMap).isEmpty()
+      assertThat(result.newRequest).isNull()
+      assertThat(result.tabs).isSameAs(currentTabs)
     }
   }
 

@@ -52,6 +52,19 @@ sealed class LibraryListItem {
         NotEnoughSpaceFor4GbFile, CanWrite4GbFile -> true
       }
 
+    // The generated equals() would delegate to LibkiwixBook.equals(), which only
+    // compares `id` - that would hide a metadata-only update (e.g. a corrected
+    // title) for the same book from anything relying on structural equality
+    // (StateFlow conflation, Compose recomposition skipping).
+    override fun equals(other: Any?): Boolean =
+      other is BookItem &&
+        id == other.id &&
+        fileSystemState == other.fileSystemState &&
+        tags == other.tags &&
+        book.isSameContentAs(other.book)
+
+    override fun hashCode(): Int = listOf(id, fileSystemState, tags, book.id).hashCode()
+
     companion object {
       private fun LibkiwixBook.isLessThan4GB(): Boolean {
         val parsedSize = size.toLongOrNull()

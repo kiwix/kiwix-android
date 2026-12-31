@@ -217,4 +217,32 @@ class LibKiwixBookTest {
       assertThat(source.file).isEqualTo(File(""))
     }
   }
+
+  @Nested
+  inner class ContentEquality {
+    @Test
+    fun isSameContentAs_returnsTrueOnlyWhenIdIsNonBlankAndMetadataMatches() = runTest {
+      val book1 = LibkiwixBook(_id = bookId, _title = bookTitle, _size = bookSize)
+      val book2 = LibkiwixBook(_id = bookId, _title = bookTitle, _size = bookSize)
+      val updatedBook = LibkiwixBook(_id = bookId, _title = "Updated Title", _size = bookSize)
+      val blankIdBook1 = LibkiwixBook(_id = "", _title = bookTitle)
+      val blankIdBook2 = LibkiwixBook(_id = "", _title = bookTitle)
+
+      assertThat(book1.isSameContentAs(book1)).isTrue()
+      assertThat(book1.isSameContentAs(book2)).isTrue()
+      assertThat(book1.isSameContentAs(updatedBook)).isFalse()
+      assertThat(blankIdBook1.isSameContentAs(blankIdBook2)).isFalse()
+    }
+
+    @Test
+    fun hasSameBooksAs_checksListSizeAndBookContent() = runTest {
+      val book1 = LibkiwixBook(_id = bookId, _title = bookTitle)
+      val book2 = LibkiwixBook(_id = bookId, _title = bookTitle)
+      val updatedBook = LibkiwixBook(_id = bookId, _title = "Updated Title")
+
+      assertThat(listOf(book1).hasSameBooksAs(listOf(book2))).isTrue()
+      assertThat(listOf(book1).hasSameBooksAs(listOf(updatedBook))).isFalse()
+      assertThat(listOf(book1).hasSameBooksAs(emptyList())).isFalse()
+    }
+  }
 }

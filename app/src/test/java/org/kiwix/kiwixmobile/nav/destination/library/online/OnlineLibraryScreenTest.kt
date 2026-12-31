@@ -22,6 +22,9 @@ import android.icu.text.CompactDecimalFormat
 import android.os.Build
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -604,5 +607,49 @@ class OnlineLibraryScreenTest {
     renderScreen(createUiState(tabs = tabs))
 
     composeTestRule.onNodeWithText(expectedDefaultCount).assertExists()
+  }
+
+  @Test
+  fun `updating tab count keeps tab labels displayed and updates badge text`() {
+    var uiState by mutableStateOf(
+      createUiState(
+        tabs = listOf(
+          LanguageTab("en", "ENGLISH", resultCount = 128),
+          LanguageTab("fr", "FRENCH", resultCount = 24)
+        )
+      )
+    )
+    composeTestRule.setContent {
+      OnlineLibraryScreen(
+        uiState = uiState,
+        onlineLibraryViewModel = createMockViewModel(),
+        actionMenuItems = emptyList(),
+        listState = LazyListState(),
+        snackBarHostState = SnackbarHostState(),
+        bottomAppBarScrollBehaviour = null,
+        onUserBackPressed = { BackPressActivityExtensions.Super.ShouldCall },
+        navHostController = mockk(relaxed = true),
+        navigationIcon = {}
+      )
+    }
+
+    composeTestRule.onNodeWithText("ENGLISH").assertExists()
+    composeTestRule.onNodeWithText("128").assertExists()
+    composeTestRule.onNodeWithText("FRENCH").assertExists()
+    composeTestRule.onNodeWithText("24").assertExists()
+
+    uiState = uiState.copy(
+      tabs = listOf(
+        LanguageTab("en", "ENGLISH", resultCount = 1),
+        LanguageTab("fr", "FRENCH", resultCount = 24)
+      )
+    )
+    composeTestRule.waitForIdle()
+
+    composeTestRule.onNodeWithText("ENGLISH").assertExists()
+    composeTestRule.onNodeWithText("1").assertExists()
+    composeTestRule.onNodeWithText("128").assertDoesNotExist()
+    composeTestRule.onNodeWithText("FRENCH").assertExists()
+    composeTestRule.onNodeWithText("24").assertExists()
   }
 }

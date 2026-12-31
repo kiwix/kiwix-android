@@ -59,6 +59,7 @@ import org.kiwix.kiwixmobile.core.dao.LibkiwixBookOnDisk
 import org.kiwix.kiwixmobile.core.di.IoDispatcher
 import org.kiwix.kiwixmobile.core.downloader.Downloader
 import org.kiwix.kiwixmobile.core.entity.LibkiwixBook
+import org.kiwix.kiwixmobile.core.entity.hasSameBooksAs
 import org.kiwix.kiwixmobile.core.utils.BookUtils
 import org.kiwix.kiwixmobile.core.utils.EXTERNAL_SELECT_POSITION
 import org.kiwix.kiwixmobile.core.utils.INTERNAL_SELECT_POSITION
@@ -195,6 +196,20 @@ class OnlineLibraryViewModel @Inject constructor(
     val totalResults: Int? = null
   )
 
+  /**
+   * Wraps the currently-shown network books so the backing [MutableStateFlow] doesn't
+   * silently drop a same-id metadata update: [LibkiwixBook.equals] only compares the
+   * id, which [MutableStateFlow] relies on to decide whether a new value even counts
+   * as a change. [equals] here also compares each book's content, so a corrected
+   * title/description for the same id is still treated as a real update.
+   */
+  data class NetworkBooksSnapshot(val books: List<LibkiwixBook> = emptyList()) {
+    override fun equals(other: Any?): Boolean =
+      other is NetworkBooksSnapshot && books.hasSameBooksAs(other.books)
+
+    override fun hashCode(): Int = books.map { it.id }.hashCode()
+  }
+
   data class OnlineLibraryUiState(
     val items: List<LibraryListItem> = emptyList(),
     val isRefreshing: Boolean = false,
@@ -272,7 +287,7 @@ class OnlineLibraryViewModel @Inject constructor(
     page = ZERO
   )
 
-  internal val networkBooks = MutableStateFlow<List<LibkiwixBook>>(emptyList())
+  internal val networkBooks = MutableStateFlow(NetworkBooksSnapshot())
   internal var totalPages: Int = 0
   private val cachedLanguageCounts = ConcurrentHashMap<String, Int>()
   private val localBookIds = MutableStateFlow<Set<String>>(emptySet())
@@ -319,7 +334,7 @@ class OnlineLibraryViewModel @Inject constructor(
   private fun observeLibraryItems() = observeOnlineLibraryItems(
     localBooks = books(),
     downloads = downloadDao.downloads(),
-    networkBooks = networkBooks,
+    networkBooks = networkBooks.map { it.books },
     getString = { resId -> context.getString(resId) }
   ).onEach {
     updateLibraryItems(it)
@@ -343,11 +358,13 @@ class OnlineLibraryViewModel @Inject constructor(
       .launchIn(viewModelScope)
 
   private fun updateLibraryItems(items: List<LibraryListItem>) {
-    _uiState.update { current ->
+    val showNoContent = items.isEmpty()
+    val noContentMessage = noContentMessageWhenItemsComesFromOnlineSource(items)
+    _uiState.updateIfChanged { current ->
       current.copy(
         items = items,
-        noContentMessage = noContentMessageWhenItemsComesFromOnlineSource(items),
-        showNoContent = items.isEmpty()
+        noContentMessage = noContentMessage,
+        showNoContent = showNoContent
       )
     }
   }
@@ -391,8 +408,8 @@ class OnlineLibraryViewModel @Inject constructor(
     ) { showCategoryDialog, category, language, searchQuery, appLanguage ->
       FiltersInput(category, language, searchQuery, appLanguage).takeUnless { showCategoryDialog }
     }
-      .distinctUntilChanged()
       .filterNotNull()
+      .distinctUntilChanged()
       .flowOn(ioDispatcher)
       .onEach { handleFiltersChanged(it) }
       .launchIn(viewModelScope)
@@ -410,7 +427,7 @@ class OnlineLibraryViewModel @Inject constructor(
     val tabsWithCounts = result.tabs.map { tab ->
       tab.copy(resultCount = resolveVisibleTabCount(tab))
     }
-    _uiState.update { current ->
+    _uiState.updateIfChanged { current ->
       current.copy(
         tabs = tabsWithCounts,
         selectedTabIndex = result.selectedTabIndex
@@ -463,7 +480,7 @@ class OnlineLibraryViewModel @Inject constructor(
           startOffset = null
         )
         totalPages = result.totalPages
-        networkBooks.value = result.books
+        networkBooks.value = NetworkBooksSnapshot(result.books)
         _uiState.update {
           it.copy(
             showScanningProgressBar = false,
@@ -496,7 +513,7 @@ class OnlineLibraryViewModel @Inject constructor(
             scanningProgress = IDLE_SCANNING_PROGRESS
           )
         }
-        networkBooks.value = emptyList()
+        networkBooks.value = NetworkBooksSnapshot()
         updateOnlineLibraryFilters(result.newRequest)
       }
 
@@ -611,16 +628,20 @@ class OnlineLibraryViewModel @Inject constructor(
       is Success -> {
         handleSuccessState(state)
         val language = runCatching { state.request.lang.orEmpty() }.getOrDefault("")
-        val rawTotal = state.totalResults ?: cachedLanguageCounts[language]
-        rawTotal?.let {
-          val filterKey = state.request.query.orEmpty() to state.request.category.orEmpty()
-          updateLanguageCount(filterKey = filterKey, language = language, count = it)
+        val filterKey = runCatching {
+          state.request.query.orEmpty() to state.request.category.orEmpty()
+        }.getOrElse { currentFilterKey() }
+        if (filterKey == currentFilterKey()) {
+          val rawTotal = state.totalResults ?: cachedLanguageCounts[language]
+          rawTotal?.let {
+            updateLanguageCount(filterKey = filterKey, language = language, count = it)
+          }
+          refreshMissingLanguageCounts()
         }
-        refreshMissingLanguageCounts()
       }
 
       is OnlineLibraryState.Error -> {
-        if (networkBooks.value.isEmpty()) {
+        if (networkBooks.value.books.isEmpty()) {
           updateLibraryItems(emptyList())
         }
         resetDownloadState()
@@ -689,7 +710,7 @@ class OnlineLibraryViewModel @Inject constructor(
     if (filterKey != currentFilterKey()) return
     cachedLanguageCounts[language] = count
     val visibleCount = computeVisibleTabCount(language, count)
-    _uiState.update { state ->
+    _uiState.updateIfChanged { state ->
       val tabs = state.tabs.map { tab ->
         if (tab.languageCode.orEmpty() == language) tab.copy(resultCount = visibleCount) else tab
       }
@@ -724,17 +745,22 @@ class OnlineLibraryViewModel @Inject constructor(
     val result = onlineLibraryTabsUseCase.handleSuccessState(
       state = state,
       currentSelectedTab = currentSelectedTab,
-      currentBooks = networkBooks.value
+      currentBooks = networkBooks.value.books
     )
 
     if (result.isCurrentTab) {
       totalPages = result.totalPages
+      val booksUnchanged = !result.isLoadMore &&
+        uiState.value.items.isNotEmpty() &&
+        networkBooks.value.books.hasSameBooksAs(result.updatedBooks)
       if (result.updatedBooks.isNotEmpty()) {
-        _uiState.update { it.copy(showNoContent = false) }
+        _uiState.update { if (it.showNoContent) it.copy(showNoContent = false) else it }
       }
-      networkBooks.emit(result.updatedBooks)
-      if (!result.isLoadMore && result.updatedBooks.isNotEmpty()) {
-        sendUiEvent(UiEvent.ScrollToTop)
+      if (!booksUnchanged) {
+        networkBooks.emit(NetworkBooksSnapshot(result.updatedBooks))
+        if (!result.isLoadMore && result.updatedBooks.isNotEmpty()) {
+          sendUiEvent(UiEvent.ScrollToTop)
+        }
       }
       resetDownloadState()
       if (result.updatedBooks.isEmpty() || isAllRemoteBooksAlreadyDownloaded(result.updatedBooks)) {
@@ -1018,26 +1044,28 @@ class OnlineLibraryViewModel @Inject constructor(
   }
 
   fun onSearchQueryChanged(query: String) {
-    _uiState.update {
-      it.copy(searchQuery = query.trim())
-    }
+    val trimmedQuery = query.trim()
+    _uiState.updateIfChanged { current -> current.copy(searchQuery = trimmedQuery) }
   }
 
   fun closeSearchView() {
-    _uiState.update {
-      it.copy(searchQuery = "", isSearchActive = false)
+    _uiState.updateIfChanged { current ->
+      current.copy(searchQuery = "", isSearchActive = false)
     }
   }
 
   fun openSearchView() {
-    _uiState.update {
-      it.copy(isSearchActive = true)
-    }
+    _uiState.updateIfChanged { current -> current.copy(isSearchActive = true) }
   }
 
   fun clearSearch() {
-    _uiState.update {
-      it.copy(searchQuery = "")
+    _uiState.updateIfChanged { current -> current.copy(searchQuery = "") }
+  }
+
+  private inline fun <T> MutableStateFlow<T>.updateIfChanged(compute: (T) -> T) {
+    update { current ->
+      val next = compute(current)
+      if (next == current) current else next
     }
   }
 

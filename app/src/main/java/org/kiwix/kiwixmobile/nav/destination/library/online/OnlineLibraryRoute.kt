@@ -27,7 +27,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -77,7 +76,7 @@ import org.kiwix.kiwixmobile.utils.effects.ShowStorageSelectionDialog
 const val LANGUAGE_MENU_ICON_TESTING_TAG = "languageMenuIconTestingTag"
 const val CATEGORY_MENU_ICON_TESTING_TAG = "categoryMenuIconTestingTag"
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
+@OptIn(ExperimentalPermissionsApi::class)
 @Suppress("LongMethod")
 @Composable
 fun OnlineLibraryRoute(
@@ -101,11 +100,13 @@ fun OnlineLibraryRoute(
   val scope = rememberCoroutineScope()
   val snackbarHostState = remember { SnackbarHostState() }
   val baseListState = rememberLazyListState()
-  val listStates = remember(uiState.tabs) { mutableMapOf<Int, LazyListState>() }
+  val tabKeys = remember(uiState.tabs) { uiState.tabs.map { it.languageCode.orEmpty() } }
+  val listStates = remember(tabKeys) { mutableMapOf<String, LazyListState>() }
+  val activeTabKey = uiState.tabs.getOrNull(uiState.selectedTabIndex)?.languageCode
   val activeListState = if (uiState.tabs.size <= 1) {
     baseListState
   } else {
-    listStates.getOrPut(uiState.selectedTabIndex) {
+    listStates.getOrPut(activeTabKey.orEmpty()) {
       if (uiState.selectedTabIndex == 0) baseListState else LazyListState()
     }
   }
@@ -122,13 +123,15 @@ fun OnlineLibraryRoute(
     writePermissionState = writePermissionState
   )
 
-  val actionMenuItems = buildActionMenuItems(
-    isSearchActive = uiState.isSearchActive,
-    onSearchClick = onlineLibraryViewModel::openSearchView,
-    onCategoryClick = { onlineLibraryViewModel.setShowCategoryDialog(true) },
-    activity = activity,
-    navController = navController
-  )
+  val actionMenuItems = remember(uiState.isSearchActive, activity, navController) {
+    buildActionMenuItems(
+      isSearchActive = uiState.isSearchActive,
+      onSearchClick = onlineLibraryViewModel::openSearchView,
+      onCategoryClick = { onlineLibraryViewModel.setShowCategoryDialog(true) },
+      activity = activity,
+      navController = navController
+    )
+  }
 
   LaunchedEffect(Unit) {
     onlineLibraryViewModel.loadInitialLibrary()
