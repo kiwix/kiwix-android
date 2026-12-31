@@ -30,10 +30,22 @@ data class OpenPage(
 ) : SideEffect<Unit> {
   override fun invokeWith(activity: AppCompatActivity) {
     activity as CoreMainActivity
-    if (page.zimReaderSource != zimReaderContainer.zimReaderSource) {
-      page.zimReaderSource?.let { activity.openPage(page.url, it) }
-    } else {
+    if (isInOpenBook()) {
       activity.openPage(page.url)
+    } else {
+      page.zimReaderSource?.let { activity.openPage(page.url, it) }
     }
+  }
+
+  /**
+   * A page belongs to the open book when it has the open book's ZIM id, which is how the
+   * Bookmarks, History and Notes screens list it under that book, or when it was saved with the
+   * open book's file. The id is checked first because the stored path is stale once the ZIM file
+   * has been moved, and reopening the book by that path closes the book that is open.
+   */
+  private fun isInOpenBook(): Boolean {
+    val openZimId = zimReaderContainer.id
+    if (openZimId != null && page.zimId.isNotEmpty() && page.zimId == openZimId) return true
+    return page.zimReaderSource == zimReaderContainer.zimReaderSource
   }
 }
