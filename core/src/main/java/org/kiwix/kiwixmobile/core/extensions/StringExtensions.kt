@@ -27,3 +27,7 @@ fun String.containsIgnoreCaseAndDiacritics(other: String): Boolean =
 
 fun String.uppercaseWithAppLocale(): String =
   uppercase(AppCompatDelegate.getApplicationLocales()[0] ?: Locale.getDefault())
+
+fun String.withoutUrlFragment(): String = substringBefore('#')
+
+fun String.withoutUrlQueryAndFragment(): String = withoutUrlFragment().substringBefore('?')

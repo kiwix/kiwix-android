@@ -20,6 +20,7 @@ package org.kiwix.kiwixmobile.core.main.reader.helper
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import org.kiwix.kiwixmobile.core.extensions.withoutUrlFragment
 import org.kiwix.kiwixmobile.core.main.MainRepositoryActions
 import org.kiwix.kiwixmobile.core.page.history.models.HistoryListItem
 import org.kiwix.kiwixmobile.core.reader.ZimFileReader
@@ -43,7 +44,7 @@ class ReaderHistoryManager @Inject constructor(
 
     val timestamp = System.currentTimeMillis()
     val history = HistoryListItem.HistoryItem(
-      url = url,
+      url = url.withoutUrlFragment(),
       title = title,
       dateString = formatDate(timestamp),
       timeStamp = timestamp,

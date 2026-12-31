@@ -151,6 +151,7 @@ class BookmarkManagerTest {
     fun `addBookmark removes bookmark when already bookmarked`() = runTest {
       every { zimReaderContainer.zimFileReader } returns mockZimReader()
       every { libkiwixBookFactory.create() } returns BookTestWrapper("id")
+      coEvery { libkiwixBookmarks.getCurrentZimBookmarksUrl(any()) } returns listOf("article")
       coEvery {
         mainRepositoryActions.deleteBookmark(any(), any())
       } just Runs
@@ -169,6 +170,47 @@ class BookmarkManagerTest {
       coVerify {
         mainRepositoryActions.deleteBookmark(any(), "article")
       }
+    }
+
+    @Test
+    fun `addBookmark saves the bookmark for the whole article`() = runTest {
+      every { zimReaderContainer.zimFileReader } returns mockZimReader()
+      every { libkiwixBookFactory.create() } returns BookTestWrapper("id")
+      coEvery { mainRepositoryActions.saveBookmark(any()) } just Runs
+
+      bookmarkManager.addBookmark("Earth", "A/Earth#Atmosphere", false)
+
+      coVerify {
+        mainRepositoryActions.saveBookmark(match { it.bookmarkUrl == "A/Earth" })
+      }
+    }
+
+    @Test
+    fun `addBookmark removes the bookmarks of the article saved with or without a section`() =
+      runTest {
+        every { zimReaderContainer.zimFileReader } returns mockZimReader()
+        every { libkiwixBookFactory.create() } returns BookTestWrapper("id")
+        coEvery { libkiwixBookmarks.getCurrentZimBookmarksUrl(any()) } returns
+          listOf("A/Earth#Atmosphere", "A/Earth", "A/Earth_science")
+        coEvery { mainRepositoryActions.deleteBookmark(any(), any()) } just Runs
+
+        bookmarkManager.addBookmark("Earth", "A/Earth#Climate", true)
+
+        coVerify(exactly = 1) { mainRepositoryActions.deleteBookmark("id", "A/Earth#Atmosphere") }
+        coVerify(exactly = 1) { mainRepositoryActions.deleteBookmark("id", "A/Earth") }
+        coVerify(exactly = 0) { mainRepositoryActions.deleteBookmark(any(), "A/Earth_science") }
+      }
+
+    @Test
+    fun `addBookmark removes the article url when no saved bookmark of it is found`() = runTest {
+      every { zimReaderContainer.zimFileReader } returns mockZimReader()
+      every { libkiwixBookFactory.create() } returns BookTestWrapper("id")
+      coEvery { libkiwixBookmarks.getCurrentZimBookmarksUrl(any()) } returns emptyList()
+      coEvery { mainRepositoryActions.deleteBookmark(any(), any()) } just Runs
+
+      bookmarkManager.addBookmark("Earth", "A/Earth#Atmosphere", true)
+
+      coVerify(exactly = 1) { mainRepositoryActions.deleteBookmark("id", "A/Earth") }
     }
 
     @Test
@@ -196,6 +238,8 @@ class BookmarkManagerTest {
     @Test
     fun `addBookmark returns Failure when delete throws`() = runTest {
       every { zimReaderContainer.zimFileReader } returns mockZimReader()
+      every { libkiwixBookFactory.create() } returns BookTestWrapper("id")
+      coEvery { libkiwixBookmarks.getCurrentZimBookmarksUrl(any()) } returns listOf("article")
 
       coEvery {
         mainRepositoryActions.deleteBookmark(any(), any())
@@ -241,6 +285,49 @@ class BookmarkManagerTest {
         assertTrue(awaitItem().isBookmarked)
       }
     }
+
+    @Test
+    fun `observeBookmarks shows the article as bookmarked on any of its sections`() = runTest {
+      val currentUrl = MutableStateFlow("A/Earth#Atmosphere")
+      val bookmarkUrls = MutableStateFlow(listOf("A/Earth"))
+      every {
+        libkiwixBookmarks.bookmarkUrlsForCurrentBook("zim-id")
+      } returns bookmarkUrls
+
+      bookmarkManager.bookmarkState.test {
+        assertFalse(awaitItem().isBookmarked)
+
+        bookmarkManager.observeBookmarks(
+          scope = backgroundScope,
+          zimFileReaderId = "zim-id",
+          webUrlsFlow = currentUrl
+        )
+
+        assertTrue(awaitItem().isBookmarked)
+      }
+    }
+
+    @Test
+    fun `observeBookmarks shows the article as bookmarked when a section of it was bookmarked`() =
+      runTest {
+        val currentUrl = MutableStateFlow("A/Earth")
+        val bookmarkUrls = MutableStateFlow(listOf("A/Earth#Atmosphere"))
+        every {
+          libkiwixBookmarks.bookmarkUrlsForCurrentBook("zim-id")
+        } returns bookmarkUrls
+
+        bookmarkManager.bookmarkState.test {
+          assertFalse(awaitItem().isBookmarked)
+
+          bookmarkManager.observeBookmarks(
+            scope = backgroundScope,
+            zimFileReaderId = "zim-id",
+            webUrlsFlow = currentUrl
+          )
+
+          assertTrue(awaitItem().isBookmarked)
+        }
+      }
 
     @Test
     fun `observeBookmarks updates bookmark state when current url is not bookmarked`() = runTest {

@@ -60,15 +60,16 @@ abstract class HistoryRoomDao : PageDao {
     deleteHistory(pagesToDelete as List<HistoryListItem.HistoryItem>)
 
   @Query(
-    "SELECT * FROM HistoryRoomEntity WHERE historyUrl = :url" +
+    "SELECT * FROM HistoryRoomEntity" +
+      " WHERE (historyUrl = :url OR substr(historyUrl, 1, length(:url) + 1) = :url || '#')" +
       " AND timeStamp >= :dayStart AND timeStamp < :dayEnd AND zimReaderSource = :zimReaderSource"
   )
-  abstract fun getHistoryRoomEntity(
+  abstract fun getHistoryRoomEntities(
     url: String,
     dayStart: Long,
     dayEnd: Long,
     zimReaderSource: ZimReaderSource?
-  ): HistoryRoomEntity?
+  ): List<HistoryRoomEntity>
 
   @Update
   abstract fun updateHistoryItem(historyRoomEntity: HistoryRoomEntity)
@@ -83,12 +84,16 @@ abstract class HistoryRoomDao : PageDao {
     saveMutex.withLock {
       // Match the visit by its day instead of dateString, which depends on the app language.
       val day = historyItem.date
-      getHistoryRoomEntity(
+      val sameDayVisits = getHistoryRoomEntities(
         historyItem.historyUrl,
         day.startOfDayEpochMilli(),
         day.plusDays(1).startOfDayEpochMilli(),
         historyItem.zimReaderSource
-      )?.let {
+      )
+      if (sameDayVisits.size > 1) {
+        deleteHistoryList(sameDayVisits.drop(1))
+      }
+      sameDayVisits.firstOrNull()?.let {
         it.apply {
           // update the existing entity
           historyUrl = historyItem.historyUrl

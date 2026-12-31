@@ -134,4 +134,24 @@ class ReaderHistoryManagerTest {
     assertTrue(history.timeStamp > 0)
     assertFalse(history.dateString.isBlank())
   }
+
+  @Test
+  fun `saveHistory should drop the section of the article url`() = runTest {
+    val reader = mockk<ZimFileReader>().apply {
+      every { id } returns ""
+      every { name } returns "DemoZim"
+      every { favicon } returns ""
+      every { zimReaderSource } returns mockk()
+    }
+    val slot = slot<HistoryListItem.HistoryItem>()
+    coEvery { repository.saveHistory(capture(slot)) } returns Unit
+
+    readerHistoryManager.saveHistory(
+      url = "https://kiwix.app/A/Earth?lang=en#Atmosphere",
+      title = "Earth",
+      zimFileReader = reader
+    )
+
+    assertEquals("https://kiwix.app/A/Earth?lang=en", slot.captured.url)
+  }
 }

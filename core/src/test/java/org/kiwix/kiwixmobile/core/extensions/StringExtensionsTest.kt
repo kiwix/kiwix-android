@@ -84,4 +84,30 @@ internal class StringExtensionsTest {
     assertThat("Francais".containsIgnoreCaseAndDiacritics("çais")).isTrue()
     assertThat("Français".containsIgnoreCaseAndDiacritics("deutsch")).isFalse()
   }
+
+  @Test
+  internal fun `withoutUrlFragment removes only the fragment`() {
+    assertThat("https://kiwix.app/A/Earth".withoutUrlFragment())
+      .isEqualTo("https://kiwix.app/A/Earth")
+    assertThat("https://kiwix.app/A/Earth#Atmosphere".withoutUrlFragment())
+      .isEqualTo("https://kiwix.app/A/Earth")
+    assertThat("https://kiwix.app/A/Earth?lang=en#Atmosphere".withoutUrlFragment())
+      .isEqualTo("https://kiwix.app/A/Earth?lang=en")
+    assertThat("https://kiwix.app/A/Is_0_even%3F#top".withoutUrlFragment())
+      .isEqualTo("https://kiwix.app/A/Is_0_even%3F")
+    assertThat("".withoutUrlFragment()).isEqualTo("")
+  }
+
+  @Test
+  internal fun `withoutUrlQueryAndFragment removes the query and the fragment`() {
+    assertThat("https://kiwix.app/A/Earth?lang=en".withoutUrlQueryAndFragment())
+      .isEqualTo("https://kiwix.app/A/Earth")
+    assertThat("https://kiwix.app/A/Earth?lang=en#Atmosphere".withoutUrlQueryAndFragment())
+      .isEqualTo("https://kiwix.app/A/Earth")
+    assertThat("https://kiwix.app/A/Earth#Section?with=question".withoutUrlQueryAndFragment())
+      .isEqualTo("https://kiwix.app/A/Earth")
+    assertThat("https://kiwix.app/A/C%2B%2B#Syntax".withoutUrlQueryAndFragment())
+      .isEqualTo("https://kiwix.app/A/C%2B%2B")
+    assertThat("".withoutUrlQueryAndFragment()).isEqualTo("")
+  }
 }

@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import org.kiwix.kiwixmobile.core.LibkiwixBookFactory
 import org.kiwix.kiwixmobile.core.R.string
 import org.kiwix.kiwixmobile.core.dao.LibkiwixBookmarks
+import org.kiwix.kiwixmobile.core.extensions.withoutUrlFragment
 import org.kiwix.kiwixmobile.core.main.MainRepositoryActions
 import org.kiwix.kiwixmobile.core.page.bookmark.models.LibkiwixBookmarkItem
 import org.kiwix.kiwixmobile.core.reader.ZimFileReader
@@ -69,9 +70,11 @@ class BookmarkManager @Inject constructor(
     bookmarkJob = scope.launch {
       combine(
         flow = libkiwixBookmarks.bookmarkUrlsForCurrentBook(zimFileReaderId),
-        flow2 = webUrlsFlow,
-        transform = List<String?>::contains
-      ).collect { isBookmarked ->
+        flow2 = webUrlsFlow
+      ) { bookmarkUrls, webUrl ->
+        webUrl != null &&
+          bookmarkUrls.any { it.withoutUrlFragment() == webUrl.withoutUrlFragment() }
+      }.collect { isBookmarked ->
         _bookmarkState.value = BookmarkState(isBookmarked)
       }
     }
@@ -91,14 +94,21 @@ class BookmarkManager @Inject constructor(
 
         isBookmarked -> {
           val libKiwixBook = getLibkiwixBook(zimFileReader)
-          mainRepositoryActions.deleteBookmark(libKiwixBook.id, articleUrl)
+          getBookmarkUrlsOfArticle(zimFileReader, articleUrl).forEach {
+            mainRepositoryActions.deleteBookmark(libKiwixBook.id, it)
+          }
           BookmarkSaveResult.BookmarkRemoved
         }
 
         else -> {
           val libKiwixBook = getLibkiwixBook(zimFileReader)
           mainRepositoryActions.saveBookmark(
-            LibkiwixBookmarkItem(pageTitle, articleUrl, zimFileReader, libKiwixBook)
+            LibkiwixBookmarkItem(
+              pageTitle,
+              articleUrl.withoutUrlFragment(),
+              zimFileReader,
+              libKiwixBook
+            )
           )
           BookmarkSaveResult.BookmarkAdded
         }
@@ -108,6 +118,16 @@ class BookmarkManager @Inject constructor(
       // we have an issue with split zim files, see #3827
       BookmarkSaveResult.Failure(string.unable_to_add_to_bookmarks)
     }
+  }
+
+  private suspend fun getBookmarkUrlsOfArticle(
+    zimFileReader: ZimFileReader,
+    articleUrl: String
+  ): List<String> {
+    val articleUrlWithoutFragment = articleUrl.withoutUrlFragment()
+    return libkiwixBookmarks.getCurrentZimBookmarksUrl(zimFileReader)
+      .filter { it.withoutUrlFragment() == articleUrlWithoutFragment }
+      .ifEmpty { listOf(articleUrlWithoutFragment) }
   }
 
   /**

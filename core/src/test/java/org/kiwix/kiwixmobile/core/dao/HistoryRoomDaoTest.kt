@@ -198,6 +198,90 @@ class HistoryRoomDaoTest {
       assertThat(historyList.first().timeStamp, equalTo(persianVisit.timeStamp))
     }
 
+  @Test
+  fun saveHistoryUpdatesTheSameDayVisitSavedEarlierWithASection() =
+    runTest(mainDispatcherRule.dispatcher) {
+      val timeStamp = System.currentTimeMillis()
+      historyRoomDao.saveHistory(
+        getHistoryItem(
+          historyUrl = "https://kiwix.app/A/Earth#Atmosphere",
+          databaseId = 1,
+          timeStamp = timeStamp
+        )
+      )
+      historyRoomDao.saveHistory(
+        getHistoryItem(
+          historyUrl = "https://kiwix.app/A/Earth",
+          databaseId = 2,
+          timeStamp = timeStamp + 1
+        )
+      )
+
+      val historyList = historyRoomDao.historyRoomEntity().first()
+      assertThat(historyList.size, equalTo(1))
+      assertThat(historyList.first().historyUrl, equalTo("https://kiwix.app/A/Earth"))
+      assertThat(historyList.first().timeStamp, equalTo(timeStamp + 1))
+    }
+
+  @Test
+  fun saveHistoryMergesAllSameDayVisitsSavedEarlierWithDifferentSections() =
+    runTest(mainDispatcherRule.dispatcher) {
+      val timeStamp = System.currentTimeMillis()
+      historyRoomDao.saveHistory(
+        getHistoryItem(
+          historyUrl = "https://kiwix.app/A/Earth#Atmosphere",
+          databaseId = 1,
+          timeStamp = timeStamp
+        )
+      )
+      historyRoomDao.saveHistory(
+        getHistoryItem(
+          historyUrl = "https://kiwix.app/A/Earth#Climate",
+          databaseId = 2,
+          timeStamp = timeStamp + 1
+        )
+      )
+      assertThat(historyRoomDao.historyRoomEntity().first().size, equalTo(2))
+
+      historyRoomDao.saveHistory(
+        getHistoryItem(
+          historyUrl = "https://kiwix.app/A/Earth",
+          databaseId = 3,
+          timeStamp = timeStamp + 2
+        )
+      )
+
+      val historyList = historyRoomDao.historyRoomEntity().first()
+      assertThat(historyList.size, equalTo(1))
+      assertThat(historyList.first().historyUrl, equalTo("https://kiwix.app/A/Earth"))
+    }
+
+  @Test
+  fun saveHistoryKeepsAnotherArticleWhoseUrlStartsWithTheSameName() =
+    runTest(mainDispatcherRule.dispatcher) {
+      val timeStamp = System.currentTimeMillis()
+      historyRoomDao.saveHistory(
+        getHistoryItem(
+          historyUrl = "https://kiwix.app/A/Earth_science",
+          databaseId = 1,
+          timeStamp = timeStamp
+        )
+      )
+      historyRoomDao.saveHistory(
+        getHistoryItem(
+          historyUrl = "https://kiwix.app/A/Earth",
+          databaseId = 2,
+          timeStamp = timeStamp + 1
+        )
+      )
+
+      val historyList = historyRoomDao.historyRoomEntity().first()
+      assertThat(
+        historyList.map { it.historyUrl }.sorted(),
+        equalTo(listOf("https://kiwix.app/A/Earth", "https://kiwix.app/A/Earth_science"))
+      )
+    }
+
   companion object {
     private const val ONE_DAY_IN_MILLIS = 24 * 60 * 60 * 1000L
   }
