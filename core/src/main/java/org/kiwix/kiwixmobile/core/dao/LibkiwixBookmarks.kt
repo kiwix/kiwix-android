@@ -42,10 +42,9 @@ import org.kiwix.kiwixmobile.core.extensions.toast
 import org.kiwix.kiwixmobile.core.page.adapter.Page
 import org.kiwix.kiwixmobile.core.page.bookmark.models.LibkiwixBookmarkItem
 import org.kiwix.kiwixmobile.core.reader.ZimFileReader
-import org.kiwix.kiwixmobile.core.reader.ZimFileReader.Companion.CONTENT_PREFIX
 import org.kiwix.kiwixmobile.core.reader.ZimReaderContainer
 import org.kiwix.kiwixmobile.core.reader.ZimReaderSource
-import org.kiwix.kiwixmobile.core.reader.decodeUrl
+import org.kiwix.kiwixmobile.core.reader.entryPath
 import org.kiwix.kiwixmobile.core.utils.datastore.KiwixDataStore
 import org.kiwix.kiwixmobile.core.utils.files.FileUtils.EXPORT_BOOK_MARK_PATH
 import org.kiwix.kiwixmobile.core.utils.files.Log
@@ -386,7 +385,6 @@ class LibkiwixBookmarks @Inject constructor(
   private fun List<LibkiwixBookmarkItem>.distinctBookmarks(): List<LibkiwixBookmarkItem> =
     distinctBy { it.zimId to it.bookmarkUrl }
 
-  @Suppress("NestedBlockDepth")
   private suspend fun deleteDuplicateBookmarks() {
     bookmarkList.groupBy { it.bookmarkUrl to it.zimReaderSource }
       .filter { it.value.size > 1 }
@@ -395,24 +393,26 @@ class LibkiwixBookmarks @Inject constructor(
           deleteBookmark(bookmarkItem.zimId, bookmarkItem.bookmarkUrl)
         }
       }
-    // Fixes #3890
-    bookmarkList.groupBy { it.title to it.zimReaderSource }
-      .filter { it.value.size > 1 }
-      .forEach { (_, value) ->
-        value.forEach { bookmarkItem ->
-          // This is a special case where two urls have the same title in a zim file.
-          val zimFileReader = getZimFileReaderFromBookmark(bookmarkItem)
-          // get the redirect entry so that we can delete the other bookmark.
-          zimFileReader?.getPageEntryPathFromTitle(bookmarkItem.title)?.let {
-            // check if the bookmark url is not equals to redirect entry,
-            // then delete the duplicate bookmark. It will keep the original bookmark.
-            if (!isBookmarkOfPage(bookmarkItem.bookmarkUrl, it)) {
-              deleteBookmark(bookmarkItem.zimId, bookmarkItem.bookmarkUrl)
-            }
-          }
-          if (!kiwixDataStore.isBrandedApp.first()) zimFileReader?.dispose()
-        }
+    // Fixes #3890: a redirect and the article it redirects to get the same title, so only
+    // bookmarks with the same title can point to the same page under different URLs.
+    val sameTitleGroups =
+      bookmarkList.groupBy { Triple(it.title, it.zimId, it.zimReaderSource) }
+        .values
+        .filter { it.size > 1 }
+    if (sameTitleGroups.isEmpty()) return
+    val isBrandedApp = kiwixDataStore.isBrandedApp.first()
+    sameTitleGroups.forEach { sameTitleBookmarks ->
+      val zimFileReader =
+        getZimFileReaderFromBookmark(sameTitleBookmarks.first()) ?: return@forEach
+      try {
+        // In custom apps the reader of the open ZIM file is used, skip bookmarks of other books.
+        if (zimFileReader.id != sameTitleBookmarks.first().zimId) return@forEach
+        duplicateBookmarksOfSamePage(sameTitleBookmarks) { zimFileReader.getItem(it)?.path }
+          .forEach { deleteBookmark(it.zimId, it.bookmarkUrl) }
+      } finally {
+        if (!isBrandedApp) zimFileReader.dispose()
       }
+    }
   }
 
   private suspend fun getZimFileReaderFromBookmark(bookmarkItem: LibkiwixBookmarkItem): ZimFileReader? =
@@ -512,8 +512,30 @@ class LibkiwixBookmarks @Inject constructor(
 }
 
 /**
- * Bookmark URLs are full (and encoded) content URLs, while `ZimFileReader.getPageEntryPathFromTitle()`
- * returns the entry path, so compare them by path.
+ * Returns the bookmarks that point to the same page as another bookmark in [bookmarks], e.g. the
+ * bookmark of a redirect when the article it redirects to is bookmarked too (#3890).
+ *
+ * Bookmarks are compared by the path of the page their URL loads, which [resolvePagePath] returns
+ * after following redirects. So bookmarks of different pages are never returned, even when the
+ * pages have the same title (#5409), and a bookmark whose page can't be found is never returned.
+ * Sections of a page (the part after "#") are compared as they are saved.
+ * From each group of bookmarks of the same page, the bookmark of the page itself is kept, or the
+ * first one in the stored order if all of them are redirects.
  */
-internal fun isBookmarkOfPage(bookmarkUrl: String, pagePath: String): Boolean =
-  bookmarkUrl.substringAfter(CONTENT_PREFIX).decodeUrl == pagePath
+internal fun duplicateBookmarksOfSamePage(
+  bookmarks: List<LibkiwixBookmarkItem>,
+  resolvePagePath: (String) -> String?
+): List<LibkiwixBookmarkItem> =
+  bookmarks
+    // A bookmark saved twice with the same URL is already handled by the first pass.
+    .distinctBy { it.bookmarkUrl }
+    .mapNotNull { bookmark -> resolvePagePath(bookmark.bookmarkUrl)?.let { bookmark to it } }
+    .groupBy { (bookmark, pagePath) -> pagePath to bookmark.bookmarkUrl.substringAfter("#", "") }
+    .values
+    .filter { it.size > 1 }
+    .flatMap { samePage ->
+      val kept =
+        samePage.firstOrNull { (bookmark, pagePath) -> bookmark.bookmarkUrl.entryPath == pagePath }
+          ?: samePage.first()
+      samePage.filterNot { it === kept }.map { (bookmark, _) -> bookmark }
+    }
