@@ -36,7 +36,6 @@ import androidx.test.rule.GrantPermissionRule
 import androidx.test.uiautomator.UiDevice
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResultUtils.matchesCheck
 import com.google.android.apps.common.testing.accessibility.framework.checks.DuplicateClickableBoundsCheck
-import com.google.android.apps.common.testing.accessibility.framework.checks.SpeakableTextPresentCheck
 import com.google.android.apps.common.testing.accessibility.framework.integrations.espresso.AccessibilityValidator
 import dagger.hilt.android.testing.HiltAndroidRule
 import kotlinx.coroutines.Dispatchers
@@ -178,7 +177,6 @@ abstract class BaseActivityTest {
    * suppressed because they can produce false positives in our test environment:
    *
    * - [DuplicateClickableBoundsCheck]
-   * - [SpeakableTextPresentCheck] (Android 14+ only)
    *
    * Sub classes can override this to provide the their own implementation.
    */
@@ -186,16 +184,7 @@ abstract class BaseActivityTest {
     AccessibilityValidator()
       .setRunChecksFromRootView(true)
       .apply {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-          setSuppressingResultMatcher(
-            anyOf(
-              matchesCheck(DuplicateClickableBoundsCheck::class.java),
-              matchesCheck(SpeakableTextPresentCheck::class.java)
-            )
-          )
-        } else {
-          setSuppressingResultMatcher(anyOf(matchesCheck(DuplicateClickableBoundsCheck::class.java)))
-        }
+        setSuppressingResultMatcher(anyOf(matchesCheck(DuplicateClickableBoundsCheck::class.java)))
       }
 
   @After

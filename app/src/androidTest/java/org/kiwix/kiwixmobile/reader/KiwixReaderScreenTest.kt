@@ -34,7 +34,6 @@ import androidx.test.internal.runner.junit4.statement.UiThreadStatement
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.apps.common.testing.accessibility.framework.AccessibilityCheckResultUtils.matchesCheck
 import com.google.android.apps.common.testing.accessibility.framework.checks.DuplicateClickableBoundsCheck
-import com.google.android.apps.common.testing.accessibility.framework.checks.SpeakableTextPresentCheck
 import com.google.android.apps.common.testing.accessibility.framework.checks.TouchTargetSizeCheck
 import com.google.android.apps.common.testing.accessibility.framework.integrations.espresso.AccessibilityValidator
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -117,7 +116,6 @@ class KiwixReaderScreenTest : BaseActivityTest() {
           setSuppressingResultMatcher(
             anyOf(
               matchesCheck(DuplicateClickableBoundsCheck::class.java),
-              matchesCheck(SpeakableTextPresentCheck::class.java),
               matchesCheck(TouchTargetSizeCheck::class.java)
             )
           )
