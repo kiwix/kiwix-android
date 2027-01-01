@@ -41,8 +41,16 @@ android {
         createDownloadTask(it, brandedApp)
         createPublishApkWithExpansionTask(it)
       }
-      File("$projectDir/../install_time_asset/src/main/assets", "$name.zim").let {
-        createDownloadTaskForPlayAssetDelivery(it, brandedApp)
+      // Each entry is a separate install-time asset-pack module. Google Play caps every
+      // individual asset pack at 1.5GB, so a ZIM larger than that must be spread across
+      // multiple packs rather than multiple files within a single pack.
+      val installTimeAssetModuleDirs = listOf(
+        File("$projectDir/../install_time_asset/src/main/assets"),
+        File("$projectDir/../install_time_asset2/src/main/assets"),
+        File("$projectDir/../install_time_asset3/src/main/assets")
+      )
+      File(installTimeAssetModuleDirs.first(), "$name.zim").let {
+        createDownloadTaskForPlayAssetDelivery(it, installTimeAssetModuleDirs, brandedApp)
         createPublishBundleWithAssetPlayDelivery()
       }
     }
@@ -56,6 +64,8 @@ android {
     }
   }
   assetPacks += ":install_time_asset"
+  assetPacks += ":install_time_asset2"
+  assetPacks += ":install_time_asset3"
   androidResources {
     // to not compress zim file in asset folder
     noCompress.add("zim")
@@ -145,32 +155,56 @@ fun writeZimFileData(responseBody: ResponseBody, file: File) {
 
 fun writeZimFileDataInChunk(
   responseBody: ResponseBody,
-  file: File,
+  moduleDirs: List<File>,
   // create a chunk of 500MB
-  chunkSize: Long = 500 * 1024 * 1024
+  chunkSize: Long = 500 * 1024 * 1024,
+  // Play's per-asset-pack cap is 1.5GB (decimal, 1_500_000_000 bytes). Target 1.49GB so
+  // every module uses nearly the full budget while leaving ~10MB headroom for pack
+  // manifest/signature overhead.
+  moduleCapacity: Long = 1_490_000_000
 ) {
   var outputStream: FileOutputStream? = null
   val buffer = ByteArray(4096)
   var bytesRead: Int
-  var totalBytesWritten = 0L
+  var totalBytesWrittenToChunk = 0L
+  var totalBytesWrittenToModule = 0L
   var chunkNumber = 0
+  var moduleIndex = 0
 
   responseBody.byteStream().use { inputStream ->
     while (inputStream.read(buffer).also { bytesRead = it } != -1) {
-      if (outputStream == null || totalBytesWritten >= chunkSize) {
+      // Track fullness per write (buffer-sized, not chunk-sized): reserving a whole
+      // chunkSize of headroom before switching modules would leave each module only
+      // ~(moduleCapacity - chunkSize) full, wasting capacity and forcing extra modules.
+      // Checking at buffer granularity lets the last chunk in a module be a partial
+      // chunk that fills it almost exactly, at the cost of at most one buffer (4KB)
+      // of imprecision in either direction.
+      val moduleIsFull = outputStream != null && totalBytesWrittenToModule >= moduleCapacity
+      val chunkIsFull = outputStream == null || totalBytesWrittenToChunk >= chunkSize
+      if (moduleIsFull) {
+        moduleIndex++
+        totalBytesWrittenToModule = 0
+        check(moduleIndex < moduleDirs.size) {
+          "ZIM file is too large for the ${moduleDirs.size} pre-declared install-time " +
+            "asset-pack modules. Declare another install_time_assetN module and add its " +
+            "assets directory to moduleDirs."
+        }
+      }
+      if (moduleIsFull || chunkIsFull) {
         // Close the current chunk and open a new one
         outputStream?.flush()
         outputStream?.close()
         chunkNumber++
-        val nextChunkFile = File(file.parent, "chunk$chunkNumber.zim")
+        val nextChunkFile = File(moduleDirs[moduleIndex], "chunk$chunkNumber.zim")
         nextChunkFile.createNewFile()
         outputStream = FileOutputStream(nextChunkFile)
-        totalBytesWritten = 0 // Reset totalBytesWritten for the new chunk
+        totalBytesWrittenToChunk = 0 // Reset totalBytesWrittenToChunk for the new chunk
       }
 
       // Write data to the output stream
       outputStream?.write(buffer, 0, bytesRead)
-      totalBytesWritten += bytesRead
+      totalBytesWrittenToChunk += bytesRead
+      totalBytesWrittenToModule += bytesRead
     }
   }
 
@@ -181,6 +215,7 @@ fun writeZimFileDataInChunk(
 
 fun ApplicationProductFlavor.createDownloadTaskForPlayAssetDelivery(
   file: File,
+  moduleDirs: List<File>,
   brandedApp: BrandedApp
 ): TaskProvider<Task> =
   tasks.register(
@@ -196,11 +231,16 @@ fun ApplicationProductFlavor.createDownloadTaskForPlayAssetDelivery(
     doLast {
       if (file.exists()) file.delete()
       file.createNewFile()
+      moduleDirs.forEach { moduleDir ->
+        moduleDir.listFiles { candidate ->
+          candidate.name.startsWith("chunk") && candidate.name.endsWith(".zim")
+        }?.forEach { it.delete() }
+      }
 
       OkHttpClient().newCall(fetchRequest(brandedApp.url)).execute().use { response ->
         if (response.isSuccessful) {
           response.body?.let { responseBody ->
-            writeZimFileDataInChunk(responseBody, file)
+            writeZimFileDataInChunk(responseBody, moduleDirs)
           }
         } else {
           throw RuntimeException(

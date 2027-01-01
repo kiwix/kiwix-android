@@ -16,6 +16,8 @@ include(
   ":app",
   ":branded",
   ":install_time_asset",
+  ":install_time_asset2",
+  ":install_time_asset3",
   ":playstoremodule",
   ":standalonemodule",
   ":benchmark"
