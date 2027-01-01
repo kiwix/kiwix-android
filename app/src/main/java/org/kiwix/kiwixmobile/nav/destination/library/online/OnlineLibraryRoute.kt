@@ -24,9 +24,6 @@ import android.os.Build
 import android.widget.Toast
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,6 +64,7 @@ import org.kiwix.kiwixmobile.core.utils.dialog.AlertDialogShower
 import org.kiwix.kiwixmobile.core.utils.dialog.DialogHost
 import org.kiwix.kiwixmobile.core.utils.dialog.KiwixBasicDialogFrame
 import org.kiwix.kiwixmobile.main.KiwixMainActivity
+import org.kiwix.kiwixmobile.nav.destination.library.LibraryNavigationIcon
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.CategoryViewModel
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.OnlineLibraryViewModel.UiEvent.ScrollToTop
@@ -151,13 +149,8 @@ fun OnlineLibraryRoute(
       },
       navHostController = navController,
       navigationIcon = {
-        NavigationIcon(
-          iconItem = if (uiState.isSearchActive) {
-            IconItem.Vector(Icons.AutoMirrored.Filled.ArrowBack)
-          } else {
-            IconItem.Vector(Icons.Filled.Menu)
-          },
-          contentDescription = string.open_drawer,
+        LibraryNavigationIcon(
+          showBackArrow = uiState.isSearchActive,
           onClick = {
             if (uiState.isSearchActive) {
               onlineLibraryViewModel.closeSearchView()
@@ -349,7 +342,7 @@ private fun handleBackPress(
   }
 
 @Composable
-private fun ShowCategoryDialog(
+internal fun ShowCategoryDialog(
   categoryViewModel: CategoryViewModel,
   showCategoryDialog: Boolean,
   onDismiss: () -> Unit
@@ -362,13 +355,7 @@ private fun ShowCategoryDialog(
   ) {
     OnlineCategoryDialogScreen(
       categoryViewModel = categoryViewModel,
-      navigationIcon = {
-        NavigationIcon(
-          iconItem = IconItem.Vector(Icons.AutoMirrored.Filled.ArrowBack),
-          contentDescription = string.close_drawer,
-          onClick = onDismiss
-        )
-      }
+      navigationIcon = { NavigationIcon(onClick = onDismiss) }
     )
   }
 }

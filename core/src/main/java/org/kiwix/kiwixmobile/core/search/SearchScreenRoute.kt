@@ -99,9 +99,9 @@ fun SearchScreenRoute(
   }
 }
 
-private fun buildActionMenuItems(viewModel: SearchViewModel): List<ActionMenuItem> = listOf(
+internal fun buildActionMenuItems(viewModel: SearchViewModel): List<ActionMenuItem> = listOf(
   ActionMenuItem(
-    contentDescription = R.string.search_label,
+    contentDescription = R.string.voice_search,
     icon = IconItem.Drawable(R.drawable.ic_mic_black_24dp),
     testingTag = VOICE_SEARCH_TESTING_TAG,
     isEnabled = true,
