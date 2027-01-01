@@ -88,7 +88,7 @@ class LocalLibraryTabsUseCase @Inject constructor(
       .withIndex()
       .associate { (index, code) -> code to index }
 
-    val groupedBooks = groupBooksByLanguage(distinctBooks, appLocale)
+    val groupedBooks = groupBooksByLanguage(distinctBooks, appLocale, selectionRankMap.keys)
     val sortedGroups = sortLanguageGroups(groupedBooks, selectionRankMap, appLocale)
 
     val newTabs = sortedGroups.map { group ->
@@ -116,18 +116,23 @@ class LocalLibraryTabsUseCase @Inject constructor(
 
   private fun groupBooksByLanguage(
     books: List<BookOnDisk>,
-    appLocale: Locale
+    appLocale: Locale,
+    selectedLanguageCodes: Set<String>
   ): Map<String, Pair<ResolvedLanguage, MutableList<BookOnDisk>>> {
     val groupedBooks = linkedMapOf<String, Pair<ResolvedLanguage, MutableList<BookOnDisk>>>()
+    val tabCodes = selectedLanguageCodes.toMutableSet()
     books.forEach { bookOnDisk ->
-      extractLanguagesForBook(bookOnDisk, appLocale).forEach { resolved ->
+      val languages = extractLanguagesForBook(bookOnDisk, appLocale)
+      tabCodes.add(languages.first().canonicalCode)
+      languages.forEach { resolved ->
         groupedBooks
           .getOrPut(resolved.canonicalCode) { resolved to mutableListOf() }
           .second
           .add(bookOnDisk)
       }
     }
-    return groupedBooks
+    // A secondary language may be the first language of a later book.
+    return groupedBooks.filterKeys { it in tabCodes }
   }
 
   private fun sortLanguageGroups(

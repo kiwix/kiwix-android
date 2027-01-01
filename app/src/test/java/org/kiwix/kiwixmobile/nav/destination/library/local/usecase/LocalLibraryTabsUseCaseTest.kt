@@ -174,18 +174,33 @@ class LocalLibraryTabsUseCaseTest {
     }
 
   @Test
-  fun `buildTabs places multi-language book in every corresponding tab`() = runTest {
-    val multiLangBook = createBook("1", "Multi Wiki", "eng, fra")
-    val englishOnlyBook = createBook("2", "English Wiki", "eng")
+  fun `buildTabs shows only the first language of a multilingual book when selection is all`() =
+    runTest {
+      val book = createBook("1", "TED Talks", "eng, fra, deu, spa, ita")
+
+      val result = useCase.buildTabs(
+        books = listOf(book),
+        selectedOnlineContentLanguage = "all"
+      )
+
+      assertThat(result.tabs).containsExactly(LanguageTab("eng", "English", resultCount = 1))
+      assertThat(result.booksByLanguage["eng"]).containsExactly(book)
+    }
+
+  @Test
+  fun `buildTabs reuses existing tabs and adds selected secondary languages`() = runTest {
+    val talks = createBook("1", "TED Talks", "eng, fra, deu, spa, ita")
+    val frenchBook = createBook("2", "French Wiki", "fra")
 
     val result = useCase.buildTabs(
-      books = listOf(multiLangBook, englishOnlyBook),
-      selectedOnlineContentLanguage = "all"
+      books = listOf(talks, frenchBook),
+      selectedOnlineContentLanguage = "spa"
     )
 
-    assertThat(result.tabs.map { it.languageCode }).containsExactly("eng", "fra")
-    assertThat(result.booksByLanguage["eng"]).containsExactly(englishOnlyBook, multiLangBook)
-    assertThat(result.booksByLanguage["fra"]).containsExactly(multiLangBook)
+    assertThat(result.tabs.map { it.languageCode }).containsExactly("spa", "fra", "eng")
+    assertThat(result.booksByLanguage["spa"]).containsExactly(talks)
+    assertThat(result.booksByLanguage["fra"]).containsExactly(frenchBook, talks)
+    assertThat(result.booksByLanguage["eng"]).containsExactly(talks)
   }
 
   @Test
