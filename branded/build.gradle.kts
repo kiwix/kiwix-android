@@ -45,7 +45,7 @@ android {
       // individual asset pack at 1.5GB, so a ZIM larger than that must be spread across
       // multiple packs rather than multiple files within a single pack.
       val installTimeAssetModuleDirs = listOf(
-        File("$projectDir/../install_time_asset/src/main/assets"),
+        File("$projectDir/../install_time_asset1/src/main/assets"),
         File("$projectDir/../install_time_asset2/src/main/assets"),
         File("$projectDir/../install_time_asset3/src/main/assets")
       )
@@ -63,7 +63,7 @@ android {
       enableSplit = false
     }
   }
-  assetPacks += ":install_time_asset"
+  assetPacks += ":install_time_asset1"
   assetPacks += ":install_time_asset2"
   assetPacks += ":install_time_asset3"
   androidResources {
@@ -158,10 +158,10 @@ fun writeZimFileDataInChunk(
   moduleDirs: List<File>,
   // create a chunk of 500MB
   chunkSize: Long = 500 * 1024 * 1024,
-  // Play's per-asset-pack cap is 1.5GB (decimal, 1_500_000_000 bytes). Target 1.49GB so
-  // every module uses nearly the full budget while leaving ~10MB headroom for pack
-  // manifest/signature overhead.
-  moduleCapacity: Long = 1_490_000_000
+  // Play's per-asset-pack cap is 1.5GB (decimal, 1_500_000_000 bytes). Leave only ~2MB
+  // headroom for pack manifest/signature overhead so every module uses as much of the
+  // budget as possible.
+  moduleCapacity: Long = 1_498_000_000
 ) {
   var outputStream: FileOutputStream? = null
   val buffer = ByteArray(4096)
@@ -173,12 +173,6 @@ fun writeZimFileDataInChunk(
 
   responseBody.byteStream().use { inputStream ->
     while (inputStream.read(buffer).also { bytesRead = it } != -1) {
-      // Track fullness per write (buffer-sized, not chunk-sized): reserving a whole
-      // chunkSize of headroom before switching modules would leave each module only
-      // ~(moduleCapacity - chunkSize) full, wasting capacity and forcing extra modules.
-      // Checking at buffer granularity lets the last chunk in a module be a partial
-      // chunk that fills it almost exactly, at the cost of at most one buffer (4KB)
-      // of imprecision in either direction.
       val moduleIsFull = outputStream != null && totalBytesWrittenToModule >= moduleCapacity
       val chunkIsFull = outputStream == null || totalBytesWrittenToChunk >= chunkSize
       if (moduleIsFull) {
