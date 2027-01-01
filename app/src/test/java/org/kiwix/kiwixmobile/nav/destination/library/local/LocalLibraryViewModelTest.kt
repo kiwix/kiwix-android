@@ -1134,11 +1134,12 @@ class LocalLibraryViewModelTest {
   }
 
   @Test
-  fun `multi language book appears in multiple tabs`() = runTest {
+  fun `multilingual book appears in both selected Explore languages`() = runTest {
     val multiLangBook = BookOnDisk(
       book = LibkiwixBook(_id = "1", _title = "Multi Book", _language = "eng,fra", _path = "/m.zim"),
       zimReaderSource = mockk(relaxed = true)
     )
+    every { kiwixDataStore.selectedOnlineContentLanguage } returns MutableStateFlow("eng,fra")
     every { libkiwixBookOnDisk.books() } returns flowOf(listOf(multiLangBook))
 
     viewModel.onClearedExposed()
