@@ -68,8 +68,6 @@ import org.kiwix.kiwixmobile.core.utils.dialog.KiwixBasicDialogFrame
 import org.kiwix.kiwixmobile.core.utils.dialog.ValidateZimDialog
 import org.kiwix.kiwixmobile.core.utils.files.FileLogger
 import org.kiwix.kiwixmobile.core.zim_manager.MountPointProducer
-import java.io.PrintWriter
-import java.io.StringWriter
 import javax.inject.Inject
 import kotlin.system.exitProcess
 
@@ -96,7 +94,7 @@ open class ErrorActivity : BaseActivity() {
 
   @Inject lateinit var kiwixDataStore: KiwixDataStore
 
-  private var exception: Throwable? = null
+  private var exceptionStackTrace: String? = null
   var appName: String? = null
 
   open val crashTitle: Int = R.string.crash_title
@@ -108,14 +106,9 @@ open class ErrorActivity : BaseActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     val extras = intent.extras
-    exception =
+    exceptionStackTrace =
       if (extras != null && safeContains(extras, EXCEPTION_KEY)) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-          extras.getSerializable(EXCEPTION_KEY, Throwable::class.java)
-        } else {
-          @Suppress("DEPRECATION")
-          extras.getSerializable(EXCEPTION_KEY) as Throwable
-        }
+        extras.getString(EXCEPTION_KEY)
       } else {
         null
       }
@@ -272,7 +265,7 @@ open class ErrorActivity : BaseActivity() {
     """ 
     $initialBody
       
-    ${if (getDiagnosticDetailsItems().contains(R.string.crash_checkbox_exception) && exception != null) exceptionDetails() else ""}
+    ${exceptionDetails()}
     ${zimFiles()}
     ${languageLocale()}
     ${deviceDetails()}
@@ -281,10 +274,16 @@ open class ErrorActivity : BaseActivity() {
     """.trimIndent()
 
   private fun exceptionDetails(): String =
-    """
-    Exception Details:
-    ${exception?.let(::toStackTraceString)}
-    """.trimIndent()
+    if (getDiagnosticDetailsItems().contains(R.string.crash_checkbox_exception) &&
+      exceptionStackTrace != null
+    ) {
+      """
+      Exception Details:
+      $exceptionStackTrace
+      """.trimIndent()
+    } else {
+      ""
+    }
 
   private suspend fun zimFiles(): String {
     val allZimFiles = validateZimViewModel.items.value.joinToString(separator = ",\n") {
@@ -375,19 +374,6 @@ open class ErrorActivity : BaseActivity() {
     get() =
       packageManager
         .getPackageInformation(packageName, ZERO).versionName.toString()
-
-  private fun toStackTraceString(exception: Throwable): String =
-    try {
-      StringWriter().apply {
-        exception.printStackTrace(PrintWriter(this))
-      }.toString()
-    } catch (_: Exception) {
-      // Some exceptions thrown by coroutines do not have a stack trace.
-      // These exceptions contain the full error message in the exception object itself.
-      // To handle these cases, log the full exception message as it contains the
-      // main cause of the error.
-      StringWriter().append("$exception").toString()
-    }
 
   open fun restartApp() {
     val restartAppIntent =

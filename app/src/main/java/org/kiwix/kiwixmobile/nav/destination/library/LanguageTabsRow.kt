@@ -19,11 +19,17 @@
 package org.kiwix.kiwixmobile.nav.destination.library
 
 import android.icu.text.CompactDecimalFormat
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecondaryScrollableTabRow
@@ -31,7 +37,9 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -98,13 +106,16 @@ fun LanguageTabsRow(
         }
     ) {
       tabs.forEachIndexed { index, tab ->
-        LanguageTabItem(
-          tab = tab,
-          isSelected = index == safeIndex,
-          countFormatter = countFormatter,
-          onClick = { onTabSelected(index) },
-          tabTestTagPrefix = tabTestTagPrefix
-        )
+        key(tab.languageCode.orEmpty()) {
+          LanguageTabItem(
+            tab = tab,
+            index = index,
+            isSelected = index == safeIndex,
+            countFormatter = countFormatter,
+            onTabSelected = onTabSelected,
+            tabTestTagPrefix = tabTestTagPrefix
+          )
+        }
       }
     }
   }
@@ -113,11 +124,14 @@ fun LanguageTabsRow(
 @Composable
 private fun LanguageTabItem(
   tab: LanguageTab,
+  index: Int,
   isSelected: Boolean,
   countFormatter: CompactDecimalFormat,
-  onClick: () -> Unit,
+  onTabSelected: (Int) -> Unit,
   tabTestTagPrefix: String
 ) {
+  val currentOnTabSelected = rememberUpdatedState(onTabSelected)
+  val onClick = remember(index) { { currentOnTabSelected.value(index) } }
   Tab(
     selected = isSelected,
     onClick = onClick,
@@ -145,7 +159,7 @@ private fun LanguageTabLabel(
   countFormatter: CompactDecimalFormat
 ) {
   Row(
-    horizontalArrangement = Arrangement.spacedBy(EIGHT_DP),
+    modifier = Modifier.animateContentSize(),
     verticalAlignment = Alignment.CenterVertically
   ) {
     Text(
@@ -160,16 +174,27 @@ private fun LanguageTabLabel(
       maxLines = ONE,
       softWrap = false
     )
-    tab.resultCount?.let { count ->
-      TagChip(
-        text = countFormatter.format(count.toLong()),
-        containerColorLight = TagShortTextContainerLight,
-        containerColorDark = TagShortTextContainerDark,
-        contentColorLight = TagShortTextContentLight,
-        contentColorDark = TagShortTextContentDark,
-        maxLines = ONE,
-        softWrap = false
-      )
+    val formattedCount = tab.resultCount?.let { countFormatter.format(it.toLong()) }
+    AnimatedContent(
+      targetState = formattedCount,
+      transitionSpec = {
+        fadeIn() togetherWith fadeOut() using SizeTransform(clip = false)
+      },
+      label = "languageTabCountAnimation"
+    ) { countText ->
+      if (countText != null) {
+        Box(modifier = Modifier.padding(start = EIGHT_DP)) {
+          TagChip(
+            text = countText,
+            containerColorLight = TagShortTextContainerLight,
+            containerColorDark = TagShortTextContainerDark,
+            contentColorLight = TagShortTextContentLight,
+            contentColorDark = TagShortTextContentDark,
+            maxLines = ONE,
+            softWrap = false
+          )
+        }
+      }
     }
   }
 }
