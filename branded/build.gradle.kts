@@ -15,6 +15,7 @@ import java.net.URLDecoder
 import java.util.Base64
 import java.util.Locale
 import java.util.Locale.getDefault
+import java.util.concurrent.TimeUnit
 
 plugins {
   android
@@ -49,10 +50,8 @@ android {
         File("$projectDir/../install_time_asset2/src/main/assets"),
         File("$projectDir/../install_time_asset3/src/main/assets")
       )
-      File(installTimeAssetModuleDirs.first(), "$name.zim").let {
-        createDownloadTaskForPlayAssetDelivery(it, installTimeAssetModuleDirs, brandedApp)
-        createPublishBundleWithAssetPlayDelivery()
-      }
+      createDownloadTaskForPlayAssetDelivery(installTimeAssetModuleDirs, brandedApp)
+      createPublishBundleWithAssetPlayDelivery()
     }
   }
 
@@ -105,7 +104,7 @@ fun ApplicationProductFlavor.createDownloadTask(
       if (!file.exists()) {
         file.createNewFile()
 
-        OkHttpClient().newCall(fetchRequest(brandedApp.url)).execute().use { response ->
+        zimDownloadHttpClient().newCall(fetchRequest(brandedApp.url)).execute().use { response ->
           if (response.isSuccessful) {
             response.body?.let { responseBody ->
               writeZimFileData(responseBody, file)
@@ -120,6 +119,13 @@ fun ApplicationProductFlavor.createDownloadTask(
       }
     }
   }
+
+fun zimDownloadHttpClient(): OkHttpClient =
+  OkHttpClient.Builder()
+    .connectTimeout(30, TimeUnit.SECONDS)
+    .readTimeout(5, TimeUnit.MINUTES)
+    .writeTimeout(5, TimeUnit.MINUTES)
+    .build()
 
 fun fetchRequest(urlString: String): Request {
   val url = urlString.replace("\"", "")
@@ -153,88 +159,109 @@ fun writeZimFileData(responseBody: ResponseBody, file: File) {
   }
 }
 
-fun writeZimFileDataInChunk(
-  responseBody: ResponseBody,
+fun splitZimIntoModulesWithZimsplit(
+  zimFile: File,
+  outputDir: File,
   moduleDirs: List<File>,
-  // create a chunk of 500MB
-  chunkSize: Long = 500 * 1024 * 1024,
+  targetPartSize: Long = 1_448_000_000,
   // Play's per-asset-pack cap is 1.5GB (decimal, 1_500_000_000 bytes). Leave only ~2MB
   // headroom for pack manifest/signature overhead so every module uses as much of the
   // budget as possible.
-  moduleCapacity: Long = 1_498_000_000
+  moduleCapacity: Long = 1_498_000_000,
+  maxTotalZimSize: Long = 3_800_000_000
 ) {
-  var outputStream: FileOutputStream? = null
-  val buffer = ByteArray(4096)
-  var bytesRead: Int
-  var totalBytesWrittenToChunk = 0L
-  var totalBytesWrittenToModule = 0L
-  var chunkNumber = 0
-  var moduleIndex = 0
-
-  responseBody.byteStream().use { inputStream ->
-    while (inputStream.read(buffer).also { bytesRead = it } != -1) {
-      val moduleIsFull = outputStream != null && totalBytesWrittenToModule >= moduleCapacity
-      val chunkIsFull = outputStream == null || totalBytesWrittenToChunk >= chunkSize
-      if (moduleIsFull) {
-        moduleIndex++
-        totalBytesWrittenToModule = 0
-        check(moduleIndex < moduleDirs.size) {
-          "ZIM file is too large for the ${moduleDirs.size} pre-declared install-time " +
-            "asset-pack modules. Declare another install_time_assetN module and add its " +
-            "assets directory to moduleDirs."
-        }
-      }
-      if (moduleIsFull || chunkIsFull) {
-        // Close the current chunk and open a new one
-        outputStream?.flush()
-        outputStream?.close()
-        chunkNumber++
-        val nextChunkFile = File(moduleDirs[moduleIndex], "chunk$chunkNumber.zim")
-        nextChunkFile.createNewFile()
-        outputStream = FileOutputStream(nextChunkFile)
-        totalBytesWrittenToChunk = 0 // Reset totalBytesWrittenToChunk for the new chunk
-      }
-
-      // Write data to the output stream
-      outputStream?.write(buffer, 0, bytesRead)
-      totalBytesWrittenToChunk += bytesRead
-      totalBytesWrittenToModule += bytesRead
-    }
+  check(zimFile.length() <= maxTotalZimSize) {
+    "ZIM file (${zimFile.length()} bytes) exceeds the $maxTotalZimSize-byte budget reserved " +
+      "for it under Play's 4GB cumulative base+install-time-asset-packs limit. Shrink the " +
+      "ZIM, or if the base app's own size has headroom to spare, raise maxTotalZimSize " +
+      "(but keep base app size + maxTotalZimSize under 4,000,000,000)."
   }
 
-  // Close the last chunk (if any)
-  outputStream?.flush()
-  outputStream?.close()
+  if (zimFile.length() <= targetPartSize) {
+    check(zimFile.length() <= moduleCapacity) {
+      "ZIM file (${zimFile.length()} bytes) exceeds the $moduleCapacity-byte per-module " +
+        "capacity even though it's under targetPartSize; lower targetPartSize below " +
+        "moduleCapacity."
+    }
+    zimFile.copyTo(File(moduleDirs.first(), "chunk1.zim"), overwrite = true)
+    return
+  }
+
+  val partsPrefix = File(outputDir, "part.zim")
+  val process = ProcessBuilder(
+    "zimsplit",
+    "--prefix=${partsPrefix.absolutePath}",
+    "--size=$targetPartSize",
+    zimFile.absolutePath
+  ).redirectErrorStream(true).start()
+  val output = process.inputStream.bufferedReader().readText()
+  val exitCode = process.waitFor()
+  check(exitCode == 0) { "zimsplit failed (exit $exitCode):\n$output" }
+
+  val parts = outputDir.listFiles { candidate -> candidate.name.startsWith("part.zim") }
+    ?.sortedBy { it.name }
+    .orEmpty()
+  check(parts.isNotEmpty()) { "zimsplit produced no output parts:\n$output" }
+
+  var moduleIndex = 0
+  var bytesInCurrentModule = 0L
+  var chunkNumber = 0
+
+  parts.forEach { part ->
+    check(part.length() <= moduleCapacity) {
+      "zimsplit produced a part (${part.name}, ${part.length()} bytes) that alone exceeds " +
+        "the $moduleCapacity-byte per-module capacity. Lower targetPartSize and retry."
+    }
+    if (bytesInCurrentModule + part.length() > moduleCapacity) {
+      moduleIndex++
+      bytesInCurrentModule = 0
+      check(moduleIndex < moduleDirs.size) {
+        "ZIM file is too large for the ${moduleDirs.size} pre-declared install-time " +
+          "asset-pack modules. Declare another install_time_assetN module and add its " +
+          "assets directory to moduleDirs."
+      }
+    }
+    chunkNumber++
+    part.copyTo(File(moduleDirs[moduleIndex], "chunk$chunkNumber.zim"), overwrite = true)
+    bytesInCurrentModule += part.length()
+  }
 }
 
 fun ApplicationProductFlavor.createDownloadTaskForPlayAssetDelivery(
-  file: File,
   moduleDirs: List<File>,
   brandedApp: BrandedApp
-): TaskProvider<Task> =
-  tasks.register(
+): TaskProvider<Task> {
+  val brandName = name
+  return tasks.register(
     "download${
-      name.replaceFirstChar {
+      brandName.replaceFirstChar {
         if (it.isLowerCase()) it.titlecase(Locale.getDefault()) else "$it"
       }
     }ZimAndPutInAssetFolder"
   ) {
     description =
-      "Downloads the ZIM file for the $name branded app and saves it to the specified file location in the asset folder for Play Asset Delivery."
+      "Downloads the ZIM file for the $brandName branded app, splits it with zimsplit, " +
+      "and distributes the parts into the install-time asset-pack modules for Play Asset " +
+      "Delivery."
     group = "Downloading"
     doLast {
-      if (file.exists()) file.delete()
-      file.createNewFile()
       moduleDirs.forEach { moduleDir ->
         moduleDir.listFiles { candidate ->
           candidate.name.startsWith("chunk") && candidate.name.endsWith(".zim")
         }?.forEach { it.delete() }
       }
 
-      OkHttpClient().newCall(fetchRequest(brandedApp.url)).execute().use { response ->
+      // Scratch space for the whole downloaded ZIM and zimsplit's raw output, outside any
+      // module's assets folder so neither ends up bundled; cleared before and after the run.
+      val scratchDir = File(layout.buildDirectory.get().asFile, "tmp/zimSplit/$brandName")
+      scratchDir.deleteRecursively()
+      scratchDir.mkdirs()
+      val downloadedZimFile = File(scratchDir, "$brandName.zim")
+
+      zimDownloadHttpClient().newCall(fetchRequest(brandedApp.url)).execute().use { response ->
         if (response.isSuccessful) {
           response.body?.let { responseBody ->
-            writeZimFileDataInChunk(responseBody, moduleDirs)
+            writeZimFileData(responseBody, downloadedZimFile)
           }
         } else {
           throw RuntimeException(
@@ -243,8 +270,12 @@ fun ApplicationProductFlavor.createDownloadTaskForPlayAssetDelivery(
           )
         }
       }
+
+      splitZimIntoModulesWithZimsplit(downloadedZimFile, scratchDir, moduleDirs)
+      scratchDir.deleteRecursively()
     }
   }
+}
 
 val String.decodeUrl: String
   get() = URLDecoder.decode(this, "UTF-8")
