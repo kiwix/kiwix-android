@@ -416,7 +416,6 @@
   <string name="transfer_zim_files_list_message">Här hittar du en lista över tillgängliga ZIM-filer för överföring.</string>
   <string name="storage_selection_dialog_accessibility_description">Välj lagring för att ladda ned ZIM-filer.</string>
   <string name="zim_file_content_description">ZIM-fil som har läsinnehållet</string>
-  <string name="select_language_content_description">Om du väljer det här språket prioriteras visning av nedladdningsbara böcker på det språket högst upp.</string>
   <string name="toolbar_back_button_content_description">Gå till föregående vy</string>
   <string name="save_or_open_unsupported_files_dialog_title">Spara eller öppna denna fil?</string>
   <string name="save_or_open_unsupported_files_dialog_message">Om du väljer Öppna så öppnas filen i ett externt läsarprogram.</string>

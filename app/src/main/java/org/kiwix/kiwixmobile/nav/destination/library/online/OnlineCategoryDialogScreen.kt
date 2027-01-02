@@ -18,7 +18,6 @@
 
 package org.kiwix.kiwixmobile.nav.destination.library.online
 
-import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,9 +37,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import org.kiwix.kiwixmobile.R
@@ -71,7 +68,6 @@ fun OnlineCategoryDialogScreen(
   navigationIcon: @Composable () -> Unit
 ) {
   val state by categoryViewModel.state.collectAsState(Loading)
-  val context = LocalContext.current
   categoryViewModel.effects.CollectSideEffectWithActivity { effect, activity ->
     effect.invokeWith(activity)
   }
@@ -93,7 +89,6 @@ fun OnlineCategoryDialogScreen(
           is Content -> {
             CategoryList(
               state = state,
-              context = context,
               selectCategoryItem = { categoryItem ->
                 categoryViewModel.actions.tryEmit(Select(categoryItem))
               }
@@ -110,7 +105,6 @@ fun OnlineCategoryDialogScreen(
 @Composable
 private fun CategoryList(
   state: State,
-  context: Context,
   selectCategoryItem: (CategoryListItem.CategoryItem) -> Unit
 ) {
   val viewItem = (state as Content).viewItems
@@ -138,10 +132,15 @@ private fun CategoryList(
             .animateItem()
             .fillMaxWidth()
             .height(ComposeDimens.SIXTY_FOUR_DP)
-            .semantics {
-              contentDescription =
-                context.getString(R.string.select_category_content_description)
-            }.clickable {
+            .clickable(
+              onClickLabel = stringResource(
+                if (item.category.active) {
+                  R.string.remove_from_selected_categories
+                } else {
+                  R.string.add_to_selected_categories
+                }
+              )
+            ) {
               selectCategoryItem(item)
             },
           item = item,

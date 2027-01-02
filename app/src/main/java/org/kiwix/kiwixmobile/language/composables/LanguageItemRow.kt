@@ -18,7 +18,6 @@
 
 package org.kiwix.kiwixmobile.language.composables
 
-import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -51,12 +50,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import org.kiwix.kiwixmobile.core.R
 import org.kiwix.kiwixmobile.core.utils.ComposeDimens
-import org.kiwix.kiwixmobile.core.zim_manager.Language
 import org.kiwix.kiwixmobile.language.composables.LanguageListItem.LanguageItem
 
 const val LANGUAGE_ITEM_RADIO_BUTTON_TESTING_TAG = "languageItemRadioButtonTestingTag"
@@ -64,7 +63,6 @@ const val LANGUAGE_ITEM_RADIO_BUTTON_TESTING_TAG = "languageItemRadioButtonTesti
 @Suppress("LongParameterList")
 @Composable
 fun LanguageItemRow(
-  context: Context,
   modifier: Modifier,
   item: LanguageItem,
   isFirst: Boolean = false,
@@ -87,9 +85,9 @@ fun LanguageItemRow(
           .fillMaxWidth()
           .defaultMinSize(minHeight = ComposeDimens.FIFTY_SIX_DP)
           .itemReorderDrag(item, onMoveUp, onMoveDown)
-          .clickable { onItemClick(item) }
+          .clickable(onClickLabel = clickLabel(item)) { onItemClick(item) }
+          .reorderAccessibilityActions(item, onMoveUp, onMoveDown)
           .semantics {
-            contentDescription = context.getString(R.string.select_language_content_description)
             testTag = "$LANGUAGE_ITEM_RADIO_BUTTON_TESTING_TAG${language.language}"
           }
           .padding(
@@ -103,7 +101,7 @@ fun LanguageItemRow(
         if (item.isSelectedSection) {
           SelectedLanguageLeading(item, onMoveUp, onMoveDown)
         }
-        LanguageTitles(language, Modifier.weight(1f))
+        LanguageTitles(item, Modifier.weight(1f))
         Text(
           text = stringResource(
             if (language.occurencesOfLanguage == 1) {
@@ -130,6 +128,15 @@ fun LanguageItemRow(
 }
 
 @Composable
+private fun clickLabel(item: LanguageItem): String = stringResource(
+  if (item.isSelectedSection) {
+    R.string.remove_from_selected_languages
+  } else {
+    R.string.add_to_selected_languages
+  }
+)
+
+@Composable
 private fun itemShape(isFirst: Boolean, isLast: Boolean): Shape {
   val mediumShape = MaterialTheme.shapes.medium
   return when {
@@ -148,16 +155,11 @@ private fun SelectedLanguageLeading(
 ) {
   val currentOnMoveUp by rememberUpdatedState(onMoveUp)
   val currentOnMoveDown by rememberUpdatedState(onMoveDown)
-  val canMoveUp = item.canMoveUp
-  val canMoveDown = item.canMoveDown
-  val currentCanMoveUp by rememberUpdatedState(canMoveUp)
-  val currentCanMoveDown by rememberUpdatedState(canMoveDown)
+  val currentCanMoveUp by rememberUpdatedState(item.canMoveUp)
+  val currentCanMoveDown by rememberUpdatedState(item.canMoveDown)
   val currentItem by rememberUpdatedState(item)
   val thresholdPx = with(LocalDensity.current) { ComposeDimens.TWENTY_FOUR_DP.toPx() }
   var dragAccumulator by remember { mutableFloatStateOf(0f) }
-
-  val moveUpLabel = stringResource(R.string.move_up)
-  val moveDownLabel = stringResource(R.string.move_down)
 
   Icon(
     imageVector = Icons.Default.Menu,
@@ -165,14 +167,7 @@ private fun SelectedLanguageLeading(
     tint = MaterialTheme.colorScheme.onSurfaceVariant,
     modifier = Modifier
       .padding(end = ComposeDimens.TWELVE_DP)
-      .reorderAccessibilityActions(
-        canMoveUp = canMoveUp,
-        canMoveDown = canMoveDown,
-        moveUpLabel = moveUpLabel,
-        moveDownLabel = moveDownLabel,
-        onMoveUp = { currentOnMoveUp(item) },
-        onMoveDown = { currentOnMoveDown(item) }
-      )
+      .semantics { hideFromAccessibility() }
       .pointerInput(item.id) {
         detectVerticalDragGestures(
           onDragStart = { dragAccumulator = 0f },
@@ -196,18 +191,26 @@ private fun SelectedLanguageLeading(
     text = "${item.rank}.",
     style = MaterialTheme.typography.bodyMedium,
     color = MaterialTheme.colorScheme.primary,
-    modifier = Modifier.padding(end = ComposeDimens.EIGHT_DP)
+    modifier = Modifier
+      .padding(end = ComposeDimens.EIGHT_DP)
+      .semantics { hideFromAccessibility() }
   )
 }
 
 @Composable
 private fun LanguageTitles(
-  language: Language,
+  item: LanguageItem,
   modifier: Modifier = Modifier
 ) {
+  val language = item.language
   Column(modifier = modifier) {
     Text(
       text = language.language,
+      modifier = Modifier.semantics {
+        if (item.isSelectedSection) {
+          contentDescription = "${language.language}, ${item.rank}."
+        }
+      },
       style = MaterialTheme.typography.bodyLarge,
       color = MaterialTheme.colorScheme.onSurface
     )
@@ -258,31 +261,33 @@ private fun Modifier.itemReorderDrag(
   }
 }
 
-@Suppress("LongParameterList")
+@Composable
 private fun Modifier.reorderAccessibilityActions(
-  canMoveUp: Boolean,
-  canMoveDown: Boolean,
-  moveUpLabel: String,
-  moveDownLabel: String,
-  onMoveUp: () -> Unit,
-  onMoveDown: () -> Unit
-): Modifier = semantics {
-  customActions = buildList {
-    if (canMoveUp) {
-      add(
-        CustomAccessibilityAction(moveUpLabel) {
-          onMoveUp()
-          true
-        }
-      )
-    }
-    if (canMoveDown) {
-      add(
-        CustomAccessibilityAction(moveDownLabel) {
-          onMoveDown()
-          true
-        }
-      )
+  item: LanguageItem,
+  onMoveUp: (LanguageItem) -> Unit,
+  onMoveDown: (LanguageItem) -> Unit
+): Modifier {
+  if (!item.isSelectedSection) return this
+  val moveUpLabel = stringResource(R.string.move_up)
+  val moveDownLabel = stringResource(R.string.move_down)
+  return semantics {
+    customActions = buildList {
+      if (item.canMoveUp) {
+        add(
+          CustomAccessibilityAction(moveUpLabel) {
+            onMoveUp(item)
+            true
+          }
+        )
+      }
+      if (item.canMoveDown) {
+        add(
+          CustomAccessibilityAction(moveDownLabel) {
+            onMoveDown(item)
+            true
+          }
+        )
+      }
     }
   }
 }

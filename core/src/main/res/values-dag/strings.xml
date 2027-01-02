@@ -332,7 +332,6 @@
   <string name="transfer_zim_files_list_message">Kpe, a nyɛla ŋun yɛn nya ZIM fasara shɛŋa din be ni zaŋ n-ti zaŋ kpɛhi.</string>
   <string name="storage_selection_dialog_accessibility_description">Chagua hifadhi ya kupakua faili za ZIM</string>
   <string name="zim_file_content_description">ZIM ambayo ina maudhui ya kusoma</string>
-  <string name="select_language_content_description">Kuchagua lugha hii kutaweka kipaumbele katika kuonyesha vitabu vinavyoweza kupakuliwa katika lugha hiyo juu.</string>
   <string name="toolbar_back_button_content_description">Cham diɣi kurili ni</string>
   <string name="donation_dialog_title">Sɔŋmi zuŋɔ</string>
   <string name="donation_dialog_description">%s bɔri a sɔŋsim</string>

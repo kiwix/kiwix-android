@@ -20,6 +20,8 @@ package org.kiwix.kiwixmobile.nav.destination.library
 
 import android.app.Application
 import android.os.Build
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -49,6 +51,7 @@ import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.CategoryLi
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.CategoryViewModel
 import org.kiwix.kiwixmobile.nav.destination.library.online.viewmodel.State
 import org.kiwix.sharedFunctions.TestApplication
+import org.kiwix.sharedFunctions.assertAccessibilitySemantics
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -217,6 +220,28 @@ class OnlineCategoryDialogScreenTest {
         CategoryViewModel.Action.Select(CategoryListItem.CategoryItem(category))
       )
     }
+  }
+
+  @Test
+  fun readsNameThenHint_forSelectedAndUnselectedCategories() {
+    stateFlow.value = getContent(
+      listOf(
+        Category(id = 1, active = true, category = "science"),
+        Category(id = 2, active = false, category = "history")
+      )
+    )
+    setDialogScreen()
+    val context = ApplicationProvider.getApplicationContext<Application>()
+
+    listOf(
+      "Science" to context.getString(R.string.remove_from_selected_categories),
+      "History" to context.getString(R.string.add_to_selected_categories)
+    ).forEach { (name, expectedHint) ->
+      val row = composeRule.onNodeWithText(name).assertContentDescriptionEquals()
+      assertThat(row.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+        .isEqualTo(expectedHint)
+    }
+    composeRule.assertAccessibilitySemantics()
   }
 
   @Test

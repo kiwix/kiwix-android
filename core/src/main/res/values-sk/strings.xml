@@ -409,7 +409,6 @@
   <string name="transfer_zim_files_list_message">Tu nájdete zoznam súborov ZIM dostupných na prenos.</string>
   <string name="storage_selection_dialog_accessibility_description">Vyberte úložisko na sťahovanie súborov ZIM.</string>
   <string name="zim_file_content_description">Súbor ZIM, ktorý obsahuje obsah na čítanie</string>
-  <string name="select_language_content_description">Výberom tohto jazyka sa uprednostní zobrazovanie stiahnuteľných kníh v danom jazyku navrchu.</string>
   <string name="toolbar_back_button_content_description">Prejsť na predchádzajúcu obrazovku</string>
   <string name="save_or_open_unsupported_files_dialog_title">Uložiť alebo otvoriť tento súbor?</string>
   <string name="save_or_open_unsupported_files_dialog_message">Voľbou Otvoriť sa tento súbor otvorí v externej čítacej aplikácii.</string>

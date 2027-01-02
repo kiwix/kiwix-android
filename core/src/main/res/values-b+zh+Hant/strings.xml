@@ -415,7 +415,6 @@
   <string name="transfer_zim_files_list_message">您會在這裡找到可用於傳輸的 ZIM 檔案清單。</string>
   <string name="storage_selection_dialog_accessibility_description">選擇用於下載 ZIM 檔案的儲存裝置。</string>
   <string name="zim_file_content_description">包含閱讀內容的 ZIM 檔案</string>
-  <string name="select_language_content_description">選擇此語言將會在頂部優先顯示該語言的可下載書籍。</string>
   <string name="toolbar_back_button_content_description">前往上一個畫面</string>
   <string name="save_or_open_unsupported_files_dialog_title">儲存或開啟這個檔案？</string>
   <string name="save_or_open_unsupported_files_dialog_message">選擇開啟將在外部閱讀器應用程式中開啟該檔案。</string>

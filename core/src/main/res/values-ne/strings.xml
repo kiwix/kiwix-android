@@ -427,7 +427,6 @@
   <string name="transfer_zim_files_list_message">यहाँ, तपाईँले स्थानान्तरणका लागि उपलब्ध ZIM फाइलहरूको सूची फेला पार्नुहुनेछ ।</string>
   <string name="storage_selection_dialog_accessibility_description">ZIM फाइल डाउनलोड गर्नका लागि भण्डारण चयन गर्नुहोस् ।</string>
   <string name="zim_file_content_description">पढ्ने सामाग्री भएको ZIM फाइल</string>
-  <string name="select_language_content_description">यो भाषा चयन गर्नाले त्यस भाषाको माथिल्लो भागमा डाउनलोड गर्न सकिने पुस्तकहरू प्रदर्शन गर्ने प्राथमिकता दिनेछ ।</string>
   <string name="toolbar_back_button_content_description">अघिल्लो पर्दामा जानुहोस्</string>
   <string name="save_or_open_unsupported_files_dialog_title">यो फाइल बचत गर्नुहुन्छ वा खोल्नुहुन्छ ?</string>
   <string name="save_or_open_unsupported_files_dialog_message">खुला छान्नाले बाह्य पाठक अनुप्रयोगमा यो फाइल खोल्नेछ ।</string>

@@ -350,4 +350,6 @@
   <string name="resuming_state">This text is shown to inform the user that the current state of download is resuming.</string>
   <string name="downloading_state">This text is shown to inform the user that the current state of download is actively in progress.</string>
   <string name="download_failed_state">This text is shown to inform the user when a download has failed.</string>
+  <string name="add_to_selected_languages">TalkBack reads this hint after the name of a language that is not selected. Android puts \"Double tap to\" before it, for example \"Double tap to add to selected languages\".</string>
+  <string name="remove_from_selected_languages">TalkBack reads this hint after the name of a language that is selected. Android puts \"Double tap to\" before it, for example \"Double tap to remove from selected languages\".</string>
 </resources>

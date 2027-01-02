@@ -21,7 +21,6 @@ package org.kiwix.kiwixmobile.language
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -29,7 +28,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import applyWithViewHierarchyPrinting
 import org.kiwix.kiwixmobile.BaseRobot
-import org.kiwix.kiwixmobile.core.R.string
 import org.kiwix.kiwixmobile.core.search.SEARCH_FIELD_TESTING_TAG
 import org.kiwix.kiwixmobile.core.ui.components.NAVIGATION_ICON_TESTING_TAG
 import org.kiwix.kiwixmobile.core.utils.files.Log
@@ -96,7 +94,7 @@ class LanguageRobot : BaseRobot() {
       try {
         composeTestRule.waitUntil(TestUtils.TEST_PAUSE_MS_FOR_DOWNLOAD_TEST) {
           composeTestRule
-            .onAllNodesWithContentDescription(context.getString(string.select_language_content_description))
+            .onAllNodesWithTag(SEARCH_FIELD_TESTING_TAG)
             .fetchSemanticsNodes()
             .isNotEmpty()
         }
@@ -111,9 +109,7 @@ class LanguageRobot : BaseRobot() {
     }
     val nodeCount =
       composeTestRule
-        .onAllNodesWithContentDescription(
-          context.getString(string.select_language_content_description)
-        ).fetchSemanticsNodes()
+        .onAllNodesWithTag(SEARCH_FIELD_TESTING_TAG).fetchSemanticsNodes()
         .size
     // throw the exception when there is no more retry left.
     throw AssertionError(

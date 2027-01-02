@@ -25,7 +25,6 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
@@ -96,7 +95,7 @@ class OnlineCategoryRobot : BaseRobot() {
       try {
         composeTestRule.waitUntil(TestUtils.TEST_PAUSE_MS_FOR_DOWNLOAD_TEST) {
           composeTestRule
-            .onAllNodesWithContentDescription(context.getString(R.string.select_category_content_description))
+            .onAllNodesWithTag(ONLINE_CATEGORY_LIST_TEST_TAG)
             .fetchSemanticsNodes()
             .isNotEmpty()
         }
@@ -112,9 +111,7 @@ class OnlineCategoryRobot : BaseRobot() {
 
     val nodeCount =
       composeTestRule
-        .onAllNodesWithContentDescription(
-          context.getString(R.string.select_category_content_description)
-        ).fetchSemanticsNodes()
+        .onAllNodesWithTag(ONLINE_CATEGORY_LIST_TEST_TAG).fetchSemanticsNodes()
         .size
     // throw the exception when there is no more retry left.
     throw AssertionError(

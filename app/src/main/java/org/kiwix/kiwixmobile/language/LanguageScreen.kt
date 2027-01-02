@@ -47,7 +47,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -180,7 +179,6 @@ internal fun LanguageScreen(
   navigationIcon: @Composable () -> Unit
 ) {
   val listState: LazyListState = rememberLazyListState()
-  val context = LocalContext.current
 
   Scaffold(
     topBar = {
@@ -212,7 +210,6 @@ internal fun LanguageScreen(
         is Content -> {
           LanguageList(
             state = state,
-            context = context,
             listState = listState,
             searchText = searchText,
             onSearchTextChange = onSearchTextChange,
