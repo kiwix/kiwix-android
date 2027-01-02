@@ -559,8 +559,7 @@ abstract class CoreReaderViewModel(
 
   private fun startReadAloud() {
     launchInMainScope {
-      val index = readerWebViewManager.currentWebViewIndex
-      readAloudManager.startReadAloud(getCurrentWebView(), index)
+      readAloudManager.startReadAloud(getCurrentWebView())
     }
   }
 
@@ -1670,10 +1669,10 @@ abstract class CoreReaderViewModel(
   }
 
   private fun closeTab(index: Int) {
-    if (readAloudManager.currentTtsIndex == index) {
+    val removedTab = readerWebViewManager.closeTab(index) ?: return
+    if (removedTab === readAloudManager.currentTtsWebView) {
       onReadAloudStop()
     }
-    val removedTab = readerWebViewManager.closeTab(index) ?: return
     if (removedTab === pendingImageSelection?.webView) {
       onImageSelected(null)
     }

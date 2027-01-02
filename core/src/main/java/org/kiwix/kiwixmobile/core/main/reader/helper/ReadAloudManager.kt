@@ -71,7 +71,10 @@ class ReadAloudManager @Inject constructor(
 
   // This is for if the read aloud is currently reading the selected text inside webView.
   private var isReadSelection = false
-  var currentTtsIndex: Int = 0
+
+  // The tab being read, so read aloud can stop when that tab is closed. A tab index would
+  // point at another tab once an earlier tab is closed.
+  var currentTtsWebView: KiwixWebView? = null
     private set
 
   fun setTtsStateCallback(callback: (TtsState) -> Unit) {
@@ -105,6 +108,7 @@ class ReadAloudManager @Inject constructor(
     }
 
     override fun onSpeakingEnded() {
+      currentTtsWebView = null
       dispatchState(SpeakingEnded)
       setActionAndStartTTSService(ACTION_STOP_TTS)
     }
@@ -171,6 +175,7 @@ class ReadAloudManager @Inject constructor(
   fun stopReadAloudSafely() {
     runCatching {
       ttsStateCallback = null
+      currentTtsWebView = null
       tts?.apply {
         setActionAndStartTTSService(ACTION_STOP_TTS)
         shutdown()
@@ -204,11 +209,12 @@ class ReadAloudManager @Inject constructor(
     }
 
   fun readSelection(kiwixWebView: KiwixWebView) {
+    currentTtsWebView = kiwixWebView
     requireTts().readSelection(kiwixWebView)
   }
 
-  fun startReadAloud(kiwixWebView: KiwixWebView, index: Int) {
-    currentTtsIndex = index
+  fun startReadAloud(kiwixWebView: KiwixWebView) {
+    currentTtsWebView = kiwixWebView
     requireTts().readAloud(kiwixWebView) {
       dispatchState(ShowTTSLanguageDownloadDialog)
     }
@@ -262,6 +268,7 @@ class ReadAloudManager @Inject constructor(
 
   fun stopReadAloud() {
     isPausedDueToAudioFocusLoss = false
+    currentTtsWebView = null
     val tts = requireTts()
     tts.currentTTSTask?.let {
       tts.stop()
