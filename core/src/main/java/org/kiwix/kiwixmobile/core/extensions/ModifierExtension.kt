@@ -30,6 +30,8 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.displayCutoutPadding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.runtime.Composable
@@ -135,6 +137,15 @@ fun Modifier.hideKeyboardOnLazyColumnScroll(lazyListState: LazyListState): Modif
 
   return this
 }
+
+/**
+ * Keeps the content clear of the system bars and the display cutout.
+ *
+ * The default insets of `Scaffold` include the display cutout. Padding for it here, in the main
+ * screen, consumes that inset, so the `Scaffold` of each screen does not add it a second time.
+ */
+fun Modifier.systemBarsAndDisplayCutoutPadding(): Modifier =
+  systemBarsPadding().displayCutoutPadding()
 
 fun Modifier.bottomShadow(shadow: Dp) =
   clip(
