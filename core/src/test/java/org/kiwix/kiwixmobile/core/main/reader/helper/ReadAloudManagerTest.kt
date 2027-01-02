@@ -29,6 +29,8 @@ import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -319,16 +321,16 @@ class ReadAloudManagerTest {
   }
 
   @Test
-  fun `startReadAloud delegates to TTS and updates current index`() {
+  fun `startReadAloud delegates to TTS and remembers the tab being read`() {
     val webView = mockk<KiwixWebView>(relaxed = true)
 
     every {
       tts.readAloud(webView, any())
     } returns Unit
 
-    readAloudManager.startReadAloud(webView, index = 5)
+    readAloudManager.startReadAloud(webView)
 
-    assertEquals(5, readAloudManager.currentTtsIndex)
+    assertSame(webView, readAloudManager.currentTtsWebView)
 
     verify(exactly = 1) {
       tts.readAloud(webView, any())
@@ -348,12 +350,23 @@ class ReadAloudManagerTest {
       secondArg<() -> Unit>().invoke()
     }
 
-    readAloudManager.startReadAloud(webView, 3)
+    readAloudManager.startReadAloud(webView)
 
-    assertEquals(3, readAloudManager.currentTtsIndex)
+    assertSame(webView, readAloudManager.currentTtsWebView)
     assertEquals(
       ReadAloudManager.TtsState.ShowTTSLanguageDownloadDialog,
       state
     )
+  }
+
+  @Test
+  fun `stopReadAloud forgets the tab being read`() {
+    val webView = mockk<KiwixWebView>(relaxed = true)
+    every { tts.readAloud(webView, any()) } returns Unit
+    readAloudManager.startReadAloud(webView)
+
+    readAloudManager.stopReadAloud()
+
+    assertNull(readAloudManager.currentTtsWebView)
   }
 }

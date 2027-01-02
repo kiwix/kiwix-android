@@ -431,7 +431,7 @@ internal class CoreReaderViewModelTest {
         slot.captured.invoke(ReadAloudManager.TtsState.StartReadAloud)
         advanceUntilIdle()
 
-        verify { readAloudManager.startReadAloud(mockWebView, 0) }
+        verify { readAloudManager.startReadAloud(mockWebView) }
       }
 
       @Test
@@ -961,7 +961,7 @@ internal class CoreReaderViewModelTest {
       fun closeTabSetup() {
         viewModel = spyk(viewModel)
 
-        every { readAloudManager.currentTtsIndex } returns -1
+        every { readAloudManager.currentTtsWebView } returns null
         every { readerWebViewManager.closeTab(1) } returns mockWebView
         every { context.getString(string.tab_closed) } returns "Tab Closed"
         every { context.getString(string.undo) } returns "Undo"
@@ -983,8 +983,8 @@ internal class CoreReaderViewModelTest {
       }
 
       @Test
-      fun closeTab_stopsReadAloudIfSameIndex() = runTest {
-        every { readAloudManager.currentTtsIndex } returns 1
+      fun closeTab_stopsReadAloudIfSameTab() = runTest {
+        every { readAloudManager.currentTtsWebView } returns mockWebView
         coEvery { readAloudManager.stopReadAloud() } just Runs
 
         viewModel.effects.test {
@@ -992,6 +992,21 @@ internal class CoreReaderViewModelTest {
           advanceUntilIdle()
 
           coVerify { readAloudManager.stopReadAloud() }
+
+          cancelAndIgnoreRemainingEvents()
+        }
+      }
+
+      @Test
+      fun closeTab_doesNotStopReadAloudForAnotherTab() = runTest {
+        // Read aloud runs on a tab whose index was 2 before an earlier tab was closed.
+        every { readAloudManager.currentTtsWebView } returns mockk<KiwixWebView>(relaxed = true)
+
+        viewModel.effects.test {
+          viewModel.onAction(ReaderAction.CloseTab(1))
+          advanceUntilIdle()
+
+          coVerify(exactly = 0) { readAloudManager.stopReadAloud() }
 
           cancelAndIgnoreRemainingEvents()
         }
@@ -3416,7 +3431,7 @@ internal class CoreReaderViewModelTest {
     @Test
     fun closeTab_whenImageSelectionPending_deliversNullWithoutToast() = runTest {
       val spiedViewModel = spyk(viewModel)
-      every { readAloudManager.currentTtsIndex } returns -1
+      every { readAloudManager.currentTtsWebView } returns null
       every { readerWebViewManager.closeTab(0) } returns mockWebView
       every { spiedViewModel.openHomeScreen() } just Runs
       var receivedUri: Uri? = mockk()
@@ -3438,7 +3453,7 @@ internal class CoreReaderViewModelTest {
     fun closeTab_whenImageSelectionPendingOnDifferentTab_doesNotClearPendingCallback() = runTest {
       val spiedViewModel = spyk(viewModel)
       val otherTabWebView = mockk<KiwixWebView>(relaxed = true)
-      every { readAloudManager.currentTtsIndex } returns -1
+      every { readAloudManager.currentTtsWebView } returns null
       every { readerWebViewManager.closeTab(1) } returns otherTabWebView
       every { spiedViewModel.openHomeScreen() } just Runs
       val sentinelUri: Uri = mockk()
