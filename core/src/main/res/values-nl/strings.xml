@@ -414,7 +414,6 @@
   <string name="transfer_zim_files_list_message">Hier vindt u de lijst met voor overdracht beschikbare ZIM-bestanden.</string>
   <string name="storage_selection_dialog_accessibility_description">Selecteer de opslagplaats voor het downloaden van ZIM-bestanden.</string>
   <string name="zim_file_content_description">ZIM-bestand met de uit te lezen inhoud</string>
-  <string name="select_language_content_description">Als u deze taal kiest, worden downloadbare boeken in die taal bovenaan weergegeven.</string>
   <string name="toolbar_back_button_content_description">Naar het vorige scherm</string>
   <string name="save_or_open_unsupported_files_dialog_title">Dit bestand opslaan of openen?</string>
   <string name="save_or_open_unsupported_files_dialog_message">Als u Openen kiest, wordt dit bestand geopend in een externe lezerapplicatie.</string>

@@ -18,7 +18,6 @@
 
 package org.kiwix.kiwixmobile.language.composables
 
-import android.content.Context
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -34,7 +33,6 @@ import org.kiwix.kiwixmobile.language.viewmodel.State.Content
 @Composable
 fun LanguageList(
   state: State,
-  context: Context,
   listState: LazyListState,
   searchText: String,
   onSearchTextChange: (String) -> Unit,
@@ -77,7 +75,6 @@ fun LanguageList(
           val isFirst = index == 0 || viewItem.getOrNull(index - 1) !is LanguageItem
           val isLast = index == viewItem.lastIndex || viewItem.getOrNull(index + 1) !is LanguageItem
           LanguageItemRow(
-            context = context,
             modifier = Modifier.animateItem(),
             item = item,
             isFirst = isFirst,

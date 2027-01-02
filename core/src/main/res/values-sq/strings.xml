@@ -347,7 +347,6 @@
   <string name="transfer_zim_files_list_message">Këtu do të gjeni listën e kartelave ZIM të gatshme për shpërngulje.</string>
   <string name="storage_selection_dialog_accessibility_description">Përzgjidhni depozitë për shkarkim kartelash ZIM.</string>
   <string name="zim_file_content_description">Kartela ZIM që përmban lëndën e leximit</string>
-  <string name="select_language_content_description">Përzgjedhja e kësaj gjuhe do t’i japë përparësi shfaqjes në krye të librave të shkarkueshëm në atë gjuhë.</string>
   <string name="toolbar_back_button_content_description">Kalo te skena e mëparshme</string>
   <string name="save_or_open_unsupported_files_dialog_title">Të ruhet, apo të Hapet kjo kartelë?</string>
   <string name="save_or_open_unsupported_files_dialog_message">Zgjedhja e “Hape” do të sjellë hapjen e kësaj kartele te aplikacioni i jashtëm për lexime.</string>

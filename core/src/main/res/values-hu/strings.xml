@@ -436,7 +436,6 @@
   <string name="transfer_zim_files_list_message">Itt találja majd az átvitelre elérhető ZIM-fájlok listáját.</string>
   <string name="storage_selection_dialog_accessibility_description">Válasszon tárhelyet a ZIM-fájlok letöltéséhez.</string>
   <string name="zim_file_content_description">A ZIM-fájl, amely rendelkezik az olvasás tartalmával</string>
-  <string name="select_language_content_description">Ennek a nyelvnek a kiválasztása esetén az adott nyelven letölthető könyvek jelennek meg felül.</string>
   <string name="toolbar_back_button_content_description">Ugrás az előző képernyőre</string>
   <string name="save_or_open_unsupported_files_dialog_title">Menti vagy megnyitja ezt a fájlt?</string>
   <string name="save_or_open_unsupported_files_dialog_message">A megnyitás választása ezt a fájl egy külső olvasóalkalmazásban nyitja meg.</string>

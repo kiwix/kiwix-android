@@ -370,7 +370,6 @@
   <string name="transfer_zim_files_list_message">Aici veți găsi lista de fișiere ZIM disponibile pentru transfer.</string>
   <string name="storage_selection_dialog_accessibility_description">Selectați spațiu de stocare pentru descărcarea fișierelor ZIM.</string>
   <string name="zim_file_content_description">Fișierul ZIM care are conținutul de citire</string>
-  <string name="select_language_content_description">Selectarea acestei limbi va acorda prioritate afișarii cărților descărcabile în limba respectivă în partea de sus.</string>
   <string name="toolbar_back_button_content_description">Accesați ecranul anterior</string>
   <string name="save_or_open_unsupported_files_dialog_title">Salvați sau Deschideți acest fișier?</string>
   <string name="save_or_open_unsupported_files_dialog_message">Dacă alegeți Deschidere, acest fișier va fi deschis în aplicația de citire externă.</string>

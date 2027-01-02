@@ -450,7 +450,6 @@
   <string name="transfer_zim_files_list_message">Vous trouverez ici la liste des fichiers ZIM disponibles pour le transfert.</string>
   <string name="storage_selection_dialog_accessibility_description">Sélectionner le stockage pour le téléchargement des fichiers ZIM.</string>
   <string name="zim_file_content_description">Fichier ZIM contenant le contenu de lecture</string>
-  <string name="select_language_content_description">Sélectionner cette langue affichera en priorité les livres téléchargeables dans cette langue, en haut de la liste.</string>
   <string name="toolbar_back_button_content_description">Aller à l’écran précédent</string>
   <string name="save_or_open_unsupported_files_dialog_title">Enregistrer ou ouvrir ce fichier ?</string>
   <string name="save_or_open_unsupported_files_dialog_message">Choisir « Ouvrir » ouvrira ce fichier dans une application de lecture externe.</string>

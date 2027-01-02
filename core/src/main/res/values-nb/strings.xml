@@ -262,7 +262,6 @@
   <string name="go_to_settings_label">Gå til innstillinger</string>
   <string name="your_device_name_message">Enhetsnavnet ditt vises her.</string>
   <string name="storage_selection_dialog_accessibility_description">Velg lagring for å laste ned ZIM-filer.</string>
-  <string name="select_language_content_description">Hvis du velger dette språket, prioriteres visning av nedlastbare bøker på det språket øverst.</string>
   <string name="save_or_open_unsupported_files_dialog_title">Lagre eller Åpne denne filen?</string>
   <string name="save_or_open_unsupported_files_dialog_message">Hvis du velger Åpne, åpnes denne filen i eksternt leserprogram.</string>
   <string name="donation_dialog_title">Doner i dag</string>

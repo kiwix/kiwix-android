@@ -412,7 +412,6 @@
   <string name="transfer_zim_files_list_message">Здесь вы найдете список доступных ZIM-файлов для передачи.</string>
   <string name="storage_selection_dialog_accessibility_description">Выберите хранилище для скачивания ZIM-файлов.</string>
   <string name="zim_file_content_description">ZIM-файл, содержащий содержимое для чтения.</string>
-  <string name="select_language_content_description">При выборе этого языка приоритет отдается отображению загружаемых книг на этом языке.</string>
   <string name="toolbar_back_button_content_description">Перейти к предыдущей странице</string>
   <string name="save_or_open_unsupported_files_dialog_title">Сохранить или открыть этот файл?</string>
   <string name="save_or_open_unsupported_files_dialog_message">При выборе «Открыть» файл откроется во внешнем приложении для чтения.</string>

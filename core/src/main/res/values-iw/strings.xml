@@ -397,7 +397,6 @@
   <string name="transfer_zim_files_list_message">כאן אפשר למצוא את רשימת קובצי ה־ZIM הזמינים להעברה.</string>
   <string name="storage_selection_dialog_accessibility_description">נא לבחור מקום אחסון להורדת קובצי ZIM.</string>
   <string name="zim_file_content_description">קובץ ZIM שמכיל את התוכן לקריאה</string>
-  <string name="select_language_content_description">בחירה בשפה הזאת תתעדף הצגת ספרים שניתן להוריד בשפה הזאת בראש הרשימה.</string>
   <string name="toolbar_back_button_content_description">מעבר למסך הקודם</string>
   <string name="save_or_open_unsupported_files_dialog_title">האם לשמור או לפתוח את הקובץ הזה?</string>
   <string name="save_or_open_unsupported_files_dialog_message">בחירה בפתיחה תפתח את הקובץ הזה ביישום קורא חיצוני.</string>

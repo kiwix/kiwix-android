@@ -443,7 +443,8 @@
   <string name="transfer_zim_files_list_message">Here, you\’ll find the list of available ZIM files for transfer.</string>
   <string name="storage_selection_dialog_accessibility_description">Select storage for downloading ZIM files.</string>
   <string name="zim_file_content_description">ZIM file which has the reading content</string>
-  <string name="select_language_content_description">Selecting this language will prioritize displaying downloadable books in that language at the top.</string>
+  <string name="add_to_selected_languages">add to selected languages</string>
+  <string name="remove_from_selected_languages">remove from selected languages</string>
   <string name="toolbar_back_button_content_description">Go to previous screen</string>
   <string name="save_or_open_unsupported_files_dialog_title">Save or Open this file?</string>
   <string name="save_or_open_unsupported_files_dialog_message">Choosing Open will open this file in external reader application.</string>

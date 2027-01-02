@@ -25,8 +25,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -38,6 +42,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -56,6 +61,7 @@ import org.kiwix.kiwixmobile.language.composables.LanguageListItem
 import org.kiwix.kiwixmobile.language.viewmodel.State
 import org.kiwix.kiwixmobile.nav.destination.library.online.NO_CONTENT_VIEW_TEXT_TESTING_TAG
 import org.kiwix.sharedFunctions.TestApplication
+import org.kiwix.sharedFunctions.assertAccessibilitySemantics
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -79,6 +85,17 @@ class LanguageScreenUITest {
     occurrencesOfLanguage = occurrencesOfLanguage,
     id = id
   )
+
+  private val isLanguageRow = SemanticsMatcher("is a language row") {
+    it.config.getOrNull(SemanticsProperties.TestTag).orEmpty()
+      .startsWith(LANGUAGE_ITEM_RADIO_BUTTON_TESTING_TAG)
+  }
+
+  private val isHiddenFromAccessibility =
+    SemanticsMatcher.keyIsDefined(SemanticsProperties.HideFromAccessibility)
+
+  private fun clickLabel(node: SemanticsNodeInteraction): String? =
+    node.fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick)?.label
 
   private fun customAccessibilityActions(
     node: SemanticsNodeInteraction
@@ -191,9 +208,7 @@ class LanguageScreenUITest {
   fun languageScreen_whenStateIsLoading_languageListDoesNotExist() {
     mockLanguageScreen(state = State.Loading)
     composeTestRule
-      .onNodeWithContentDescription(
-        context.getString(R.string.select_language_content_description)
-      ).assertDoesNotExist()
+      .onNode(isLanguageRow).assertDoesNotExist()
   }
 
   @Test
@@ -208,9 +223,7 @@ class LanguageScreenUITest {
   fun languageScreen_whenStateIsSaving_languageListDoesNotExist() {
     mockLanguageScreen(state = State.Saving)
     composeTestRule
-      .onNodeWithContentDescription(
-        context.getString(R.string.select_language_content_description)
-      ).assertDoesNotExist()
+      .onNode(isLanguageRow).assertDoesNotExist()
   }
 
   @Test
@@ -253,9 +266,7 @@ class LanguageScreenUITest {
   fun languageScreen_whenStateIsError_languageListDoesNotExist() {
     mockLanguageScreen(state = State.Error("Error"))
     composeTestRule
-      .onNodeWithContentDescription(
-        context.getString(R.string.select_language_content_description)
-      ).assertDoesNotExist()
+      .onNode(isLanguageRow).assertDoesNotExist()
   }
 
   @Test
@@ -263,9 +274,7 @@ class LanguageScreenUITest {
     val language = mockLanguage(languageCode = "en", active = false)
     mockLanguageScreen(state = State.Content(listOf(language)))
     composeTestRule
-      .onNodeWithContentDescription(
-        context.getString(R.string.select_language_content_description)
-      ).assertIsDisplayed()
+      .onNode(isLanguageRow).assertIsDisplayed()
   }
 
   @Test
@@ -274,9 +283,7 @@ class LanguageScreenUITest {
     val otherLanguage = mockLanguage(languageCode = "fr", active = false, id = 2L)
     mockLanguageScreen(state = State.Content(listOf(activeLanguage, otherLanguage)))
     val nodes = composeTestRule
-      .onAllNodesWithContentDescription(
-        context.getString(R.string.select_language_content_description)
-      )
+      .onAllNodes(isLanguageRow)
     nodes[0].assertIsDisplayed()
     nodes[1].assertIsDisplayed()
   }
@@ -321,9 +328,7 @@ class LanguageScreenUITest {
       selectLanguageItem = { selectedItem = it }
     )
     composeTestRule
-      .onNodeWithContentDescription(
-        context.getString(R.string.select_language_content_description)
-      ).performClick()
+      .onNode(isLanguageRow).performClick()
     assertTrue("selectLanguageItem callback should be triggered", selectedItem != null)
   }
 
@@ -341,9 +346,7 @@ class LanguageScreenUITest {
     val language = mockLanguage(languageCode = "en", active = false)
     mockLanguageScreen(state = State.Content(listOf(language), filter = "gibberish"))
     composeTestRule
-      .onNodeWithContentDescription(
-        context.getString(R.string.select_language_content_description)
-      ).assertDoesNotExist()
+      .onNode(isLanguageRow).assertDoesNotExist()
   }
 
   @Test
@@ -487,9 +490,7 @@ class LanguageScreenUITest {
     val moveUpLabel = context.getString(R.string.move_up)
     val moveDownLabel = context.getString(R.string.move_down)
     val actions = customAccessibilityActions(
-      composeTestRule.onAllNodesWithContentDescription(
-        context.getString(R.string.reorder_language)
-      )[0]
+      composeTestRule.onAllNodes(isLanguageRow, useUnmergedTree = true)[0]
     )
     assertTrue(
       "First item should not offer a move up accessibility action",
@@ -516,9 +517,7 @@ class LanguageScreenUITest {
     val moveUpLabel = context.getString(R.string.move_up)
     val moveDownLabel = context.getString(R.string.move_down)
     val actions = customAccessibilityActions(
-      composeTestRule.onAllNodesWithContentDescription(
-        context.getString(R.string.reorder_language)
-      )[1]
+      composeTestRule.onAllNodes(isLanguageRow, useUnmergedTree = true)[1]
     )
     assertTrue(
       "Last item should not offer a move down accessibility action",
@@ -555,9 +554,7 @@ class LanguageScreenUITest {
     )
     mockLanguageScreen(state = State.Content(listOf(lang1, lang2), filter = "e"))
     val actions = customAccessibilityActions(
-      composeTestRule.onAllNodesWithContentDescription(
-        context.getString(R.string.reorder_language)
-      )[1]
+      composeTestRule.onAllNodes(isLanguageRow, useUnmergedTree = true)[1]
     )
     assertTrue(
       "Reorder actions should remain available while a search filter is active",
@@ -670,5 +667,40 @@ class LanguageScreenUITest {
     mockLanguageScreen(state = State.Content(listOf(english, german), filter = "Ger"))
     composeTestRule.onNodeWithText("English").assertIsDisplayed()
     composeTestRule.onNodeWithText("German").assertIsDisplayed()
+  }
+
+  @Test
+  fun languageScreen_whenLanguageIsNotSelected_talkBackReadsNameThenHint() {
+    val language = mockLanguage(languageCode = "fr", active = false)
+    mockLanguageScreen(state = State.Content(listOf(language)))
+    composeTestRule.onNode(isLanguageRow).assertContentDescriptionEquals()
+    assertEquals(
+      context.getString(R.string.add_to_selected_languages),
+      clickLabel(composeTestRule.onNode(isLanguageRow))
+    )
+  }
+
+  @Test
+  fun languageScreen_whenLanguageIsSelected_talkBackReadsNameThenRankThenHint() {
+    val lang1 = mockLanguage(languageCode = "en", active = true, id = 1L)
+    val lang2 = mockLanguage(languageCode = "fr", active = true, id = 2L)
+    mockLanguageScreen(state = State.Content(listOf(lang1, lang2)))
+    composeTestRule
+      .onNodeWithText(lang2.language, useUnmergedTree = true)
+      .assertContentDescriptionEquals("${lang2.language}, 2.")
+    composeTestRule
+      .onNodeWithText("2.", useUnmergedTree = true)
+      .assert(isHiddenFromAccessibility)
+    composeTestRule
+      .onAllNodesWithContentDescription(
+        context.getString(R.string.reorder_language),
+        useUnmergedTree = true
+      )[1]
+      .assert(isHiddenFromAccessibility)
+    assertEquals(
+      context.getString(R.string.remove_from_selected_languages),
+      clickLabel(composeTestRule.onAllNodes(isLanguageRow)[1])
+    )
+    composeTestRule.assertAccessibilitySemantics()
   }
 }

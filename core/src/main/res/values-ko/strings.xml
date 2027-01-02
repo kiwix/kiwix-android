@@ -429,7 +429,6 @@
   <string name="transfer_zim_files_list_message">여기에서 전송 가능한 ZIM 파일 목록을 확인할 수 있습니다.</string>
   <string name="storage_selection_dialog_accessibility_description">ZIM 파일을 다운로드하기 위한 스토리지를 선택하십시오.</string>
   <string name="zim_file_content_description">읽기 내용이 있는 ZIM 파일</string>
-  <string name="select_language_content_description">이 언어를 선택하면 해당 언어로 다운로드할 수 있는 책이 맨 위에 우선적으로 표시됩니다.</string>
   <string name="toolbar_back_button_content_description">이전 화면으로 이동</string>
   <string name="save_or_open_unsupported_files_dialog_title">이 파일을 저장하거나 열겠습니까?</string>
   <string name="save_or_open_unsupported_files_dialog_message">\'열기\'를 선택하면 이 파일이 외부 리더 애플리케이션에서 열립니다</string>

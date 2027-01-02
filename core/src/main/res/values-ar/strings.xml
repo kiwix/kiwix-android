@@ -437,7 +437,6 @@
   <string name="transfer_zim_files_list_message">ستجد هنا قائمة بملفات ZIM المتاحة للنقل.</string>
   <string name="storage_selection_dialog_accessibility_description">حدد مساحة التخزين لتنزيل ملفات ZIM.</string>
   <string name="zim_file_content_description">ملف ZIM الذي يحتوي على محتوى القراءة</string>
-  <string name="select_language_content_description">سيؤدي تحديد هذه اللغة إلى إعطاء الأولوية لعرض الكتب القابلة للتنزيل بهذه اللغة في الأعلى.</string>
   <string name="toolbar_back_button_content_description">الإنتقال إلي الشاشة السابقة</string>
   <string name="save_or_open_unsupported_files_dialog_title">حفظ أو فتح هذا الملف؟</string>
   <string name="save_or_open_unsupported_files_dialog_message">سيؤدي اختيار \"فتح\" إلى فتح هذا الملف في تطبيق القارئ الخارجي.</string>

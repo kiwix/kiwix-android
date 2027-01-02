@@ -440,7 +440,6 @@
   <string name="transfer_zim_files_list_message">Burada aktarım için mevcut ZIM dosyalarının listesini bulacaksınız.</string>
   <string name="storage_selection_dialog_accessibility_description">ZIM dosyalarını indirmek için depolama alanı seçin.</string>
   <string name="zim_file_content_description">Okuma içeriğini içeren ZIM dosyası</string>
-  <string name="select_language_content_description">Bu dili seçmek, indirilebilir kitapların o dilde olanlarının en üstte görüntülenmesine öncelik verecektir.</string>
   <string name="toolbar_back_button_content_description">Önceki sayfaya git</string>
   <string name="save_or_open_unsupported_files_dialog_title">Bu dosyayı kaydetmek mi yoksa açmak mı istiyorsunuz?</string>
   <string name="save_or_open_unsupported_files_dialog_message">\"Aç\" seçeneğini belirlemek, bu dosyayı harici bir okuyucu uygulamasında açacaktır.</string>

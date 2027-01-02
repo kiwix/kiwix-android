@@ -395,7 +395,6 @@
   <string name="transfer_zim_files_list_message">Тука ќе најдете список на расположливи ZIM-податотеки за пренесување.</string>
   <string name="storage_selection_dialog_accessibility_description">Изберете склад за преземање на ZIM-податотеки.</string>
   <string name="zim_file_content_description">ZIM-податотека која ја има содржината за читање</string>
-  <string name="select_language_content_description">Ако го изберете овој јазик, тогаш најгоре предност ќе имаат преземливите книги на тој јазик.</string>
   <string name="toolbar_back_button_content_description">Оди на претходниот екран</string>
   <string name="save_or_open_unsupported_files_dialog_title">Да ја зачувам или отворам податотекава?</string>
   <string name="save_or_open_unsupported_files_dialog_message">Ако изберете Отвори, податотеката ќе ја отворите во надворешен читач.</string>

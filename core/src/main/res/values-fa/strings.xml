@@ -424,7 +424,6 @@
   <string name="transfer_zim_files_list_message">در اینجا فهرست پرونده‌های ZIM قابل انتقال را می‌بینید.</string>
   <string name="storage_selection_dialog_accessibility_description">محل ذخیره‌سازی برای بارگیری پرونده‌های ZIM را انتخاب کنید.</string>
   <string name="zim_file_content_description">پروندهٔ ZIM حاوی محتوای خواندنی</string>
-  <string name="select_language_content_description">با انتخاب این زبان، کتاب‌های قابل بارگیری به آن زبان در بالای فهرست نمایش داده می‌شوند.</string>
   <string name="toolbar_back_button_content_description">رفتن به صفحهٔ قبل</string>
   <string name="save_or_open_unsupported_files_dialog_title">این پرونده ذخیره شود یا باز شود؟</string>
   <string name="save_or_open_unsupported_files_dialog_message">با انتخاب «بازکردن»، این پرونده در برنامهٔ خوانندهٔ دیگری باز می‌شود.</string>

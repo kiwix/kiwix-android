@@ -422,7 +422,6 @@
   <string name="transfer_zim_files_list_message">اتھاں، تہانوں منتقلی کیتے دستیاب ZIM فائلاں دی لسٹ ملسی۔</string>
   <string name="storage_selection_dialog_accessibility_description">ZIM فائلاں ڈاؤن لوڈ کرݨ کیتے اسٹوریج چݨو۔</string>
   <string name="zim_file_content_description">ZIM فائل جیندے وچ پڑھݨ آلا مواد ہے</string>
-  <string name="select_language_content_description">ایہ زبان چݨݨ نال اوں زبان وچ ڈاؤن لوڈ کرݨ جوڳیاں کتاباں اتے ݙکھاوݨ کوں ترجیح ملسی۔</string>
   <string name="toolbar_back_button_content_description">پچھلی سکرین تے ونڄو</string>
   <string name="save_or_open_unsupported_files_dialog_title">ایہ فائل محفوظ کرو یا کھولو؟</string>
   <string name="save_or_open_unsupported_files_dialog_message">کھولو چݨݨ نال ایہ فائل ٻاہرلے پڑھݨ آلی ایپلیکیشن وچ کھلسی۔</string>

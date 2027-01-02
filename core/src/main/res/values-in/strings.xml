@@ -425,7 +425,6 @@
   <string name="transfer_zim_files_list_message">Di sini, Anda akan menemukan daftar berkas ZIM yang dapat ditransfer.</string>
   <string name="storage_selection_dialog_accessibility_description">Pilih tempat penyimpanan untuk mengunduh berkas ZIM.</string>
   <string name="zim_file_content_description">Berkas ZIM yang memiliki konten bacaan</string>
-  <string name="select_language_content_description">Memilih bahasa ini akan mendahulukan menampilkan buku yang dapat diunduh dalam bahasa tersebut di bagian atas.</string>
   <string name="toolbar_back_button_content_description">Ke halaman sebelumnya</string>
   <string name="save_or_open_unsupported_files_dialog_title">Simpan atau Buka berkas ini?</string>
   <string name="save_or_open_unsupported_files_dialog_message">Memilih Buka akan membuka berkas ini di aplikasi pembaca eksternal.</string>
