@@ -27,6 +27,7 @@ import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
 import io.mockk.verify
+import io.mockk.verifyOrder
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -111,7 +112,8 @@ class OpenFileWithNavigationTest {
 
     advanceUntilIdle()
 
-    verify {
+    verifyOrder {
+      activity.removeSearchFromBackStack()
       activity.navigate(
         KiwixDestination.Reader.route,
         any<NavOptions>()

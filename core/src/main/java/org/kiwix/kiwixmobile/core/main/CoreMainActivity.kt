@@ -389,6 +389,8 @@ abstract class CoreMainActivity : BaseActivity() {
     var zimFileUri = ""
     if (zimReaderSource != null) {
       zimFileUri = zimReaderSource.toDatabase()
+      // A different book is opened, so Back should not return to the previous book's search.
+      removeSearchFromBackStack()
     }
     val navOptions = NavOptions.Builder()
       .setLaunchSingleTop(true)
@@ -400,6 +402,14 @@ abstract class CoreMainActivity : BaseActivity() {
     setNavigationResultOnCurrent(zimFileUri, ZIM_FILE_URI_KEY)
     setNavigationResultOnCurrent(pageUrl, PAGE_URL_KEY)
     setNavigationResultOnCurrent(shouldOpenInNewTab, SHOULD_OPEN_IN_NEW_TAB)
+  }
+
+  /**
+   * Removes the search screen, and everything opened after it, from the back stack.
+   * Call this before another book is opened, so Back does not show the previous book's search.
+   */
+  fun removeSearchFromBackStack() {
+    navController.popBackStack(searchScreenRoute, inclusive = true)
   }
 
   private fun openBookmarks() {
