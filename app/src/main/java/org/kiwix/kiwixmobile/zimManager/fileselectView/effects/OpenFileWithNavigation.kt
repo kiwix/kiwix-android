@@ -53,6 +53,7 @@ data class OpenFileWithNavigation(
           .setPopUpTo(KiwixDestination.Reader.route, inclusive = true)
           .build()
         (activity as CoreMainActivity).apply {
+          removeSearchFromBackStack()
           navigate(KiwixDestination.Reader.route, navOptions)
           setNavigationResultOnCurrent(zimReaderSource.toDatabase(), ZIM_FILE_URI_KEY)
         }
